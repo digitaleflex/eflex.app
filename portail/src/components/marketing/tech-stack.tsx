@@ -29,7 +29,7 @@ const categories: TechCategory[] = [
       { id: 'remix', name: 'Remix', description: 'Applications Remix détectées automatiquement.', status: 'supported' },
       { id: 'solidstart', name: 'SolidStart', description: 'Applications SolidStart prises en charge.', status: 'supported' },
       { id: 'redwoodjs', name: 'RedwoodJS', description: 'Applications RedwoodJS détectées.', status: 'supported' },
-      { id: 'react', name: 'React', description: 'Détection dédiée en cours d’évolution.', status: 'soon', note: 'Bientôt' },
+      { id: 'react', name: 'React', description: 'Applications Create React App détectées et déployées en statique.', status: 'supported' },
     ],
   },
   {
@@ -40,7 +40,7 @@ const categories: TechCategory[] = [
       { id: 'php', name: 'PHP', description: 'Applications PHP compatibles avec la détection EFLEX.', status: 'supported' },
       { id: 'laravel', name: 'Laravel', description: 'Reconnu ; certains cas multi-services demandent un compose.', status: 'conditional', note: 'Selon configuration' },
       { id: 'python', name: 'Python', description: 'Django, FastAPI, Flask et applications Python.', status: 'supported' },
-      { id: 'go', name: 'Go', description: 'Prise en charge prévue.', status: 'soon', note: 'Bientôt' },
+      { id: 'go', name: 'Go', description: 'Applications Go détectées via go.mod.', status: 'supported' },
     ],
   },
   {
