@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detect, detectApplication, scoreConfidence } from '../src/index.js';
+import { detect, detectApplication, goRuntime, parseGoVersion, scoreConfidence } from '../src/index.js';
 import {
   allFixtures,
   makeSnapshot,
@@ -24,6 +24,8 @@ import {
   dockerfileInSubdir,
   express,
   fastapi,
+  goApp,
+  goAppNoMain,
   laravelFull,
   laravelMinimal,
   laravelVite,
@@ -39,6 +41,8 @@ import {
   nextjsWithPnpmSettingsOnly,
   nextjsWithYarnBerry,
   phpGeneric,
+  reactCra,
+  reactCraPnpm,
   staticSite,
   staticSiteWithBuild,
   unknownRepo,
@@ -509,5 +513,53 @@ describe('detect', () => {
 
     expect(scoreConfidence(5)).toBe(0.99);
     expect(scoreConfidence(-5)).toBe(0);
+  });
+
+  it('détecte React CRA comme site statique avec publish build', () => {
+    const result = detect(reactCra);
+
+    expect(result.framework).toBe('react');
+    expect(result.plan?.framework).toBe('react');
+    expect(result.plan?.runtime).toBe('static@1');
+    expect(result.plan?.port).toBe(80);
+    expect(result.plan?.publish).toBe('build');
+    expect(result.plan?.build).toBe('npm run build');
+    expect(result.plan?.install).toBe('npm install');
+  });
+
+  it('détecte React CRA avec le gestionnaire de paquets lockfile', () => {
+    const result = detect(reactCraPnpm);
+
+    expect(result.framework).toBe('react');
+    expect(result.plan?.install).toBe('pnpm install --frozen-lockfile');
+  });
+
+  it('détecte un projet Go avec go.mod', () => {
+    const result = detect(goApp);
+
+    expect(result.framework).toBe('go');
+    expect(result.plan?.framework).toBe('go');
+    expect(result.plan?.runtime).toBe('go@1.22');
+    expect(result.plan?.port).toBe(8080);
+    expect(result.plan?.install).toBe('go mod download');
+    expect(result.plan?.build).toBe('go build -o app .');
+    expect(result.plan?.start).toBe('./app');
+  });
+
+  it('détecte Go sans main.go racine avec avertissement', () => {
+    const result = detect(goAppNoMain);
+
+    expect(result.framework).toBe('go');
+    expect(result.plan?.runtime).toBe('go@1.21');
+    expect(result.warnings.join(' ')).toContain('main.go');
+  });
+
+  it('parse les versions Go depuis go.mod', () => {
+    expect(parseGoVersion('go 1.22')).toBe('1.22');
+    expect(parseGoVersion('go 1.22.0')).toBe('1.22');
+    expect(parseGoVersion('go 1.21')).toBe('1.21');
+    expect(parseGoVersion(null)).toBeNull();
+    expect(goRuntime('module example.com/app\n\ngo 1.22.0\n').runtime).toBe('go@1.22');
+    expect(goRuntime(null).runtime).toBe('go@1.22');
   });
 });

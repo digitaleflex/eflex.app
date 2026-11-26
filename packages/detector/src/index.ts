@@ -30,4 +30,6 @@ export {
   pythonRuntime,
   parseNodeMajor,
   parsePythonVersion,
+  parseGoVersion,
+  goRuntime,
 } from './versions.js';

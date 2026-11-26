@@ -47,7 +47,7 @@ function baseImage(plan: BuildPlan): string {
   return 'node:22-alpine';
 }
 
-const STATIC_FRAMEWORKS = new Set(['static', 'vite', 'svelte', 'astro']);
+const STATIC_FRAMEWORKS = new Set(['static', 'vite', 'svelte', 'astro', 'react']);
 
 function publicEnvLines(plan: BuildPlan): string[] {
   const lines: string[] = [];
@@ -99,6 +99,27 @@ export function generateDockerfile(plan: BuildPlan): string | null {
         'fi',
     );
     lines.push('EXPOSE 80');
+    lines.push('');
+    return lines.join('\n') + '\n';
+  }
+
+  if (plan.framework === 'go') {
+    const goVersion = runtimeVersion(plan.runtime, 'go@', '1.22');
+    lines.push(`FROM golang:${goVersion}-alpine AS build`);
+    lines.push('WORKDIR /src');
+    lines.push('COPY . .');
+    const install = shell(plan.install, 'RUN');
+    if (install) lines.push(install);
+    const buildCmd = plan.build ? safe(plan.build, 'RUN') : 'go build -o app .';
+    lines.push(`RUN CGO_ENABLED=0 GOOS=linux ${buildCmd}`);
+    lines.push('');
+    lines.push('FROM alpine:3.20');
+    lines.push('WORKDIR /app');
+    lines.push('RUN apk add --no-cache ca-certificates');
+    lines.push('COPY --from=build /src/app ./app');
+    lines.push(`EXPOSE ${plan.port}`);
+    const start = shell(plan.start, 'CMD');
+    if (start) lines.push(start);
     lines.push('');
     return lines.join('\n') + '\n';
   }

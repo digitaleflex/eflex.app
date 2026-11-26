@@ -20,7 +20,7 @@ import {
   type RepositoryCompose,
 } from '@eflex/renderer'
 
-const STATIC_FRAMEWORKS = new Set(['static', 'vite', 'svelte', 'astro'])
+const STATIC_FRAMEWORKS = new Set(['static', 'vite', 'svelte', 'astro', 'react'])
 
 /** Chemin relatif de l'application, sans slash initial ni final. */
 function appRoot(plan: BuildPlan): string {

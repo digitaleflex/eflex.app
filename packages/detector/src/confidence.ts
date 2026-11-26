@@ -17,6 +17,8 @@ export const BASE_CONFIDENCE: Record<Framework, number> = {
   node: 0.85,
   python: 0.85,
   php: 0.72,
+  go: 0.88,
+  react: 0.9,
   static: 0.8,
 };
 

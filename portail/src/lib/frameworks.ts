@@ -14,6 +14,8 @@ const FRAMEWORK_LABELS: Record<string, string> = {
   laravel: 'Laravel',
   php: 'PHP',
   python: 'Python',
+  go: 'Go',
+  react: 'React',
   static: 'Site statique',
   docker: 'Dockerfile',
   compose: 'Docker Compose',
@@ -29,6 +31,7 @@ const RUNTIME_LABELS: Record<string, string> = {
   node: 'Node.js',
   php: 'PHP',
   python: 'Python',
+  go: 'Go',
   static: 'Statique',
   docker: 'Docker',
 }

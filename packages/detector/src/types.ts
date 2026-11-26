@@ -39,7 +39,7 @@ export interface ComposeContext {
 export interface BuildPlan {
   version: 1;
   framework: Framework;
-  runtime: string; // "node@22" | "php@8.3" | "python@3.12" | "static@1" | "docker@1"
+  runtime: string; // "node@22" | "php@8.3" | "python@3.12" | "go@1.22" | "static@1" | "docker@1"
   root: string; // "" for repo root, else "apps/web"
   repoRoot?: string; // set when root !== ""
   /**
@@ -96,6 +96,8 @@ export type Framework =
   | 'laravel'
   | 'php'
   | 'python'
+  | 'go'
+  | 'react'
   | 'static';
 
 export interface Question {

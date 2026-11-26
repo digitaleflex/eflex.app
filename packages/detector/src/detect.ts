@@ -25,8 +25,10 @@ import { detectVite } from './detectors/vite.js';
 import { detectRemix } from './detectors/remix.js';
 import { detectSolidStart } from './detectors/solidstart.js';
 import { detectRedwoodjs } from './detectors/redwoodjs.js';
+import { detectReact } from './detectors/react.js';
 import { detectNest, detectNodeFallback, detectServerFramework } from './detectors/node.js';
 import { detectPython } from './detectors/python.js';
+import { detectGo } from './detectors/go.js';
 import { detectStaticBuild, detectStaticIndex, hasRootHtmlFiles } from './detectors/static.js';
 
 /** Path segments that never participate in detection. */
@@ -301,9 +303,11 @@ function collectCandidates(ctx: DetectionContext): Candidate[] {
   add(detectRedwoodjs(ctx));
   add(detectNest(ctx));
   add(detectServerFramework(ctx));
+  add(detectReact(ctx));
   add(detectStaticBuild(ctx));
   add(detectPhp(ctx));
   add(detectPython(ctx));
+  add(detectGo(ctx));
   add(detectNodeFallback(ctx));
   add(detectStaticIndex(ctx));
 

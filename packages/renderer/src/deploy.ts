@@ -52,7 +52,7 @@ export interface PersistentVolume {
   mountPath: string;
 }
 
-const STATIC_FRAMEWORKS = new Set(['static', 'vite', 'svelte', 'astro']);
+const STATIC_FRAMEWORKS = new Set(['static', 'vite', 'svelte', 'astro', 'react']);
 
 interface MutableService {
   image?: string;

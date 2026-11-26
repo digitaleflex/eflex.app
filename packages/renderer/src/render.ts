@@ -117,7 +117,8 @@ export function renderStack(plan: BuildPlan, ctx: RenderContext): RenderedStack 
     case 'solidstart':
     case 'redwoodjs':
     case 'php':
-    case 'python': {
+    case 'python':
+    case 'go': {
       const svc = appService(ctx.projectId, ctx.image, plan.port, opts, {
         command: plan.start,
         healthcheck: plan.healthcheck,
@@ -130,7 +131,8 @@ export function renderStack(plan: BuildPlan, ctx: RenderContext): RenderedStack 
     case 'static':
     case 'vite':
     case 'svelte':
-    case 'astro': {
+    case 'astro':
+    case 'react': {
       doc.services.web = webService(ctx.projectId, 80, opts);
       ports.web = 80;
       break;

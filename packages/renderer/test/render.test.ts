@@ -269,6 +269,38 @@ describe('renderStack', () => {
     expect(result.envTemplate).not.toContain('api_key_value');
   });
 
+  it('rend un plan React CRA comme site statique', () => {
+    const plan: BuildPlan = {
+      version: 1,
+      framework: 'react',
+      runtime: 'static@1',
+      root: '',
+      install: 'npm install',
+      build: 'npm run build',
+      publish: 'build',
+      port: 80,
+    };
+    const result = render(plan);
+    expect(result.metadata.services).toEqual(['web']);
+    expect(result.metadata.ports).toEqual({ web: 80 });
+  });
+
+  it('rend un plan Go comme service app', () => {
+    const plan: BuildPlan = {
+      version: 1,
+      framework: 'go',
+      runtime: 'go@1.22',
+      root: '',
+      install: 'go mod download',
+      build: 'go build -o app .',
+      start: './app',
+      port: 8080,
+    };
+    const result = render(plan);
+    expect(result.metadata.services).toEqual(['app']);
+    expect(result.metadata.ports).toEqual({ app: 8080 });
+  });
+
   // --- multiple EXPOSE: docker with multiple ports ---
   it('warns about build args from a docker plan', () => {
     const plan: BuildPlan = {

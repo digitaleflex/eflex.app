@@ -539,6 +539,37 @@ export const dockerfileVolume = makeSnapshot({
   'Dockerfile': 'FROM node:22-alpine\nWORKDIR /app\nVOLUME ["/app/data"]\nEXPOSE 3000\nCOPY . .\n',
 });
 
+export const reactCra = makeSnapshot({
+  'package.json': json({
+    name: 'react-cra',
+    scripts: { start: 'react-scripts start', build: 'react-scripts build', test: 'react-scripts test' },
+    dependencies: { react: '^18.2.0', 'react-dom': '^18.2.0', 'react-scripts': '5.0.1' },
+  }),
+  'public/index.html': '<!doctype html><html><body><div id="root"></div></body></html>\n',
+  'src/index.tsx': 'export {};\n',
+});
+
+export const reactCraPnpm = makeSnapshot({
+  'package.json': json({
+    name: 'react-cra',
+    scripts: { build: 'react-scripts build', start: 'react-scripts start' },
+    dependencies: { react: '^18.2.0', 'react-dom': '^18.2.0', 'react-scripts': '5.0.1' },
+  }),
+  'pnpm-lock.yaml': 'lockfileVersion: "9.0"\n',
+  'public/index.html': '<div id="root"></div>\n',
+});
+
+export const goApp = makeSnapshot({
+  'go.mod': 'module example.com/app\n\ngo 1.22.0\n',
+  'go.sum': 'example.com/dep v1.0.0 h1:abc=\n',
+  'main.go': 'package main\n\nfunc main() {}\n',
+});
+
+export const goAppNoMain = makeSnapshot({
+  'go.mod': 'module example.com/app\n\ngo 1.21\n',
+  'cmd/server/main.go': 'package main\n\nfunc main() {}\n',
+});
+
 export const dockerfileMultiExpose = makeSnapshot({
   'Dockerfile': 'FROM node:22-alpine\nEXPOSE 3000\nEXPOSE 8080\nCOPY . .\n',
 });
@@ -573,7 +604,11 @@ export function allFixtures(): Fixture[] {
     { name: 'solidstart', snapshot: solidstart },
     { name: 'redwoodjs', snapshot: redwoodjs },
     { name: 'svelte', snapshot: svelte },
+    { name: 'react-cra', snapshot: reactCra },
+    { name: 'react-cra-pnpm', snapshot: reactCraPnpm },
     { name: 'express', snapshot: express },
+    { name: 'go-app', snapshot: goApp },
+    { name: 'go-app-no-main', snapshot: goAppNoMain },
     { name: 'laravel-full', snapshot: laravelFull },
     { name: 'laravel-vite', snapshot: laravelVite },
     { name: 'laravel-minimal', snapshot: laravelMinimal },

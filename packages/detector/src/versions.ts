@@ -124,3 +124,21 @@ export function extractRequiresPython(pyproject: string | null | undefined): str
   const match = pyproject.match(/requires-python\s*=\s*["']([^"']+)["']/);
   return match && match[1] ? match[1] : null;
 }
+
+export const DEFAULT_GO_VERSION = '1.22';
+
+export function parseGoVersion(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const match = text.match(/^\s*go\s+(\d+\.\d+)(?:\.\d+)?/m);
+  if (!match?.[1]) return null;
+  return match[1];
+}
+
+export function goRuntime(goMod: string | null | undefined): ResolvedRuntime {
+  const version = parseGoVersion(goMod) ?? DEFAULT_GO_VERSION;
+  return {
+    runtime: `go@${version}`,
+    version,
+    pinned: parseGoVersion(goMod) !== null,
+  };
+}

@@ -30,19 +30,26 @@ Le schéma du fichier de configuration est documenté dans [`schema/README.md`](
 
 | Détection | Framework retourné | Runtime | Port par défaut |
 | --- | --- | --- | --- |
+| `eflex.json` valide | `eflex-config` | déclaré ou déduit | déclaré ou `3000` |
+| `docker-compose.y(a)ml` / `compose.y(a)ml` | `compose` | `docker@1` | 80 (ou port HTTP détecté) |
+| `Dockerfile` | `docker` | `docker@1` | `3000` (ou `EXPOSE`) |
 | `next` (dépendance ou `next.config.*`) | `nextjs` | `node@<engines.node>` | `3000` |
 | `nuxt` | `nuxt` | `node@<engines.node>` | `3000` |
 | `astro` | `astro` | `static@1` | `80` |
 | `vite` | `vite` | `static@1` | `80` |
+| `svelte` / `@sveltejs/kit` | `svelte` | `static@1` | `80` |
+| `remix` / `@remix-run/*` | `remix` | `node@<engines.node>` | `3000` |
+| `solid-start` / `@solidjs/start` | `solidstart` | `node@<engines.node>` | `3000` |
+| `@redwoodjs/*` | `redwoodjs` | `node@<engines.node>` | `3000` |
+| `react-scripts` (Create React App) | `react` | `static@1` | `80` |
 | `@nestjs/core` | `node` | `node@<engines.node>` | `3000` |
 | `express`, `fastify`, `koa`, `hono` | `node` | `node@<engines.node>` | `3000` |
-| `package.json` + script `build` + `index.html` | `static` | `static@1` | `80` |
 | Laravel (`laravel/framework` + `artisan`) | `laravel` | `php@8.2/8.3/8.4` | `80` |
 | Autre PHP (`composer.json` ou `index.php`) | `php` | `php@8.2/8.3/8.4` | `80` |
+| `go.mod` | `go` | `go@<go.mod>` | `8080` |
 | FastAPI, Flask, Django, WSGI | `python` | `python@3.12` | `8000` |
+| `package.json` + script `build` + `index.html` | `static` | `static@1` | `80` |
 | `index.html` seul | `static` | `static@1` | `80` |
-| `Dockerfile` | `docker` | `docker@1` | `3000` (ou `EXPOSE`) |
-| `eflex.json` valide | `eflex-config` | déclaré ou déduit | déclaré ou `3000` |
 
 Monorepos : Eflex reconnaît `pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `lerna.json` et le champ `workspaces` de `package.json`. Une seule application candidate est résolue automatiquement (confiance réduite de 5 %). Plusieurs applications produisent une question explicite et deux plans alternatifs.
 

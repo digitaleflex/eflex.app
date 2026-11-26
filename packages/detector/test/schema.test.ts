@@ -55,4 +55,13 @@ describe('schema v1', () => {
       }),
     ).toBe(true);
   });
+
+  it('accepte les runtimes Go et le framework react/go', () => {
+    expect(
+      validate({ version: 1, framework: 'go', runtime: 'go@1.22', root: '', port: 8080 }),
+    ).toBe(true);
+    expect(
+      validate({ version: 1, framework: 'react', runtime: 'static@1', root: '', port: 80 }),
+    ).toBe(true);
+  });
 });

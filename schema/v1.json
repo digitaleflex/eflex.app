@@ -31,13 +31,15 @@
         "laravel",
         "php",
         "python",
+        "go",
+        "react",
         "static"
       ]
     },
     "runtime": {
-      "description": "Runtime et version, par exemple `node@22`, `php@8.3`, `python@3.12`, `static@1` ou `docker@1`.",
+      "description": "Runtime et version, par exemple `node@22`, `php@8.3`, `python@3.12`, `go@1.22`, `static@1` ou `docker@1`.",
       "type": "string",
-      "pattern": "^(node|php|python|static|docker)@[0-9]+(\\.[0-9]+)?$"
+      "pattern": "^(node|php|python|go|static|docker)@[0-9]+(\\.[0-9]+)?$"
     },
     "root": {
       "description": "Répertoire de l'application, relatif à la racine du dépôt. Chaîne vide pour la racine du dépôt.",

@@ -90,7 +90,7 @@ aucun port HTTP n'est reconnu).
 
 ### `framework`
 
-Enum : `docker`, `compose`, `eflex-config`, `nextjs`, `nuxt`, `astro`, `vite`, `node`, `laravel`, `php`, `python`, `static`.
+Enum : `docker`, `compose`, `eflex-config`, `nextjs`, `nuxt`, `astro`, `vite`, `svelte`, `remix`, `solidstart`, `redwoodjs`, `node`, `laravel`, `php`, `python`, `go`, `react`, `static`.
 
 Indique le framework retenu. Dans un plan produit depuis `eflex.json`, cette valeur peut venir du fichier ; le `framework` du `DetectionResult` vaut alors `eflex-config`.
 
@@ -101,10 +101,11 @@ Chaîne au format `<famille>@<version>` :
 - `node@22`, `node@20.11`
 - `php@8.3`
 - `python@3.12`
+- `go@1.22`
 - `static@1`
 - `docker@1`
 
-Expression régulière : `^(node|php|python|static|docker)@[0-9]+(\.[0-9]+)?$`.
+Expression régulière : `^(node|php|python|go|static|docker)@[0-9]+(\.[0-9]+)?$`.
 
 ### `root`
 

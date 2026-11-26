@@ -102,7 +102,7 @@ Docker dans la sandbox cloud : `dockerd` est installé mais à démarrer à la m
 - Detection is deterministic: inputs are only `RepoSnapshot`; no filesystem or network access inside `detect()`.
 - User‑facing detector strings (reasons, warnings, questions) are **French**; keep them French.
 - Relative TS imports use explicit `.js` suffixes (ESM, strict TS `noUnused*`/`noFallthroughCasesInSwitch`).
-- Renderer maps every framework in `render.ts` (serveurs: `nextjs`/`nuxt`/`node`/`remix`/`solidstart`/`redwoodjs`/`php`/`python` → service `app` ; statique: `static`/`vite`/`astro`/`svelte` → `web` nginx ; `laravel` → `app`+`web`+workers ; `docker`/`eflex-config` → générique) ; framework inconnu → `RenderError`. Réseau externe unifié : `proxy`. Generated compose is parsed as YAML in tests.
+- Renderer maps every framework in `render.ts` (serveurs: `nextjs`/`nuxt`/`node`/`remix`/`solidstart`/`redwoodjs`/`php`/`python`/`go` → service `app` ; statique: `static`/`vite`/`astro`/`svelte`/`react` → `web` nginx ; `laravel` → `app`+`web`+workers ; `docker`/`eflex-config` → générique) ; framework inconnu → `RenderError`. Réseau externe unifié : `proxy`. Generated compose is parsed as YAML in tests.
 
 ## Infra
 
