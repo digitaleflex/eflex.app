@@ -51,7 +51,7 @@ interface BackupStatus {
 }
 
 const HEALTH: Record<Health, { label: string; dot: string }> = {
-  ok: { label: 'Sauvegardes à jour', dot: 'bg-success' },
+  ok: { label: 'Dernière sauvegarde récente', dot: 'bg-success' },
   running: { label: 'Sauvegarde en cours', dot: 'bg-warning' },
   never: { label: 'Première sauvegarde attendue', dot: 'bg-muted-foreground/50' },
   stale: { label: 'Dernière sauvegarde trop ancienne', dot: 'bg-destructive' },
@@ -365,7 +365,7 @@ export function DatabaseBackups({ projectId, databaseId }: { projectId: string; 
                 ? formatDate(status.restore.lastSuccessfulAt)
                 : status.restore?.status === 'failed'
                   ? 'Échec consigné'
-                  : 'Aucune preuve'}
+                  : 'Aucune restauration consignée'}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {proof ?? 'Un test régulier en environnement isolé reste recommandé.'}
