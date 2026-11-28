@@ -21,7 +21,7 @@ const RULES: Rule[] = [
   {
     id: 'repo-private',
     test: (t) =>
-      /repository not found|authentication failed|permission denied \(publickey\)|could not read from remote repository|fatal: could not read|Host key verification failed/i.test(
+      /repository not found|authentication failed|permission denied \(publickey\)|could not read from remote repository|fatal: could not read|Host key verification failed|remote: HTTP Basic: Access denied|remote: Invalid username or password|could not read Username for|fatal: unable to access .*returned error: (401|403|404)/i.test(
         t,
       ),
     cause: "Le dépôt semble inaccessible (privé ou droits insuffisants).",
@@ -55,7 +55,7 @@ const RULES: Rule[] = [
   {
     id: 'healthcheck-failed',
     test: (t) =>
-      /health ?check.*(fail|unhealthy|timeout)|container .* unhealthy|Readiness probe failed|Liveness probe failed/i.test(
+      /health ?check.*(fail|unhealthy|timeout)|container .* (unhealthy|did not become healthy)|Readiness probe failed|Liveness probe failed|Startup probe failed|did not become healthy in time/i.test(
         t,
       ),
     cause: "Le contrôle de santé de l'application a échoué après le démarrage.",
@@ -149,6 +149,23 @@ const RULES: Rule[] = [
     action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
   },
   {
+    id: 'dns-resolution',
+    test: (t) => {
+      const dns =
+        /\b(getaddrinfo (ENOTFOUND|EAI_AGAIN|EAI_FAIL)|no such host|Name or service not known|Temporary failure in name resolution|Could not resolve host)\b/i.test(
+          t,
+        )
+      if (!dns) return false
+      const depsContext =
+        /\b(npm ERR|pnpm|yarn|pip install|pip3 install|composer install|bundle install|gem install|apk add|apt-get|dpkg|registry\.|lockfile|node_modules|requirements\.txt)\b/i.test(
+          t,
+        )
+      return !depsContext
+    },
+    cause: "La résolution d'un nom de domaine a échoué (DNS). Vérifiez le domaine, l'URL ou la connectivité réseau.",
+    action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
+  },
+  {
     id: 'network-deps',
     test: (t) =>
       /npm ERR!.*network|ERR_PNPM_FETCH|YARN_NETWORK_ERROR/i.test(t) ||
@@ -181,6 +198,20 @@ const RULES: Rule[] = [
       ),
     cause: "Aucune commande de démarrage n'a été détectée pour l'application.",
     action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
+  },
+  {
+    id: 'startup-command-failed',
+    test: (t) =>
+      /executable file not found in \$PATH/i.test(t) ||
+      /OCI runtime create failed:.*(not found|no such file)/i.test(t) ||
+      /starting container process caused:.*exec:.*(not found|no such file)/i.test(t) ||
+      /\bError: Cannot find module ['"][^'"]+['"]/i.test(t) ||
+      /\bMODULE_NOT_FOUND\b/i.test(t) ||
+      (/\bsh: (?:\d+: )?\S+: not found\b/i.test(t) &&
+        /(entrypoint|start\.sh|docker-entrypoint|cmd\.sh|boot\.sh)/i.test(t) &&
+        !/\b(bundler|bundle|composer|php): not found\b/i.test(t)),
+    cause: "La commande de démarrage a échoué : un exécutable ou un module requis est introuvable.",
+    action: (id) => ({ label: 'Vérifier la commande de démarrage et les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
   },
   {
     id: 'missing-tooling',
@@ -232,9 +263,25 @@ const RULES: Rule[] = [
     test: (t) =>
       /\bEADDRINUSE\b/i.test(t) ||
       /\baddress already in use\b/i.test(t) ||
-      /listen EADDRINUSE/i.test(t),
+      /listen EADDRINUSE/i.test(t) ||
+      /port is already allocated/i.test(t) ||
+      /bind: address already in use/i.test(t),
     cause: "Le port demandé est déjà utilisé au démarrage de l'application.",
     action: (id) => ({ label: 'Corriger le port', href: `/dashboard/projects/${id}/settings` }),
+  },
+  {
+    id: 'db-migration',
+    test: (t) =>
+      /\b(Error: P3009|Error: P3018|Error: P3006)\b/i.test(t) ||
+      /prisma migrate .*failed|migrate deploy.*failed/i.test(t) ||
+      /alembic\.util\.exc|alembic .*upgrade.*(failed|error)/i.test(t) ||
+      /django\.db\.migrations\.exceptions|MigrationSchemaMissing/i.test(t) ||
+      /knex.*migration.*(failed|error)|rake db:migrate.*(failed|error)/i.test(t) ||
+      /flyway.*(migration|migrate).*(failed|error)|liquibase.*(migration|update).*(failed|error)/i.test(t) ||
+      (/\bmigrations?\b/i.test(t) && /\b(failed to apply|failed|error applying)\b/i.test(t) &&
+        /\b(prisma|alembic|django|knex|sequelize|typeorm|flyway|liquibase|drizzle|sql|database|schema)\b/i.test(t)),
+    cause: "L'application des migrations de base de données a échoué.",
+    action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
   },
   {
     id: 'db-connection',
@@ -261,6 +308,18 @@ const RULES: Rule[] = [
         t,
       ),
     cause: "Le téléchargement d'une image a été limité (quota du registre atteint).",
+    action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
+  },
+  {
+    id: 'deploy-timeout',
+    test: (t) =>
+      /deployment (timed out|timeout)/i.test(t) ||
+      /timed out waiting for (the )?(container|deployment|service|application|app|pod) to (start|become ready|become healthy|be ready)/i.test(
+        t,
+      ) ||
+      /container did not (start|become healthy|become ready) (within|in time)/i.test(t) ||
+      /startup (timed out|timeout)/i.test(t),
+    cause: "Le déploiement a dépassé le temps imparti avant que l'application ne soit prête.",
     action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
   },
   {
@@ -327,6 +386,19 @@ const RULES: Rule[] = [
       /(error mounting|mount .* to rootfs|failed to (?:prepare|mount)|cache mount)/i.test(t),
     cause:
       "La construction échoue car un fichier `tsconfig.tsbuildinfo` (artefact TypeScript) est traité comme un dossier par un montage de cache. Supprimez ce fichier du dépôt (et ajoutez-le au `.gitignore`/`.dockerignore`), puis videz le cache de build et relancez le déploiement.",
+    action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
+  },
+  {
+    id: 'native-deps-build',
+    test: (t) =>
+      /E: Unable to locate package\s+\S+/i.test(t) ||
+      /ERROR: unsatisfiable constraints:|unable to select packages:/i.test(t) ||
+      /fatal error: [^\n]*\.(h|hpp): No such file or directory/i.test(t) ||
+      /pg_config.*not found|mysql_config.*not found/i.test(t) ||
+      /error: command '(gcc|cc|g\+\+|c\+\+)' failed/i.test(t) ||
+      /Package [^\n]+ was not found in the pkg-config search path/i.test(t),
+    cause:
+      "La construction a échoué car une dépendance système ou native est manquante (paquet système, en-tête ou compilateur).",
     action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
   },
   {
