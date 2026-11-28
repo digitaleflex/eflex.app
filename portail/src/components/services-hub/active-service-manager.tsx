@@ -71,7 +71,7 @@ export function ActiveServiceManager({
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/projects/${projectId}/coolify-services/${serviceId}`, { cache: 'no-store' })
+      const res = await fetch(`/api/projects/${projectId}/managed-services/${serviceId}`, { cache: 'no-store' })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
         setError(body.error ?? 'Impossible de charger la configuration du service.')
@@ -135,7 +135,7 @@ export function ActiveServiceManager({
 
     setSavingEnvs(true)
     try {
-      const res = await fetch(`/api/projects/${projectId}/coolify-services/${serviceId}/envs`, {
+      const res = await fetch(`/api/projects/${projectId}/managed-services/${serviceId}/envs`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ variables }),
@@ -162,7 +162,7 @@ export function ActiveServiceManager({
     setDomainFeedback(null)
     setSavingDomain(targetUuid)
     try {
-      const res = await fetch(`/api/projects/${projectId}/coolify-services/${serviceId}/domains`, {
+      const res = await fetch(`/api/projects/${projectId}/managed-services/${serviceId}/domains`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetUuid, domains: domainDrafts[targetUuid] ?? '' }),
