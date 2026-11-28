@@ -50,12 +50,15 @@ export function DeploymentItem({
         <button
           type="button"
           aria-expanded={open}
-          aria-controls={detailsId}
+          aria-controls={open ? detailsId : undefined}
           onClick={() => setOpen((value) => !value)}
-          className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
         >
           {open ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
-          <span className="sr-only">{open ? 'Replier le déploiement' : 'Déplier le déploiement'}</span>
+          <span className="sr-only">
+            {open ? 'Replier' : 'Déplier'} le déploiement {commitLabel}
+            {deployment.app ? ` (${deployment.app.name})` : ''}
+          </span>
         </button>
 
         <div className="min-w-0 flex-1">
