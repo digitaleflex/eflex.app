@@ -1,6 +1,6 @@
 # Déploiement du portail et retour à une version précédente
 
-Ce document décrit comment le portail EFLEX est déployé en production et comment **revenir à une version antérieure** si la dernière version n’est pas satisfaisante. Il complète [`deployments.md`](deployments.md) (retour arrière des applications déployées par la plateforme) et [`runbook.md`](runbook.md).
+Ce document décrit comment le portail EFLEX est déployé en production et comment **revenir à une version antérieure** si la dernière version n’est pas satisfaisante. Il complète [`deployments.md`](deployments.md) (retour arrière des applications déployées par la plateforme) et [`runbook.md`](runbook.md). Pour les migrations planifiées d'applications clientes, voir [`migration-clients-2027.md`](migration-clients-2027.md).
 
 > Le portail n’a pas de mécanisme de « rollback en un clic » façon Vercel (déploiements immuables avec bascule instantanée). Le retour arrière se fait en **redéployant une révision Git connue** (commit ou tag).
 
