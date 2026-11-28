@@ -66,14 +66,14 @@ export function ProjectTabsNav({
       {PROJECT_MAIN_TABS.map((item) => renderTab(item))}
 
       <div
-        className="ml-1 flex shrink-0 items-center gap-1 border-l border-border pl-2 sm:ml-2 sm:gap-0 sm:pl-2"
+        className="ml-1 flex shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-muted/20 px-1.5 py-0.5 sm:ml-2 sm:gap-0 sm:rounded-none sm:border-0 sm:border-l sm:bg-transparent sm:px-0 sm:py-0 sm:pl-2"
         role="group"
         aria-label="Sections avancées"
       >
         <span
           className={cn(
             'shrink-0 px-1 text-[10px] font-semibold uppercase tracking-wide sm:px-2 sm:text-[11px]',
-            advancedActive ? 'text-foreground/70' : 'text-muted-foreground/70',
+            advancedActive ? 'text-foreground/80' : 'text-muted-foreground',
           )}
         >
           Avancé
