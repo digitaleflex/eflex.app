@@ -72,7 +72,7 @@ export function ProjectTabsNav({
       >
         <span
           className={cn(
-            'shrink-0 px-1 text-[10px] font-semibold uppercase tracking-wide sm:px-2 sm:text-[11px]',
+            'shrink-0 px-1 text-xs font-semibold uppercase tracking-wide sm:px-2',
             advancedActive ? 'text-foreground/80' : 'text-muted-foreground',
           )}
         >
