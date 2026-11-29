@@ -21,7 +21,7 @@ export default function ConfidentialitePage() {
         <p className="text-muted-foreground">
           Responsable du traitement : <span className="font-medium text-foreground">{company.name}</span>, {company.legalForm.toLowerCase()} de {company.publisher}, RCCM {company.rccm}, IFU {company.ifu}, {company.address}.
           Contact :{' '}
-          <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             {company.email}
           </a>.
         </p>
@@ -61,7 +61,7 @@ export default function ConfidentialitePage() {
       <LegalSection title="5. Sous-traitants et transferts">
         <p className="text-muted-foreground">
           EFLEX peut recourir à des sous-traitants pour l’hébergement, l’e-mail transactionnel, le paiement et l’intégration dépôt source. La liste indicative est publiée sur{' '}
-          <Link href="/sous-traitants" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <Link href="/sous-traitants" className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             Sous-traitants
           </Link>.
         </p>
@@ -80,7 +80,7 @@ export default function ConfidentialitePage() {
         <p className="text-muted-foreground">
           Mesures mises en œuvre selon l’état actuel du service : contrôle d’accès, isolation par organisation, chiffrement des variables d’environnement en base,
           journalisation, limitations de débit et protections applicatives. Voir{' '}
-          <Link href="/securite" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <Link href="/securite" className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             Sécurité
           </Link>.
         </p>
@@ -90,7 +90,7 @@ export default function ConfidentialitePage() {
         <p className="text-muted-foreground">
           Selon la réglementation applicable, vous pouvez demander l’accès, la rectification, l’effacement, la limitation, l’opposition ou la portabilité.
           Contact :{' '}
-          <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             {company.email}
           </a>. Délai de réponse aux demandes de droits : 30 jours.
         </p>
@@ -102,7 +102,7 @@ export default function ConfidentialitePage() {
       <LegalSection title="9. Cookies">
         <p className="text-muted-foreground">
           Voir la page{' '}
-          <Link href="/cookies" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <Link href="/cookies" className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             Cookies et traceurs
           </Link>.
         </p>
