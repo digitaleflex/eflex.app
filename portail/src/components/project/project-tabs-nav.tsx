@@ -43,7 +43,7 @@ export function ProjectTabsNav({
           active
             ? 'bg-muted text-foreground sm:bg-transparent sm:border-foreground'
             : muted
-              ? 'text-muted-foreground/80 hover:text-foreground sm:border-transparent'
+              ? 'text-muted-foreground hover:text-foreground sm:border-transparent'
               : 'text-muted-foreground hover:text-foreground sm:border-transparent',
         )}
       >
