@@ -43,7 +43,7 @@ export function ProjectTabsNav({
           active
             ? 'bg-muted text-foreground sm:bg-transparent sm:border-foreground'
             : muted
-              ? 'text-muted-foreground/80 hover:text-foreground sm:border-transparent'
+              ? 'text-muted-foreground hover:text-foreground sm:border-transparent'
               : 'text-muted-foreground hover:text-foreground sm:border-transparent',
         )}
       >
@@ -73,7 +73,7 @@ export function ProjectTabsNav({
         <span
           className={cn(
             'shrink-0 px-1 text-xs font-semibold uppercase tracking-wide sm:px-2',
-            advancedActive ? 'text-foreground/70' : 'text-muted-foreground/70',
+            advancedActive ? 'text-foreground/80' : 'text-muted-foreground',
           )}
         >
           Avancé
