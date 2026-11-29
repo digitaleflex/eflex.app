@@ -40,7 +40,7 @@ export default function ContactPage() {
               </p>
               <a
                 href={`mailto:${email}?subject=Support%20EFLEX`}
-                className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" />
                 {email}
@@ -57,7 +57,7 @@ export default function ContactPage() {
               </p>
               <a
                 href={`mailto:${email}?subject=Signalement%20sécurité%20EFLEX`}
-                className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" />
                 Signaler un problème
@@ -74,7 +74,7 @@ export default function ContactPage() {
               </p>
               <Link
                 href="/status"
-                className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
               >
                 Voir le statut
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -95,7 +95,7 @@ export default function ContactPage() {
               <dd>{company.address}</dd>
               <dt className="font-medium text-foreground">E-mail</dt>
               <dd>
-                <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+                <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
                   {company.email}
                 </a>
               </dd>
