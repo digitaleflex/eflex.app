@@ -56,7 +56,7 @@ describe('deployment-diagnosis', () => {
     const d = diagnoseFailure({ status: 'failed', logs: 'No open ports detected', projectId: 'p1' })
     expect(d).toEqual({
       cause: "Le port d'écoute de l'application n'a pas été détecté.",
-      action: { label: 'Corriger le port', href: '/dashboard/projects/p1/settings' },
+      action: { label: 'Corriger le port', href: '/dashboard/projects/p1/settings#avance' },
     })
   })
 
