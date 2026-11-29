@@ -91,7 +91,7 @@ export default function DocsPage() {
               <ul className="list-disc space-y-2 pl-5">
                 <li>Ajoutez-les dans l’onglet <span className="font-medium text-foreground">Variables</span> du projet.</li>
                 <li>Les valeurs sont chiffrées avant stockage et ne sont pas renvoyées en clair par les API client.</li>
-                <li>Vous pouvez coller un bloc <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">.env</code> pour remplir plusieurs variables d’un coup.</li>
+                <li>Vous pouvez coller un bloc <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">.env</code> pour remplir plusieurs variables d’un coup.</li>
                 <li>Après modification, relancez un déploiement si l’application a besoin des nouvelles valeurs au démarrage/build.</li>
               </ul>
               <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-foreground">
