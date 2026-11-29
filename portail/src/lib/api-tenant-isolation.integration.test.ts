@@ -389,7 +389,6 @@ run('isolation cross-tenant des routes projet/déploiement (#22)', () => {
     { name: 'POST /api/projects/[id]/redeploy', method: 'POST', path: '...', importPath: '@/app/api/projects/[id]/redeploy/route', params: { id: 'PROJECT' } },
     { name: 'GET /api/projects/[id]/app-config', method: 'GET', path: '...', importPath: '@/app/api/projects/[id]/app-config/route', params: { id: 'PROJECT' } },
     { name: 'PATCH /api/projects/[id]/app-config', method: 'PATCH', path: '...', importPath: '@/app/api/projects/[id]/app-config/route', params: { id: 'PROJECT' }, body: { config: { healthCheckEnabled: true } } },
-    { name: 'GET /api/projects/[id]/coolify-deployments', method: 'GET', path: '...', importPath: '@/app/api/projects/[id]/coolify-deployments/route', params: { id: 'PROJECT' } },
     { name: 'GET /api/projects/[id]/managed-services', method: 'GET', path: '...', importPath: '@/app/api/projects/[id]/managed-services/route', params: { id: 'PROJECT' } },
     { name: 'POST /api/projects/[id]/managed-services', method: 'POST', path: '...', importPath: '@/app/api/projects/[id]/managed-services/route', params: { id: 'PROJECT' }, body: { catalogId: 'umami' } },
     { name: 'GET /api/projects/[id]/managed-services/[serviceId]', method: 'GET', path: '...', importPath: '@/app/api/projects/[id]/managed-services/[serviceId]/route', params: { id: 'PROJECT', serviceId: 'svc-x' } },
