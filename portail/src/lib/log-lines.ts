@@ -108,6 +108,12 @@ function toGlobal(pattern: RegExp): RegExp {
   return new RegExp(pattern.source, flags)
 }
 
+function isLowEntropyBlob(value: string): boolean {
+  // Évite les faux positifs sur des données de remplissage/tests (ex: "xxxx...").
+  const distinct = new Set(value).size
+  return distinct < 8
+}
+
 /**
  * Masque les motifs secrets haute-confiance détectés génériquement.
  * Ne renvoie jamais la valeur correspondante ; à utiliser en défense en profondeur.
@@ -115,7 +121,7 @@ function toGlobal(pattern: RegExp): RegExp {
 export function redactPossibleSecrets(text: string): string {
   let out = text
   for (const pattern of SUSPICIOUS_SECRET_PATTERNS) {
-    out = out.replace(toGlobal(pattern), '[SECRET_REDACTED]')
+    out = out.replace(toGlobal(pattern), (match) => (isLowEntropyBlob(match) ? match : '[SECRET_REDACTED]'))
   }
   return out
 }
