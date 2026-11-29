@@ -131,7 +131,7 @@ export default async function StatusPage() {
             </p>
             <Link
               href="/status"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Actualiser l’état

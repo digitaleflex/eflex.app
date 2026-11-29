@@ -64,14 +64,14 @@ export default function SecuritePage() {
       <LegalSection title="6. Signaler une vulnérabilité">
         <p className="text-muted-foreground">
           Écrivez à{' '}
-          <a href={`mailto:${email}?subject=Signalement%20sécurité%20EFLEX`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <a href={`mailto:${email}?subject=Signalement%20sécurité%20EFLEX`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             {email}
           </a>{' '}
           avec : description, impact, étapes de reproduction, horodatage, et éléments non sensibles utiles. Ne publiez pas de preuve exploitable avant coordination.
         </p>
         <p className="text-muted-foreground">
           Pour le support standard, utilisez{' '}
-          <Link href="/contact" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <Link href="/contact" className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             Contact
           </Link>.
         </p>
