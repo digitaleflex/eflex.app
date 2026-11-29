@@ -57,7 +57,7 @@ export default function SousTraitantsPage() {
       <LegalSection title="Éditeur">
         <p className="text-muted-foreground">
           <span className="font-medium text-foreground">{company.name}</span>, {company.legalForm.toLowerCase()} de {company.publisher}, RCCM {company.rccm}, IFU {company.ifu}, {company.address}. Contact :{' '}
-          <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             {company.email}
           </a>.
         </p>
