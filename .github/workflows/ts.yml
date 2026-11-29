@@ -61,7 +61,6 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -69,6 +68,9 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             portail/package-lock.json
+
+      - name: Enable corepack
+        run: corepack enable
 
       - name: Install (workspace pnpm)
         run: pnpm install --frozen-lockfile
