@@ -53,7 +53,7 @@ export default function CookiesPage() {
       <LegalSection title="5. Contact">
         <p className="text-muted-foreground">
           Pour toute question relative aux cookies et traceurs :{' '}
-          <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             {company.email}
           </a>.
         </p>
