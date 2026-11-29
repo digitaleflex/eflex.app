@@ -56,6 +56,8 @@ run('multi-tenant (Better Auth organization + admin)', () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: res.user.id } })).role).not.toBe('super_admin')
 
     // 2. Dès que l'adresse est vérifiée (lien reçu, ou connexion Google), la prochaine connexion accorde le rôle.
+    // Le bootstrap n'accorde le rôle que s'il n'existe aucun super_admin : on isole ce test des autres suites parallèles.
+    await prisma.user.updateMany({ where: { role: 'super_admin', id: { not: res.user.id } }, data: { role: 'user' } })
     await prisma.user.update({ where: { id: res.user.id }, data: { emailVerified: true } })
     await auth.api.signInEmail({ body: { email: bossEmail, password: 'motdepasse-solide' } })
     expect((await prisma.user.findUniqueOrThrow({ where: { id: res.user.id } })).role).toBe('super_admin')
