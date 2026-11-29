@@ -80,7 +80,7 @@ function StepIndicator({
               {done ? <Check className="h-4 w-4" /> : step.id}
             </span>
             <span className="min-w-0">
-              <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">
+              <span className="block text-xs uppercase tracking-wide text-muted-foreground">
                 Étape {step.id}
               </span>
               <span className="block font-medium">{step.label}</span>
@@ -95,7 +95,7 @@ function StepIndicator({
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="truncate text-sm font-medium" title={value}>
         {value}
       </dd>
