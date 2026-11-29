@@ -293,7 +293,7 @@ export default function DocsPage() {
                 steps={
                   <ol className="list-decimal space-y-1 pl-5">
                     <li>Ouvrez le projet, puis l’onglet <span className="font-medium text-foreground">Variables</span>.</li>
-                    <li>Ajoutez une variable manuellement ou collez un bloc <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">.env</code> pour en importer plusieurs.</li>
+                    <li>Ajoutez une variable manuellement ou collez un bloc <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">.env</code> pour en importer plusieurs.</li>
                     <li>Vérifiez les noms : ils doivent correspondre exactement à ce que l’application attend.</li>
                     <li>Enregistrez les changements.</li>
                     <li>Relancez un déploiement si l’application lit ces variables au build ou au démarrage.</li>

@@ -189,7 +189,7 @@ export default function HomePage() {
                         { label: 'Environnement', value: 'Production' },
                       ].map((row) => (
                         <div key={row.label} className="rounded-xl bg-muted/35 px-3.5 py-3">
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{row.label}</p>
+                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{row.label}</p>
                           <p className="mt-1 text-sm font-medium text-foreground">{row.value}</p>
                         </div>
                       ))}
@@ -198,9 +198,9 @@ export default function HomePage() {
                     <div className="rounded-xl border border-border bg-background">
                       <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
                         <p className="text-xs font-medium text-foreground">Journaux de déploiement</p>
-                        <span className="text-[11px] text-muted-foreground tabular-nums">14:32:08</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">14:32:08</span>
                       </div>
-                      <div className="space-y-1.5 px-3.5 py-3 font-mono text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+                      <div className="space-y-1.5 px-3.5 py-3 font-mono text-xs leading-relaxed text-muted-foreground">
                         <p><span className="text-success">✓</span> Build terminé</p>
                         <p><span className="text-success">✓</span> Image publiée</p>
                         <p><span className="text-success">✓</span> Domaine et TLS vérifiés</p>
@@ -314,7 +314,7 @@ export default function HomePage() {
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {['AURA_API_TOKEN', 'AURA_API_URL', 'JWT_SECRET'].map((v) => (
-                            <code key={v} className="rounded-md bg-background/80 px-2 py-1 font-mono text-[11px] text-foreground border border-warning/20">
+                            <code key={v} className="rounded-md bg-background/80 px-2 py-1 font-mono text-xs text-foreground border border-warning/20">
                               {v}
                             </code>
                           ))}
@@ -334,7 +334,7 @@ export default function HomePage() {
                       <span className="text-foreground">Diagnostic</span>
                       <span className="text-muted-foreground">Journaux</span>
                     </div>
-                    <div className="space-y-1.5 px-4 py-3 font-mono text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+                    <div className="space-y-1.5 px-4 py-3 font-mono text-xs leading-relaxed text-muted-foreground">
                       <p>[14:32:01] Vérification de la configuration…</p>
                       <p className="text-warning">[14:32:02] Variables requises manquantes détectées.</p>
                       <p>[14:32:02] Déploiement interrompu avant mise en production.</p>
