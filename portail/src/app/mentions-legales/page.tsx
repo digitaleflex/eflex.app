@@ -38,7 +38,7 @@ export default function MentionsLegalesPage() {
           <dd>{company.address}</dd>
           <dt className="font-medium text-muted-foreground">E-mail</dt>
           <dd>
-            <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+            <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
               {company.email}
             </a>
           </dd>
@@ -60,7 +60,7 @@ export default function MentionsLegalesPage() {
           <dd>Union européenne</dd>
           <dt className="font-medium text-muted-foreground">Contact</dt>
           <dd>
-            <a href="https://contabo.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+            <a href="https://contabo.com" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
               contabo.com
             </a>
           </dd>
@@ -78,7 +78,7 @@ export default function MentionsLegalesPage() {
       <LegalSection title="Données personnelles">
         <p className="text-muted-foreground">
           Les informations relatives au traitement des données personnelles figurent dans la{' '}
-          <Link href="/confidentialite" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <Link href="/confidentialite" className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             Politique de confidentialité
           </Link>. L’autorité de contrôle compétente est l’{company.dataAuthority}.
         </p>
@@ -93,7 +93,7 @@ export default function MentionsLegalesPage() {
       <LegalSection title="Contact">
         <p className="text-muted-foreground">
           Pour toute question relative au site, au service ou à ces mentions légales :{' '}
-          <a href={`mailto:${company.email}`} className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+          <a href={`mailto:${company.email}`} className="text-primary underline underline-offset-2 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
             {company.email}
           </a>.
         </p>
