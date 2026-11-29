@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { requireAdminApi } from '@/lib/admin'
 import { prisma } from '@/lib/prisma'
 import { audit } from '@/lib/audit'
+import { sanitizeLogsSummaryForClient } from '@/lib/log-lines'
 import { notify } from '@/lib/notifications'
 import { isSupportPriority, isSupportStatus, supportStatusLabel } from '@/lib/support-tickets'
 
@@ -30,7 +31,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     },
   })
   if (!ticket) return NextResponse.json({ error: 'Ticket introuvable' }, { status: 404 })
-  return NextResponse.json({ ticket })
+  return NextResponse.json({
+    ticket: {
+      ...ticket,
+      deployment: ticket.deployment
+        ? { ...ticket.deployment, logsSummary: sanitizeLogsSummaryForClient(ticket.deployment.logsSummary) }
+        : null,
+    },
+  })
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

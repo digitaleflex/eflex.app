@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { STATUS_LABELS, isDeploymentStatus } from '@/lib/deployment-state'
-import { neutralizeHostingBrand } from '@/lib/log-lines'
+import { sanitizeLogsSummaryForClient } from '@/lib/log-lines'
 import { check, checkOrg, rateLimitedResponse } from '@/lib/rate-limit'
 import { requireOrg, requireProject, requireProjectApp, tenantNotFound } from '@/lib/tenant'
 
@@ -112,7 +112,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         ...deployment,
         appName: app?.name ?? null,
         label: isDeploymentStatus(deployment.status) ? STATUS_LABELS[deployment.status] : deployment.status,
-        logsSummary: logsSummary ? neutralizeHostingBrand(logsSummary) : logsSummary,
+        logsSummary: sanitizeLogsSummaryForClient(logsSummary),
         createdAt: deployment.createdAt.toISOString(),
       })),
       nextCursor: rows.length > limit ? page[page.length - 1]!.id : null,

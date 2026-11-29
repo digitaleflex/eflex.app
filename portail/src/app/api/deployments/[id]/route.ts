@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
 import { STATUS_LABELS, isDeploymentStatus } from '@/lib/deployment-state'
-import { neutralizeHostingBrand } from '@/lib/log-lines'
+import { sanitizeLogsSummaryForClient } from '@/lib/log-lines'
 import { check, checkOrg, rateLimitedResponse } from '@/lib/rate-limit'
 import { requireDeploymentById, requireOrg, tenantNotFound } from '@/lib/tenant'
 
@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       deployment: {
         ...rest,
         label: isDeploymentStatus(rest.status) ? STATUS_LABELS[rest.status] : rest.status,
-        logsSummary: logsSummary ? neutralizeHostingBrand(logsSummary) : logsSummary,
+        logsSummary: sanitizeLogsSummaryForClient(logsSummary),
         createdAt: rest.createdAt.toISOString(),
       },
     },
