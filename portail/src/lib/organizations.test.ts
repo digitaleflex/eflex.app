@@ -56,11 +56,21 @@ run('multi-tenant (Better Auth organization + admin)', () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: res.user.id } })).role).not.toBe('super_admin')
 
     // 2. Dès que l'adresse est vérifiée (lien reçu, ou connexion Google), la prochaine connexion accorde le rôle.
-    // Le bootstrap n'accorde le rôle que s'il n'existe aucun super_admin : on isole ce test des autres suites parallèles.
-    await prisma.user.updateMany({ where: { role: 'super_admin', id: { not: res.user.id } }, data: { role: 'user' } })
+    // Le bootstrap n'accorde le rôle que s'il n'existe aucun super_admin : d'autres suites d'intégration
+    // tournent en parallèle sur la même base et peuvent en créer un entre le nettoyage et la connexion.
+    // On retente donc le nettoyage + connexion jusqu'à observer la promotion.
     await prisma.user.update({ where: { id: res.user.id }, data: { emailVerified: true } })
-    await auth.api.signInEmail({ body: { email: bossEmail, password: 'motdepasse-solide' } })
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: res.user.id } })).role).toBe('super_admin')
+    let promoted = false
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await prisma.user.updateMany({ where: { role: 'super_admin', id: { not: res.user.id } }, data: { role: 'user' } })
+      await auth.api.signInEmail({ body: { email: bossEmail, password: 'motdepasse-solide' } })
+      const role = (await prisma.user.findUniqueOrThrow({ where: { id: res.user.id } })).role
+      if (role === 'super_admin') {
+        promoted = true
+        break
+      }
+    }
+    expect(promoted).toBe(true)
 
     // 3. Une adresse hors liste, même vérifiée, reste utilisateur.
     const other = await signUp('Eve', email('eve'))
