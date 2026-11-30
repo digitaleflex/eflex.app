@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, GitBranch, Globe, KeyRound, LifeBuoy, Rocket, ShieldCheck, Terminal, TriangleAlert } from 'lucide-react'
+import { BookOpen, GitBranch, Globe, KeyRound, LifeBuoy, Rocket, ShieldCheck, Terminal, TriangleAlert } from 'lucide-react'
 import { SiteHeader } from '@/components/marketing/site-header'
 import { SiteFooter } from '@/components/marketing/site-footer'
 
