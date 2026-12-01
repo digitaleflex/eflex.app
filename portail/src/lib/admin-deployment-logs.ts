@@ -7,7 +7,7 @@
  * qu'on ne saurait pas reconnaître).
  */
 import { decrypt } from './crypto'
-import { maskSecrets } from './log-lines'
+import { maskSecrets, neutralizeHostingBrand, redactPossibleSecrets } from './log-lines'
 
 export interface EncryptedVariable {
   key: string
@@ -34,5 +34,6 @@ export function maskProjectLogs(
   logs: string | null | undefined,
 ): string {
   if (!logs) return ''
-  return maskSecrets(logs, readableSecrets(projectId, variables))
+  const masked = maskSecrets(logs, readableSecrets(projectId, variables))
+  return redactPossibleSecrets(neutralizeHostingBrand(masked))
 }

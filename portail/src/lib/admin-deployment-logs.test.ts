@@ -29,4 +29,13 @@ describe('masquage des journaux vus depuis l’administration', () => {
     expect(maskProjectLogs(PROJECT, [], null)).toBe('')
     expect(maskProjectLogs(PROJECT, [], undefined)).toBe('')
   })
+
+  it('redacte aussi les motifs suspects non connus et neutralise la marque (défense en profondeur)', () => {
+    const syntheticBlob = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVphYmNkZWZnaGlqa2xtbm9w'
+    const out = maskProjectLogs(PROJECT, [], `Coolify: erreur\nBearer abcdefghijklmnopqrstuvwxyz123456\n${syntheticBlob}`)
+    expect(out).not.toContain('Coolify')
+    expect(out).not.toContain('abcdefghijklmnopqrstuvwxyz123456')
+    expect(out).not.toContain(syntheticBlob)
+    expect(out).toContain('[SECRET_REDACTED]')
+  })
 })
