@@ -188,7 +188,7 @@ const troubleshootingItems: TroubleItem[] = [
     cause: 'Variable de connexion manquante, mauvais nom de variable ou application non redéployée.',
     action: (
       <ul className="list-disc space-y-1 pl-5">
-        <li>Vérifiez la présence de la variable injectée par EFLEX, par exemple <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">DATABASE_URL</code> ou <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">REDIS_URL</code>.</li>
+        <li>Vérifiez la présence de la variable injectée par EFLEX, par exemple <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">DATABASE_URL</code> ou <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">REDIS_URL</code>.</li>
         <li>Adaptez la configuration de l’application au nom de variable attendu.</li>
         <li>Redéployez l’application après la création ou la modification de la base.</li>
       </ul>
@@ -367,7 +367,7 @@ export default function DocsPage() {
                   <ol className="list-decimal space-y-1 pl-5">
                     <li>Ouvrez les paramètres du projet, puis la section <span className="font-medium text-foreground">Bases de données</span>.</li>
                     <li>Créez la base managée adaptée à votre besoin.</li>
-                    <li>Attendez que la base soit prête, puis vérifiez les variables injectées dans le projet (par exemple <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">DATABASE_URL</code> ou <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">REDIS_URL</code>).</li>
+                    <li>Attendez que la base soit prête, puis vérifiez les variables injectées dans le projet (par exemple <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">DATABASE_URL</code> ou <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">REDIS_URL</code>).</li>
                     <li>Adaptez la configuration de l’application si elle attend un autre nom de variable.</li>
                     <li>Redéployez l’application pour qu’elle prenne en compte la connexion.</li>
                   </ol>
