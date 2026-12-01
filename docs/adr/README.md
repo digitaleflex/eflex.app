@@ -37,5 +37,6 @@ Context · Decision · Consequences · Alternatives considered (when relevant) �
 | [0015](0015-error-tracking-sentry-compatible.md) | Suivi des erreurs applicatives via endpoint compatible Sentry | Accepted |
 | [0016](0016-axiom-paused-keep-readonly.md) | Axiom maintenu gelé (lecture seule) | Accepted |
 | [0017](0017-semver-release-please.md) | SemVer strict, release-please et version globale du monorepo | Accepted |
+| [0018](0018-eflex-build-fleet-integration-contract.md) | Contrat d’intégration E-FLEX App ↔ Build Fleet (phase 6) | Proposed |
 
 Note: the initial plan named "OpenTelemetry-based observability" for ADR-0006. The accepted ADR-0006 records structured logs + Prometheus-compatible metrics for V0.1, with OpenTelemetry tracing deferred (see ADR text).

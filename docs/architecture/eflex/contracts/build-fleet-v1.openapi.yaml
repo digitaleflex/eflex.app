@@ -1,0 +1,231 @@
+openapi: 3.0.3
+info:
+  title: E-FLEX App ↔ Build Fleet — Contrat d'intégration (phase 6)
+  version: 1.0.0
+  description: >
+    Contrat proposé (ADR-0018, statut Proposed). Aucune implémentation n'est
+    démarrée tant que le readiness gate Build Fleet n'est pas prouvé. Ce
+    document est une spécification de référence, pas un endpoint en service.
+servers:
+  - url: https://build-fleet.internal.example
+    description: Build Plane (interne, service à service)
+paths:
+  /v1/builds:
+    post:
+      summary: Soumettre un build
+      operationId: submitBuild
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildSubmission'
+      responses:
+        '202':
+          description: Build accepté
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Build'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Idempotency key déjà utilisée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/builds/{buildId}:
+    get:
+      summary: État d'un build
+      operationId: getBuild
+      parameters:
+        - $ref: '#/components/parameters/BuildId'
+      responses:
+        '200':
+          description: État du build
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Build'
+        '404':
+          $ref: '#/components/responses/Error'
+components:
+  parameters:
+    BuildId:
+      name: buildId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Error:
+      description: Erreur
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [errorCode, message]
+      properties:
+        errorCode:
+          type: string
+        message:
+          type: string
+    Tenant:
+      type: object
+      required: [organizationId, projectId, deploymentId]
+      properties:
+        organizationId:
+          type: string
+        projectId:
+          type: string
+        deploymentId:
+          type: string
+    BuildSubmission:
+      type: object
+      required: [contractVersion, idempotencyKey, tenant, source, build, artifact]
+      properties:
+        contractVersion:
+          type: string
+          example: '1.0'
+        idempotencyKey:
+          type: string
+          format: uuid
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+        source:
+          type: object
+          required: [provider, repository, commitSha]
+          properties:
+            provider:
+              type: string
+              enum: [github]
+            repository:
+              type: string
+              example: owner/repo
+            ref:
+              type: string
+            commitSha:
+              type: string
+              pattern: '^[0-9a-f]{40}$'
+        build:
+          type: object
+          required: [kind]
+          properties:
+            kind:
+              type: string
+              enum: [dockerfile, compose-image, nixpacks]
+            contextPath:
+              type: string
+              default: .
+            dockerfilePath:
+              type: string
+              default: Dockerfile
+            buildArgs:
+              type: object
+              additionalProperties:
+                type: string
+            cachePolicy:
+              type: string
+              default: default
+        artifact:
+          type: object
+          required: [registry, repository, tagStrategy]
+          properties:
+            registry:
+              type: string
+              example: registry.example
+            repository:
+              type: string
+              example: eflex/org/project/app
+            tagStrategy:
+              type: string
+              example: deployment-id
+        callback:
+          type: object
+          properties:
+            eventsUrl:
+              type: string
+              format: uri
+            signatureVersion:
+              type: string
+              default: v1
+    Build:
+      type: object
+      required: [contractVersion, buildId, tenant, status]
+      properties:
+        contractVersion:
+          type: string
+        buildId:
+          type: string
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed, cancelled, expired]
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        digest:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: Présent uniquement sur succès ; source de vérité immuable.
+        logRef:
+          type: string
+        errorCode:
+          type: string
+          description: Présent sur échec, sans fuite de secret.
+    BuildEvent:
+      type: object
+      required: [contractVersion, eventId, eventType, buildId, tenant, timestamp]
+      properties:
+        contractVersion:
+          type: string
+        eventId:
+          type: string
+          description: Idempotence par eventId (rejeu toléré).
+        eventType:
+          type: string
+          enum:
+            - build.queued
+            - build.running
+            - build.log_chunk
+            - build.succeeded
+            - build.failed
+            - build.cancelled
+        buildId:
+          type: string
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+        timestamp:
+          type: string
+          format: date-time
+        digest:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: build.succeeded uniquement.
+        errorCode:
+          type: string
+          description: build.failed uniquement, sans fuite de secret.
+        logRef:
+          type: string
+  securitySchemes:
+    serviceIdentity:
+      type: http
+      scheme: bearer
+      description: >
+        Jeton court service-à-service délivré par le gestionnaire d'identité du
+        Control Plane ; mécanisme final (mTLS/JWT) à confirmer avant implémentation.
+security:
+  - serviceIdentity: []
