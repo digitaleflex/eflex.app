@@ -230,3 +230,4 @@ disque. Le script supprime l'application (volume compris) à la sortie, sauf
 - `portail/src/worker.ts` — bloc `[volumes]`, drapeau `EFLEX_PERSISTENT_VOLUMES`.
 - `packages/renderer/src/deploy.ts` — `persistentVolumesForPlan`.
 - `docs/operations/deployments.md`, `docs/operations/backups.md`.
+- `docs/operations/migration-clients-2027.md` — migrations pilotes clients, inventaire et vérifications backup/restore.
