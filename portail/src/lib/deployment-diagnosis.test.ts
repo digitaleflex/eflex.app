@@ -553,6 +553,235 @@ ERROR: failed to build: failed to solve: process "/bin/bash -ol pipefail -c next
     })
   })
 
+  it("détecte un refus d'accès Git plus précis (HTTP 403)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: "fatal: unable to access 'https://github.com/org/repo.git/': The requested URL returned error: 403",
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "Le dépôt semble inaccessible (privé ou droits insuffisants).",
+      action: { label: 'Vérifier la connexion Git', href: '/dashboard/projects/p1/settings' },
+    })
+  })
+
+  it("détecte un refus d'accès Git Basic Auth", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'remote: HTTP Basic: Access denied. The provided password or token is incorrect',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('dépôt semble inaccessible')
+  })
+
+  it("ne confond pas un message git générique sans motif d'accès avec un dépôt inaccessible", () => {
+    expect(
+      diagnoseFailure({
+        status: 'failed',
+        logs: 'git status: nothing to commit, working tree clean',
+        projectId: 'p1',
+      }),
+    ).toBeNull()
+  })
+
+  it('détecte un healthcheck qui ne devient pas sain à temps', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Container app-1 did not become healthy in time. Startup probe failed after 30s',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "Le contrôle de santé de l'application a échoué après le démarrage.",
+      action: { label: 'Vérifier le port et les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it("détecte un échec de migration de base de données (Prisma)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Error: P3009\nmigrate found failed migrations in the target database',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "L'application des migrations de base de données a échoué.",
+      action: { label: 'Voir les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it("détecte un échec de migration de base de données (générique)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'ERROR: knex migration failed to apply: create_users_table',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('migrations de base de données')
+  })
+
+  it("ne confond pas une mention de migration sans échec avec une migration échouée", () => {
+    expect(
+      diagnoseFailure({
+        status: 'failed',
+        logs: 'Running migrations... 3 migrations applied successfully\nBuild failed with exit code 1',
+        projectId: 'p1',
+      }),
+    ).toEqual({
+      cause: 'La commande de build a échoué.',
+      action: { label: 'Voir les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it("détecte un échec de résolution DNS de domaine", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'curl: (6) Could not resolve host: api.example.com',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "La résolution d'un nom de domaine a échoué (DNS). Vérifiez le domaine, l'URL ou la connectivité réseau.",
+      action: { label: 'Voir les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it("détecte un échec DNS getaddrinfo hors contexte dépendances", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Error: getaddrinfo ENOTFOUND db.internal.example.com',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('résolution d\'un nom de domaine')
+  })
+
+  it("ne confond pas une résolution DNS de registre avec un échec DNS générique", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Could not resolve host: registry.npmjs.org',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('téléchargement des dépendances')
+  })
+
+  it("détecte une commande de démarrage qui échoue (exécutable introuvable)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'starting container process caused: exec: "./start.sh": executable file not found in $PATH',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "La commande de démarrage a échoué : un exécutable ou un module requis est introuvable.",
+      action: { label: 'Vérifier la commande de démarrage et les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it("détecte une commande de démarrage qui échoue (module Node manquant)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: "Error: Cannot find module '/app/dist/server.js'\nRequire stack:\n- /app/index.js",
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('commande de démarrage a échoué')
+  })
+
+  it("ne confond pas un outil de build manquant avec une erreur de commande de démarrage", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: '/bin/sh: 1: composer: command not found\nThe command "composer install" returned a non-zero code: 127',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('outil requis pour la construction')
+  })
+
+  it("détecte une dépendance native/système manquante (paquet apt)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'E: Unable to locate package libpq-dev',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause:
+        "La construction a échoué car une dépendance système ou native est manquante (paquet système, en-tête ou compilateur).",
+      action: { label: 'Voir les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it("détecte une dépendance native manquante (en-tête C)", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'fatal error: Python.h: No such file or directory\n #include <Python.h>',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('dépendance système ou native')
+  })
+
+  it("détecte une contrainte apk insatisfaisable", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'ERROR: unsatisfiable constraints:\n  openssl-dev-3.1.4-r5:\n    breaks: world[openssl-dev=3.1.4-r4]',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('dépendance système ou native')
+  })
+
+  it("ne confond pas un simple 'No such file or directory' hors compilation native", () => {
+    expect(
+      diagnoseFailure({
+        status: 'failed',
+        logs: 'cat: /app/config.json: No such file or directory',
+        projectId: 'p1',
+      }),
+    ).toBeNull()
+  })
+
+  it('détecte un dépassement de temps de déploiement', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Deployment timed out after 600 seconds waiting for container to become ready',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "Le déploiement a dépassé le temps imparti avant que l'application ne soit prête.",
+      action: { label: 'Voir les journaux', href: '/dashboard/projects/p1?tab=logs' },
+    })
+  })
+
+  it('détecte un conteneur qui ne démarre pas à temps', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Timed out waiting for the container to start after 120 seconds',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('déploiement a dépassé le temps imparti')
+  })
+
+  it('détecte un timeout de démarrage applicatif', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Startup timed out: application did not bind to port 8080',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('déploiement a dépassé le temps imparti')
+  })
+
+  it('ne confond pas un timeout de build avec un timeout de déploiement', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'build timed out after 30 minutes',
+      projectId: 'p1',
+    })
+    expect(d?.cause).toContain('construction a dépassé le temps imparti')
+  })
+
+  it('détecte un port déjà alloué par Docker', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Bind for 0.0.0.0:3000 failed: port is already allocated',
+      projectId: 'p1',
+    })
+    expect(d).toEqual({
+      cause: "Le port demandé est déjà utilisé au démarrage de l'application.",
+      action: { label: 'Corriger le port', href: '/dashboard/projects/p1/settings' },
+    })
+  })
+
   it('ne diagnostique pas un journal sans motif connu', () => {
     expect(
       diagnoseFailure({ status: 'failed', logs: 'quelque chose de totalement différent', projectId: 'p1' }),
