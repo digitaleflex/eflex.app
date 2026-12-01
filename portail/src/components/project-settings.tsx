@@ -563,7 +563,7 @@ export function ProjectSettings({ project, apps: initialApps = [], imageSource =
         id="general"
         title="Général"
         icon={Settings}
-        description="Le nom est modifiable. Les identifiants techniques restent stables pour ne pas casser les URLs ni les labels."
+        description="Modifiez le nom affiché du projet. Les identifiants techniques restent stables pour préserver les URLs et les déploiements."
       >
         <div className="space-y-4">
           <FeedbackMessage feedback={generalFeedback} id="project-general-feedback" />
@@ -628,7 +628,7 @@ export function ProjectSettings({ project, apps: initialApps = [], imageSource =
         description={
           hasImageSource
             ? "Ce projet est déployé depuis une image Docker. La référence et le port sont modifiables ; les changements sont appliqués au prochain redéploiement."
-            : 'Les push sur la branche de production déclenchent un déploiement automatique.'
+            : 'Définissez la branche qui déclenche les déploiements automatiques lors des push.'
         }
       >
         <div className="space-y-4">
@@ -734,7 +734,7 @@ export function ProjectSettings({ project, apps: initialApps = [], imageSource =
         id="domaines"
         title="Domaines"
         icon={Globe}
-        description="Le domaine EFLEX reste stable. Ajoutez vos propres domaines : un CNAME pour un sous-domaine, un enregistrement A pour un domaine racine. Le certificat SSL est émis automatiquement après vérification."
+        description="Ajoutez et vérifiez vos domaines personnalisés. Le domaine EFLEX reste stable ; un CNAME convient à un sous-domaine, un enregistrement A à un domaine racine. Le certificat HTTPS est émis après vérification."
       >
         <ProjectDomains projectId={project.id} apps={apps.map((app) => ({ id: app.id, name: app.name }))} />
       </SettingsSection>
@@ -743,7 +743,7 @@ export function ProjectSettings({ project, apps: initialApps = [], imageSource =
         id="bases"
         title="Bases de données & services"
         icon={Database}
-        description="Ajoutez une base de données ou un service. Les connexions sont privées et ajoutées automatiquement à votre application."
+        description="Créez ou gérez vos bases de données et services. Les connexions privées sont injectées automatiquement dans l’application."
       >
         <div className="space-y-6">
           <ProjectDatabases projectId={project.id} />
@@ -754,7 +754,7 @@ export function ProjectSettings({ project, apps: initialApps = [], imageSource =
         id="variables"
         title="Variables d’environnement"
         icon={KeyRound}
-        description="Les valeurs sont chiffrées au repos et ne sont jamais réaffichées. Une modification s’applique au prochain déploiement."
+        description="Ajoutez les variables nécessaires à votre application. Les valeurs sont chiffrées, ne sont jamais réaffichées et s’appliquent au prochain déploiement."
       >
         <div className="space-y-6">
           <FeedbackMessage feedback={envFeedback} id="project-env-feedback" />
