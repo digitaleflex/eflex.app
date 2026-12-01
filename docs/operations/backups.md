@@ -1,4 +1,6 @@
-> **Important — périmètre de ce runbook :** ces scripts couvrent la base PostgreSQL du portail E-FLEX et son test de restauration. Ils ne constituent pas un système de sauvegarde des bases clientes ni des volumes/fichiers des applications hébergées. Voir [Layer 11 — Backup & Recovery](../architecture/eflex/layers/11-backup-recovery.md) et l'issue [#130](https://github.com/digitaleflex/eflex.app/issues/130) pour le chantier des données clientes.
+> **Important — périmètre de ce runbook :** ces scripts couvrent la base PostgreSQL du portail E-FLEX et son test de restauration. Ils ne constituent pas un système de sauvegarde des bases clientes ni des volumes/fichiers des applications hébergées.
+>
+> **Règles de vérité :** sauvegarde ≠ restauration testée ; volume ≠ sauvegarde ; rollback applicatif ≠ restauration DB/volumes/env. Pour le périmètre client (PostgreSQL/Redis managés, volumes, fichiers, env, domaine, application), voir la [matrice de garanties](./client-database-backups.md#1-matrice-de-garanties) et [Layer 11 — Backup & Recovery](../architecture/eflex/layers/11-backup-recovery.md).
 
 # Sauvegardes, restauration et surveillance — Eflex
 

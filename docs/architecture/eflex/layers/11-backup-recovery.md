@@ -4,30 +4,45 @@
 
 Protéger la capacité de récupérer les données E-FLEX et les données des clients après erreur humaine, défaillance logicielle, perte de volume ou perte de serveur.
 
+## Règles de vérité
+
+- **Sauvegarde ≠ restauration testée.** Une exécution réussie ne prouve pas qu’une restauration aboutira.
+- **Volume ≠ sauvegarde.** Un volume persistant ou un snapshot local non vérifié n’est pas une garantie de récupération.
+- **Rollback applicatif ≠ restauration de données.** Revenir à une version d’application ne restaure ni la base, ni les volumes, ni les fichiers persistants, ni les variables d’environnement.
+
 ## État actuel — ne pas confondre deux périmètres
 
 ### Sauvegarde du portail E-FLEX
 
 Le dépôt contient `scripts/backup-db.sh`, `scripts/restore-test.sh` et `scripts/healthcheck.sh`, documentés dans [docs/operations/backups.md](../../operations/backups.md). Ils concernent principalement le PostgreSQL du portail.
 
-- `backup.status` distingue **sauvegarde locale réussie** (horodatage/fichier) et **copie hors site** (`skipped`/`ok`/`error`, horodatage) ; un succès global n’est consigné que si la copie requise a réussi (ou n’est pas configurée). En cas d’échec de copie hors site, la preuve locale est conservée et le script échoue (alerte/action requise).
-- `restore-test.status` consigne une **preuve de restauration testée en environnement isolé** (horodatage, fichier, compteurs).
-- `healthcheck.sh` peut vérifier la fraîcheur/présence de ces preuves (`EFLEX_BACKUP_HEALTHCHECK`, seuils) pour rendre l’absence de preuve actionnable.
-- Copie hors site effective (`EFLEX_BACKUP_OFFSITE_CMD`) et exécution régulière des tests de restauration restent **à configurer/assurer** opérationnellement.
+- `backup.status` distingue **sauvegarde locale réussie** et **copie hors site** (`skipped`/`ok`/`error`) ; le succès global n’est consigné que si la copie requise a réussi ou n’est pas configurée.
+- `restore-test.status` consigne une **preuve de restauration testée en environnement isolé**.
+- `healthcheck.sh` peut vérifier la fraîcheur/présence de ces preuves (`EFLEX_BACKUP_HEALTHCHECK`).
+- Copie hors site effective et exécution régulière des tests de restauration restent **à configurer et à prouver** opérationnellement.
 
 ### Sauvegarde des données clientes
 
-**Bases managées supportées** (`ProjectDatabase`, parcours intégré Coolify/adaptateur générique) : PostgreSQL, MySQL, MariaDB et MongoDB **selon les capacités réelles de l’instance Coolify et les outils natifs du moteur**. Fonctionnalités (quand supportées) : planification/rattrapage idempotent, UI de suivi (état, dernière sauvegarde réussie, historique avec résultat et statut de copie hors serveur par exécution quand disponible), sauvegarde manuelle, restauration assistée avec suivi, **preuve de restauration consignée** (tentative/réussite), alertes `database.backup_failed`. Détail : [client-database-backups.md](../../operations/client-database-backups.md).
+Le détail opérationnel et la matrice complète sont dans [client-database-backups.md](../../operations/client-database-backups.md).
 
-**Dégradation explicite (sans fausse promesse)** : Redis/Dragonfly/KeyDB/ClickHouse/SQLite et moteurs sans adaptateur/capacité n’ont pas de parcours intégré EFLEX ; l’UI expose la stratégie/limites réelles (Redis traité comme cache/file, pas de dump Coolify). Volumes/fichiers clients n’ont pas de sauvegarde automatisée intégrée ; une politique/inventaire opérationnel et des garde-fous de suppression sont documentés/exposés, sans mécanisme de restauration garanti.
+| Ressource | Sauvegarde intégrée EFLEX | Restauration intégrée EFLEX | Niveau | Prérequis principaux |
+|---|---|---|---|---|
+| PostgreSQL managée | Oui (Coolify/adaptateur, selon instance) | Oui, assistée (Coolify/import) | Conditionnel | Planification active, Coolify opérationnel, permissions jeton, S3 pour hors site, test de restauration régulier |
+| Redis managée | Non | Non | Non garanti | Traiter comme éphémère par défaut ; si durable : persistance + sauvegarde dédiée + test |
+| Volumes / fichiers applicatifs | Non | Non | Non garanti | Inventaire, copie hors serveur, chiffrement, rétention, procédure testée |
+| Fichiers applicatifs (Git/image) | Hors périmètre données | Redéploiement possible | Conditionnel | Source versionnée, build reproductible ; ne couvre pas les données runtime |
+| Variables d’environnement | Partiel (chiffrées en base portail) | Réapplication au déploiement | Conditionnel | `ENV_ENCRYPTION_KEY` disponible, sauvegarde portail, procédure de récupération |
+| Domaine / DNS | Non | Reconfiguration manuelle/assistée | Conditionnel | DNS externe documenté, procédure TLS/bascule |
+| Application (runtime) | Hors périmètre données | Redéploiement / rollback applicatif | Conditionnel | Image/config disponibles ; ne restaure pas DB/volumes/env/fichiers persistants |
 
-Limites actuelles à ne pas masquer :
-- **Copie hors site** : optionnelle, uniquement si `COOLIFY_BACKUP_S3_STORAGE_UUID` est configuré et effectif côté Coolify/S3 ; doit être vérifiée.
-- **Redis / magasins en mémoire** : pas de sauvegarde/restauration intégrée ; données durables éventuelles hors garantie EFLEX sans stratégie dédiée testée.
-- **Volumes/fichiers clients** : pas de sauvegarde/restauration automatisée intégrée ; procédure/politique à mettre en œuvre et tester.
-- **Preuve de restauration régulière** : les restaurations assistées sont consignées, mais le **test régulier en environnement isolé** (ex. mensuel, archivé) reste indispensable.
-- **RPO** : pas d'archivage WAL/PITR ; perte possible des données écrites depuis la dernière sauvegarde réussie.
-- **Multi-moteurs** : le support dépend de l’instance Coolify/outillage ; la restaurabilité doit être validée par moteur.
+**Bases managées supportées** (parcours intégré, selon capacités Coolify/outils natifs) : PostgreSQL, MySQL, MariaDB, MongoDB. **Sans parcours intégré EFLEX** : Redis, Dragonfly, KeyDB, ClickHouse, SQLite et moteurs sans adaptateur/capacité.
+
+Limites à ne pas masquer :
+- **Copie hors site** : optionnelle, uniquement si `COOLIFY_BACKUP_S3_STORAGE_UUID` est configuré et effectif ; à vérifier.
+- **Redis / magasins en mémoire** : pas de sauvegarde/restauration intégrée ; données durables hors garantie EFLEX sans stratégie dédiée testée.
+- **Volumes/fichiers clients** : pas de sauvegarde/restauration automatisée intégrée.
+- **Preuve de restauration régulière** : les restaurations assistées sont consignées, mais ne remplacent pas un test régulier en environnement isolé.
+- **RPO** : pas de WAL/PITR ; perte possible des données écrites depuis la dernière sauvegarde réussie.
 
 Ne pas annoncer de sauvegardes clientes garanties au-delà de ce périmètre et sans copie hors site/test de restauration effectif.
 
