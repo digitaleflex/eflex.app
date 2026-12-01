@@ -7,8 +7,7 @@
  * qu'on ne saurait pas reconnaître).
  */
 import { decrypt } from './crypto'
-import { neutralizeHostingBrand } from './hosting-display'
-import { maskSecrets, redactPossibleSecrets } from './log-lines'
+import { maskSecrets, neutralizeHostingBrand, redactPossibleSecrets } from './log-lines'
 
 export interface EncryptedVariable {
   key: string
