@@ -17,7 +17,22 @@ Date démarrage : 2026-12-01. Repo : `https://github.com/fri25/facawa.git`.
 - Lesaint : `/home/lesaint/migration/facawa/` (tar + `env-keys.txt`) + `.env.source` (`chmod 600`, 4 132 octets) — **ne jamais committer ces fichiers**
 - Vérifié : Facawa absent de lesaint avant migration (pas de conteneur/volume `fecawa`/`facawa`)
 
-## 3. Création app Coolify (à faire dans l'UI, ne peut pas être automatisé d'ici)
+## 3. Création app Coolify (script semi-auto sur lesaint, token jamais partagé)
+
+Script prêt : `/home/lesaint/migration/facawa/create-app.sh` (syntaxe vérifiée).
+Sur lesaint, avec TON token (Coolify UI -> Keys -> API Tokens) :
+
+```bash
+export COOLIFY_TOKEN="ton-token-ici"
+bash /home/lesaint/migration/facawa/create-app.sh
+# Choisir server_uuid / project_uuid / destination_uuid quand demandé
+unset COOLIFY_TOKEN
+```
+
+Le script crée l'app (Dockerfile, port 3000, domaine temporaire), pousse les 32 vars
+depuis `.env.source`, ajoute le stockage `/app/data`.
+
+Alternative 100% UI : créer l'app à la main (mêmes paramètres), le script ne sert alors plus.
 
 1. `https://coolify.eflex.app/` -> projet dédié (ex. `clients`) -> New -> Public Repository : `https://github.com/fri25/facawa.git`, branche `main` (vérifier que `0bdfea6` y est)
 2. Build Pack : Dockerfile, port `3000`
