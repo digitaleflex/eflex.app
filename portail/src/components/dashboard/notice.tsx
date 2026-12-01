@@ -27,8 +27,9 @@ type NoticeProps = {
  */
 export function Notice({ tone, title, icon: Icon, children, actions, className }: NoticeProps) {
   const style = TONES[tone]
+  const role = tone === 'danger' ? 'alert' : 'status'
   return (
-    <section role="note" className={cn('rounded-xl border p-4 sm:p-5', style.box, className)}>
+    <section role={role} className={cn('rounded-xl border p-4 sm:p-5', style.box, className)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
           {Icon && <Icon className={cn('mt-0.5 h-5 w-5 shrink-0', style.icon)} aria-hidden="true" />}

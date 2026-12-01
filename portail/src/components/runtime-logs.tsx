@@ -88,7 +88,6 @@ export function RuntimeLogs({
                 value={selectedAppId}
                 onChange={(e) => onAppChange(e.target.value)}
                 className="min-h-7 bg-transparent text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Application dont afficher les journaux"
               >
                 {apps.map((app) => (
                   <option key={app.id} value={app.id}>
@@ -105,7 +104,6 @@ export function RuntimeLogs({
                 value={service}
                 onChange={(e) => setService(e.target.value)}
                 className="min-h-7 bg-transparent font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Service compose"
               >
                 <option value="">Tous les services</option>
                 {activeServices.map((name) => (

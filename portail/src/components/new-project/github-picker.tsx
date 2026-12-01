@@ -223,7 +223,7 @@ export function GitHubPicker({ onSelect }: { onSelect: (selection: GitHubSelecti
       {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
 
       {loading ? (
-        <p className="text-xs text-muted-foreground">Chargement des dépôts…</p>
+        <p role="status" className="text-xs text-muted-foreground">Chargement des dépôts…</p>
       ) : selected ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">
           {selectedAvatar ? (
@@ -301,16 +301,16 @@ export function GitHubPicker({ onSelect }: { onSelect: (selection: GitHubSelecti
           </div>
 
           {filtered.length === 0 ? (
-            <p className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground">
+            <p role="status" className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground">
               Aucun dépôt ne correspond à « {query} ». Essayez un autre nom, une organisation, ou effacez les filtres.
             </p>
           ) : (
-            <ul role="listbox" aria-label="Dépôts GitHub" className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-border bg-background p-1">
+            <ul aria-label="Dépôts GitHub" className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-border bg-background p-1">
               {filtered.map((repo) => {
                 const account = repo.accountLogin ?? ownerOf(repo.fullName)
                 const avatar = avatarUrl(account)
                 return (
-                  <li key={`${repo.source}:${repo.fullName}`} role="option" aria-selected={false}>
+                  <li key={`${repo.source}:${repo.fullName}`}>
                     <button
                       type="button"
                       onClick={() => choose(repo)}

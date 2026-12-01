@@ -107,6 +107,7 @@ export default function NewProjectPage() {
   const router = useRouter()
   const resultHeading = useRef<HTMLHeadingElement>(null)
   const submitErrorRef = useRef<HTMLDivElement>(null)
+  const analyzeErrorRef = useRef<HTMLDivElement>(null)
 
   const [sourceMode, setSourceMode] = useState<SourceMode>('git')
   const [imageRef, setImageRef] = useState('')
@@ -173,6 +174,10 @@ export default function NewProjectPage() {
   useEffect(() => {
     if (submitError) submitErrorRef.current?.focus()
   }, [submitError])
+
+  useEffect(() => {
+    if (analyzeError) analyzeErrorRef.current?.focus()
+  }, [analyzeError])
 
   const resetAnalysis = () => {
     setAnalysis(null)
@@ -641,8 +646,10 @@ export default function NewProjectPage() {
 
                 {analyzeError && (
                   <div
+                    ref={analyzeErrorRef}
+                    tabIndex={-1}
                     role="alert"
-                    className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+                    className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive focus:outline-none"
                   >
                     {analyzeError}
                   </div>
