@@ -5,6 +5,35 @@ Toutes les modifications notables sont documentées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 Les versions antérieures à `1.0.0` suivaient un schéma CalVer (`v2026.11.x`) ; voir les tags Git pour cet historique.
 
+## [1.0.0](https://github.com/digitaleflex/eflex.app/compare/v1.0.0...v1.0.0) (2026-12-01)
+
+
+### Fonctionnalités
+
+* **detector:** ajouter la prise en charge React CRA et Go ([2211eae](https://github.com/digitaleflex/eflex.app/commit/2211eae5d3326e26b5e86076254fc4f850cace34))
+
+
+### Corrections
+
+* **portal:** aligner tech-stack et AGENTS sur React/Go supportés ([31d66ed](https://github.com/digitaleflex/eflex.app/commit/31d66ed5396acf7e8f55b81dff3080945b575ae3))
+* **securite:** corriger l'import neutralizeHostingBrand ([91280d4](https://github.com/digitaleflex/eflex.app/commit/91280d4f360b6c945140b81d44c2b1877c317154))
+* **securite:** durcir le masquage des journaux admin ([4af1788](https://github.com/digitaleflex/eflex.app/commit/4af178852c880c7705bc6b2c4bd98a8d44b6ebb7))
+* **securite:** durcir le masquage des journaux admin ([37a4219](https://github.com/digitaleflex/eflex.app/commit/37a42197c61a6376fed5bec73788f652eb4ed8b6)), closes [#282](https://github.com/digitaleflex/eflex.app/issues/282)
+
+
+### Documentation
+
+* **adr:** accepter ADR-0018 (contrat EFLEX Build Fleet) ([cba2541](https://github.com/digitaleflex/eflex.app/commit/cba25412bb8358393d02864dbf61b312c3efcfac))
+* **adr:** accepter ADR-0018 (contrat EFLEX Build Fleet) ([1578b54](https://github.com/digitaleflex/eflex.app/commit/1578b5499d068bcde495f09b3c6ffcf616c8d9c2)), closes [#280](https://github.com/digitaleflex/eflex.app/issues/280)
+* **adr:** ajouter le contrat OpenAPI v1 Build Fleet ([e103358](https://github.com/digitaleflex/eflex.app/commit/e10335861a0e4c18346468fec7f70c52906cf991)), closes [#280](https://github.com/digitaleflex/eflex.app/issues/280)
+* **adr:** brouillon contrat intégration EFLEX App ↔ Build Fleet ([3cea50f](https://github.com/digitaleflex/eflex.app/commit/3cea50f57607e1dcf61ad17383034282318eac9e))
+* **adr:** brouillon contrat integration EFLEX App Build Fleet ([f38bf5c](https://github.com/digitaleflex/eflex.app/commit/f38bf5cf5ad72ee641513d399c631698e0e74c06)), closes [#280](https://github.com/digitaleflex/eflex.app/issues/280)
+* facawa coolify create script reference ([2e22c9e](https://github.com/digitaleflex/eflex.app/commit/2e22c9e492e0d3e92a8517441fa906c59e52a92f))
+* facawa migration tracking (inventory, backup, coolify steps) ([32b6db4](https://github.com/digitaleflex/eflex.app/commit/32b6db4d70f8fe2318116419b6d537f5880f0157))
+* full copy to lesaint (projects, dumps, volumes) ([16f9bc7](https://github.com/digitaleflex/eflex.app/commit/16f9bc7c868c1522fa31552e9fc016717074998a))
+* migration lesaint coolify-first (inventaire, strategie, adaptations, plan, checklist) ([cd7115d](https://github.com/digitaleflex/eflex.app/commit/cd7115d6c606a0488cbf915f419b189443aa0b3f))
+* **ui:** audit et roadmap de refonte du portail ([8b68a81](https://github.com/digitaleflex/eflex.app/commit/8b68a81d6b3ad4e71b098edf118af64e3572fe52))
+
 ## [1.0.0](https://github.com/digitaleflex/eflex.app/compare/v0.1.0...v1.0.0) (2026-12-01)
 
 
