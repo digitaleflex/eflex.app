@@ -4,6 +4,7 @@ import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { projectDeleteBlockedReason } from '@/lib/project-delete-guard'
 import { check, checkOrg, rateLimitedResponse } from '@/lib/rate-limit'
+import { sanitizeLogsSummaryForClient } from '@/lib/log-lines'
 import { publish } from '@/lib/event-bus'
 import { audit } from '@/lib/audit'
 import { deleteApplication, deletePrivateKey, deleteManagedDatabase } from '@/lib/coolify'
@@ -89,11 +90,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if ('response' in projectResult) return projectResult.response
   const project = projectResult.project
 
-  const { apps, coolifyAppId: legacyCoolifyAppId, ...rest } = project
+  const { apps, coolifyAppId: legacyCoolifyAppId, deployments, ...rest } = project as typeof project & {
+    deployments: Array<{ logsSummary: string | null; [k: string]: unknown }>
+  }
   const primary = getPrimaryApp(apps)
   return NextResponse.json({
     project: {
       ...rest,
+      deployments: deployments.map((d) => ({
+        ...d,
+        logsSummary: sanitizeLogsSummaryForClient(d.logsSummary as string | null),
+      })),
       framework: primary?.framework ?? null,
       runtime: primary?.runtime ?? null,
       domain: primary?.domain ?? null,
@@ -102,9 +109,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       tlsValid: primary?.tlsValid ?? null,
       tlsExpiresAt: primary?.tlsExpiresAt ?? null,
       tlsCheckedAt: primary?.tlsCheckedAt ?? null,
-      apps: apps.map(({ deployments, ...app }) => ({
+      apps: apps.map(({ deployments: appDeployments, ...app }) => ({
         ...app,
-        lastDeployment: deployments[0] ?? null,
+        lastDeployment: appDeployments[0] ?? null,
       })),
       primaryAppId: primary?.id ?? null,
     },

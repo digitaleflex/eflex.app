@@ -42,6 +42,7 @@ import { persistCreatedAppId } from '@/lib/coolify-app-id'
 import { generateDeployKeyPair } from '@/lib/ssh-key'
 import { waitForTls } from '@/lib/tls'
 import { isCommitSha } from '@/lib/deployment-rollback'
+import { collectProjectSecretValues, maskAndRedactSecrets } from '@/lib/log-lines'
 import {
   cancelDeployment as cancelCoolifyDeployment,
   createApplication,
@@ -154,19 +155,43 @@ async function fail(id: string, message: string): Promise<void> {
   })
   // Un déploiement annulé (ou déjà terminé) ne doit jamais repasser en échec.
   if (!current || isTerminal(current.status)) return
+  const safeMessage = maskAndRedactSecrets(message, [])
   const updated = await prisma.deployment.updateMany({
     where: { id, status: { notIn: [...TERMINAL_STATUSES] } },
     data: {
       status: 'failed',
-      logsSummary: [current.logsSummary, message]
-        .filter((line): line is string => Boolean(line))
-        .join('\n')
-        .slice(-MAX_LOGS),
+      logsSummary: sanitizeStoredSummary(
+        [current.logsSummary, safeMessage].filter((line): line is string => Boolean(line)).join('\n'),
+        [],
+      ),
     },
   })
   if (updated.count !== 1) return
   await announce(id, 'failed')
-  console.error(`[eflex/worker] déploiement ${id} en échec : ${message.slice(0, 200)}`)
+  console.error(`[eflex/worker] déploiement ${id} en échec : ${safeMessage.slice(0, 200)}`)
+}
+
+async function deploymentSecrets(deploymentId: string): Promise<string[]> {
+  const deployment = await prisma.deployment.findUnique({
+    where: { id: deploymentId },
+    select: {
+      appId: true,
+      project: { select: { id: true, envVars: { select: { key: true, value: true, appId: true } } } },
+    },
+  })
+  if (!deployment) return []
+  return collectProjectSecretValues(
+    deployment.project.envVars,
+    deployment.project.id,
+    deployment.appId ?? null,
+    decrypt,
+  )
+}
+
+function sanitizeStoredSummary(text: string | null, secrets: readonly string[]): string | null {
+  if (!text) return null
+  const safe = maskAndRedactSecrets(text, secrets)
+  return safe.slice(-MAX_LOGS) || null
 }
 
 async function storeLogs(id: string, status: 'live' | 'deploying'): Promise<void> {
@@ -177,7 +202,8 @@ async function storeLogs(id: string, status: 'live' | 'deploying'): Promise<void
   if (!deployment?.coolifyBuildId) return
   if (isTerminal(deployment.status)) return
   const logs = await getDeploymentLogs(deployment.coolifyBuildId)
-  const summary = 'error' in logs ? null : logs.logs.slice(-MAX_LOGS) || null
+  const secrets = await deploymentSecrets(id)
+  const summary = 'error' in logs ? null : sanitizeStoredSummary(logs.logs, secrets)
   const updated = await prisma.deployment.updateMany({
     where: { id, status: { notIn: [...TERMINAL_STATUSES] } },
     data: { status, logsSummary: summary },
@@ -188,10 +214,11 @@ async function storeLogs(id: string, status: 'live' | 'deploying'): Promise<void
 /** Ajoute une ligne au journal du déploiement (sans écraser les logs Coolify). */
 async function appendLogs(id: string, line: string): Promise<void> {
   const deployment = await prisma.deployment.findUnique({ where: { id }, select: { logsSummary: true } })
-  const next = [deployment?.logsSummary, line].filter(Boolean).join('\n')
+  const safeLine = maskAndRedactSecrets(line, [])
+  const next = [deployment?.logsSummary, safeLine].filter(Boolean).join('\n')
   await prisma.deployment.update({
     where: { id },
-    data: { logsSummary: next.slice(-MAX_LOGS) },
+    data: { logsSummary: sanitizeStoredSummary(next, []) },
   })
 }
 
@@ -931,15 +958,17 @@ export async function runDeploymentWatchdog(): Promise<void> {
           where: { id, status: { notIn: [...TERMINAL_STATUSES] } },
           data: {
             status: 'failed',
-            logsSummary: [current.logsSummary, message]
-              .filter((line): line is string => Boolean(line))
-              .join('\n')
-              .slice(-MAX_LOGS),
+            logsSummary: sanitizeStoredSummary(
+              [current.logsSummary, maskAndRedactSecrets(message, [])]
+                .filter((line): line is string => Boolean(line))
+                .join('\n'),
+              [],
+            ),
           },
         })
         if (updated.count !== 1) return false
         await announce(id, 'failed', current.status)
-        console.error(`[eflex/worker] déploiement ${id} expiré : ${message}`)
+        console.error(`[eflex/worker] déploiement ${id} expiré : ${maskAndRedactSecrets(message, []).slice(0, 200)}`)
         return true
       },
       cancelRemote: async (coolifyBuildId) => {

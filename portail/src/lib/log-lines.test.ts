@@ -5,6 +5,8 @@ import {
   hasPossibleSecret,
   maskSecrets,
   parseLogs,
+  redactPossibleSecrets,
+  sanitizeLogsSummaryForClient,
   sanitizeLogText,
   truncateLogLine,
 } from '@/lib/log-lines'
@@ -71,5 +73,22 @@ describe('log-lines', () => {
       (v, aad) => `${v}:${aad}`,
     )
     expect(values).toEqual(['encA:p1:A', 'encB:p1:B'])
+  })
+
+  it('redactPossibleSecrets masque les motifs haute confiance sans exposer la valeur', () => {
+    const syntheticBlob = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVphYmNkZWZnaGlqa2xtbm9w' // synthetic base64, no secret
+    const line = `prefix ${syntheticBlob} suffix Bearer abcdefghijklmnopqrstuvwxyz123456`
+    const out = redactPossibleSecrets(line)
+    expect(out).not.toContain(syntheticBlob)
+    expect(out).not.toContain('abcdefghijklmnopqrstuvwxyz123456')
+    expect(out).toContain('[SECRET_REDACTED]')
+  })
+
+  it('sanitizeLogsSummaryForClient neutralise la marque et redacte les traces suspectes', () => {
+    const syntheticBlob = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVphYmNkZWZnaGlqa2xtbm9w'
+    const out = sanitizeLogsSummaryForClient(`Coolify: erreur\n${syntheticBlob}`)
+    expect(out).toContain("L'hébergement")
+    expect(out).not.toContain('Coolify')
+    expect(out).not.toContain(syntheticBlob)
   })
 })

@@ -68,6 +68,12 @@ export function neutralizeHostingBrand(text: string): string {
     .replace(/\bcoolify\b/g, "l'hébergement")
 }
 
+/** Résumé de journaux sûr pour exposition client : neutralise l’infra et masque les secrets suspects. */
+export function sanitizeLogsSummaryForClient(text: string | null | undefined): string | null {
+  if (!text) return null
+  return redactPossibleSecrets(neutralizeHostingBrand(text))
+}
+
 /** Masque les secrets connus, neutralise les marques d'infra, puis tronque la ligne. */
 export function sanitizeLogText(
   text: string,
@@ -76,7 +82,8 @@ export function sanitizeLogText(
 ): { text: string; truncated: boolean; suspicious: boolean } {
   const masked = neutralizeHostingBrand(maskSecrets(text, secrets))
   const suspicious = hasPossibleSecret(masked)
-  const cut = truncateLogLine(masked, maxLength)
+  const redacted = suspicious ? redactPossibleSecrets(masked) : masked
+  const cut = truncateLogLine(redacted, maxLength)
   return { text: cut.text, truncated: cut.truncated, suspicious }
 }
 
@@ -87,10 +94,37 @@ const SUSPICIOUS_SECRET_PATTERNS: RegExp[] = [
   /\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\bBearer\s+[A-Za-z0-9\-._~+/]{20,}={0,2}\b/i,
   /\b(?:api[_-]?key|secret|token|password|passwd|pwd|authorization)\s*[:=]\s*["']?[^\s"']{8,}/i,
+  // Blob base64/hex long isolé (trace suspecte) : prudent, jamais renvoyé tel quel.
+  /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{48,}={0,2}(?![A-Za-z0-9+/=_-])/,
+  /(?<![A-Fa-f0-9])[A-Fa-f0-9]{64,}(?![A-Fa-f0-9])/,
 ]
+
+function toGlobal(pattern: RegExp): RegExp {
+  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
+  return new RegExp(pattern.source, flags)
+}
+
+function isLowEntropyBlob(value: string): boolean {
+  // Évite les faux positifs sur des données de remplissage/tests (ex: "xxxx...").
+  const distinct = new Set(value).size
+  return distinct < 8
+}
+
+/**
+ * Masque les motifs secrets haute-confiance détectés génériquement.
+ * Ne renvoie jamais la valeur correspondante ; à utiliser en défense en profondeur.
+ */
+export function redactPossibleSecrets(text: string): string {
+  let out = text
+  for (const pattern of SUSPICIOUS_SECRET_PATTERNS) {
+    out = out.replace(toGlobal(pattern), (match) => (isLowEntropyBlob(match) ? match : '[SECRET_REDACTED]'))
+  }
+  return out
+}
 
 /**
  * Indique si une ligne semble contenir un secret non connu (détection prudente).
@@ -108,6 +142,11 @@ export function countSuspiciousLines(lines: readonly Pick<LogLine, 'text'>[], se
     if (hasPossibleSecret(masked)) count += 1
   }
   return count
+}
+
+/** Masque secrets connus puis motifs secrets génériques, sans exposer la valeur. */
+export function maskAndRedactSecrets(text: string, secrets: readonly string[]): string {
+  return redactPossibleSecrets(maskSecrets(text, secrets))
 }
 
 export function collectProjectSecretValues(
