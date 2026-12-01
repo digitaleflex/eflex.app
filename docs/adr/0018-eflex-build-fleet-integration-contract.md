@@ -1,6 +1,6 @@
 # ADR-0018 — Contrat d’intégration E-FLEX App ↔ Build Fleet (phase 6)
 
-- **Statut** : Proposé (brouillon pour revue)
+- **Statut** : Accepté
 - **Date** : 2026-12-01
 - **Issue** : #280
 - **Liés** : ADR-0012 (portail + Coolify en production, Axiom en pause), ADR-0014 (Build Plane séparé), `eflex-build-fleet` ADR-0007 (frontières produit/runtime), ADR-0010 (reprise du développement)
