@@ -1,15 +1,12 @@
-import Link from 'next/link'
 import { CircleAlert, Loader2, Rocket, TerminalSquare } from 'lucide-react'
 import { Notice } from '@/components/dashboard/notice'
 import { RedeployButton } from '@/components/redeploy-button'
+import { LinkButton } from '@/components/link-button'
 import { projectTabHref } from '@/lib/project-tabs'
 import { statusInfo } from '@/lib/project-status'
 import type { ProjectSituation } from '@/lib/project-actions'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-
-const primaryLinkClass =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-semibold text-background hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [@media(pointer:coarse)]:h-11'
 
 export function ProjectSituationBanners({
   projectId,
@@ -37,10 +34,10 @@ export function ProjectSituationBanners({
           title="Le dernier déploiement a échoué"
           actions={
             <>
-              <Link href={deploymentsHref} className={primaryLinkClass}>
+              <LinkButton href={deploymentsHref} variant="primary" size="sm">
                 <TerminalSquare className="h-4 w-4" aria-hidden="true" />
                 Voir les journaux
-              </Link>
+              </LinkButton>
               {canManage && <RedeployButton projectId={projectId} label={multiApp ? 'Tout redéployer' : 'Redéployer'} />}
             </>
           }
@@ -57,10 +54,10 @@ export function ProjectSituationBanners({
           icon={Loader2}
           title="Déploiement en cours"
           actions={
-            <Link href={deploymentsHref} className={primaryLinkClass}>
+            <LinkButton href={deploymentsHref} variant="primary" size="sm">
               <TerminalSquare className="h-4 w-4" aria-hidden="true" />
               Suivre les journaux
-            </Link>
+            </LinkButton>
           }
         >
           {statusInfo(lastStatus).label}. La page se met à jour automatiquement ; le journal est

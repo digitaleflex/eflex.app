@@ -252,20 +252,20 @@ export function ProjectOverviewTab({
       </SectionCard>
 
       <details className="group rounded-xl border border-border bg-card" open={deployed}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-left sm:px-5 [&::-webkit-details-marker]:hidden">
-          <div>
-            <p className="flex items-center gap-2 text-base font-semibold text-foreground">
-              <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-4 py-3 text-left sm:px-5 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Activity className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               Surveillance et ressources
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
               Disponibilité, métriques et santé du projet.
             </p>
           </div>
           <span className="shrink-0 text-sm text-muted-foreground group-open:hidden">Afficher</span>
           <span className="hidden shrink-0 text-sm text-muted-foreground group-open:inline">Masquer</span>
         </summary>
-        <div className="space-y-4 border-t border-border p-4 sm:p-5">
+        <div className="space-y-4 p-4 sm:p-5">
           <SiteMonitoringPanel projectId={projectId} />
 
           {deployed ? (

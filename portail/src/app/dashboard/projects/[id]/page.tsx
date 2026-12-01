@@ -18,6 +18,7 @@ import { StatusPill } from '@/components/dashboard/status-pill'
 import { GithubMark } from '@/components/icons/github-mark'
 import { RedeployButton } from '@/components/redeploy-button'
 import { CancelDeploymentButton } from '@/components/cancel-deployment-button'
+import { LinkButton } from '@/components/link-button'
 import { ProjectAppsSection } from '@/components/project-apps'
 import { ProjectTabsNav } from '@/components/project/project-tabs-nav'
 import { ProjectSituationBanners } from '@/components/project/project-situation-banners'
@@ -53,8 +54,6 @@ function readAnalysis(value: unknown): StoredAnalysis | null {
   }
 }
 
-const primaryLinkClass =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-semibold text-background hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [@media(pointer:coarse)]:h-11'
 const secondaryLinkClass =
   'inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:h-11'
 const ghostLinkClass =
@@ -68,22 +67,22 @@ function PrimaryAction({ action, projectId, multiApp }: { action: NextProjectAct
   }
   if (action.kind === 'visit') {
     return (
-      <a href={action.href} target="_blank" rel="noopener noreferrer" className={primaryLinkClass}>
+      <LinkButton href={action.href!} target="_blank" rel="noopener noreferrer" variant="primary" size="sm">
         {action.label}
         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         <span className="sr-only"> (nouvel onglet)</span>
-      </a>
+      </LinkButton>
     )
   }
   return (
-    <Link href={action.href!} className={primaryLinkClass}>
+    <LinkButton href={action.href!} variant="primary" size="sm">
       {action.kind === 'settings' ? (
         <Settings className="h-4 w-4" aria-hidden="true" />
       ) : (
         <TerminalSquare className="h-4 w-4" aria-hidden="true" />
       )}
       {action.label}
-    </Link>
+    </LinkButton>
   )
 }
 

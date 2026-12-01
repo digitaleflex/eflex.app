@@ -3,7 +3,7 @@
 export const PROJECT_TABS = [
   { id: 'overview', label: "Vue d'ensemble", short: 'Aperçu' },
   { id: 'deployments', label: 'Déploiements', short: 'Déploiements' },
-  { id: 'logs', label: 'Logs', short: 'Logs' },
+  { id: 'logs', label: 'Journaux', short: 'Journaux' },
   { id: 'variables', label: 'Variables', short: 'Variables' },
   { id: 'previews', label: 'Prévisualisations', short: 'Préviews' },
   { id: 'tasks', label: 'Tâches planifiées', short: 'Tâches' },
