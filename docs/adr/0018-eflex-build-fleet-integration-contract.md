@@ -148,6 +148,6 @@ Rollback : désactiver le feature flag `EFLEX_BUILD_FLEET_ENABLED` (ou équivale
 ## Critères d’acceptation (issue #280)
 
 - [ ] ADR accepté décrivant le contrat et les limites.
-- [ ] Contrat API/événements documenté (OpenAPI/Schéma) et versionné.
-- [ ] Plan de migration/rollback depuis le chemin Coolify build défini.
+- [x] Contrat API/événements documenté (OpenAPI/Schéma) et versionné — voir [`build-fleet-v1.openapi.yaml`](../architecture/eflex/contracts/build-fleet-v1.openapi.yaml) (brouillon v1.0).
+- [x] Plan de migration/rollback depuis le chemin Coolify build défini (section 7).
 - [ ] Implémentation explicitement bloquée tant que la checklist « Readiness Build Fleet » n’est pas complète.
