@@ -82,6 +82,7 @@ export function ProjectDeploymentsTab({
                   inProgress={inProgress}
                   isLast={isLast}
                   isProduction={productionId === deployment.id}
+                  hasLiveProduction={Boolean(productionId)}
                   multiApp={multiApp}
                   defaultOpen={isLast || deploymentInProgress}
                 />

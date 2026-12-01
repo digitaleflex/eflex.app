@@ -24,6 +24,7 @@ export function DeploymentItem({
   inProgress,
   isLast,
   isProduction,
+  hasLiveProduction,
   defaultOpen,
 }: {
   projectId: string
@@ -34,6 +35,8 @@ export function DeploymentItem({
   inProgress: boolean
   isLast: boolean
   isProduction: boolean
+  /** Une version en ligne existe (sert à expliquer l’impact d’un échec). */
+  hasLiveProduction: boolean
   multiApp: boolean
   defaultOpen: boolean
 }) {
@@ -95,34 +98,43 @@ export function DeploymentItem({
               {deployment.status === 'failed' && (
                 <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">
                   <p className="text-xs font-semibold uppercase tracking-wide text-destructive">Diagnostic</p>
+                  <p className="mt-1.5 font-medium text-foreground">
+                    {diagnosis?.cause ?? 'Le déploiement a échoué.'}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {hasLiveProduction && !isProduction
+                      ? 'La version en ligne n’a pas été modifiée.'
+                      : !hasLiveProduction
+                        ? 'Aucune version en ligne n’est disponible tant que ce déploiement n’a pas réussi.'
+                        : 'Ce déploiement n’a pas abouti. Vérifiez la version actuellement servie avant toute nouvelle action.'}
+                  </p>
                   {diagnosis ? (
-                    <>
-                      <p className="mt-1.5 font-medium text-foreground">{diagnosis.cause}</p>
-                      <Link
-                        href={diagnosis.action.href}
-                        className="mt-2 inline-flex min-h-9 items-center rounded-md bg-background px-3 text-sm font-medium text-foreground border border-border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {diagnosis.action.label}
-                      </Link>
-                    </>
+                    <Link
+                      href={diagnosis.action.href}
+                      className="mt-2 inline-flex min-h-9 items-center rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {diagnosis.action.label}
+                    </Link>
                   ) : (
-                    <>
-                      <p className="mt-1.5 font-medium text-foreground">Le déploiement a échoué.</p>
-                      <p className="mt-1 text-muted-foreground">
-                        Ouvrez le journal ci-dessous pour identifier la cause. Les secrets connus sont masqués.
-                      </p>
-                    </>
+                    <p className="mt-2 text-muted-foreground">
+                      Ouvrez les détails techniques ci-dessous pour identifier la cause. Les secrets connus sont masqués.
+                    </p>
                   )}
                 </div>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <DeploymentLogs
-                  projectId={projectId}
-                  deploymentId={deployment.id}
-                  status={deployment.status}
-                  defaultOpen={deployment.id ? statusInfo(deployment.status).inProgress && isLast : false}
-                />
+                <div className="min-w-0 flex-1">
+                  {deployment.status === 'failed' && (
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">Détails techniques</p>
+                  )}
+                  <DeploymentLogs
+                    projectId={projectId}
+                    deploymentId={deployment.id}
+                    status={deployment.status}
+                    defaultOpen={deployment.id ? statusInfo(deployment.status).inProgress && isLast : false}
+                  />
+                </div>
                 {(showRollback || showCancel) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {showRollback && (

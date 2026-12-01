@@ -108,10 +108,20 @@ export function ProjectOverviewTab({
                   ? <>Le dernier déploiement a échoué. La version du <time dateTime={production.createdAt.toISOString()}>{dateFormat.format(production.createdAt)}</time> reste celle en ligne.</>
                   : production
                     ? <>Version en ligne : déploiement du <time dateTime={production.createdAt.toISOString()}>{dateFormat.format(production.createdAt)}</time>{production.app ? ` (${production.app.name})` : ''}.</>
-                    : last
-                      ? 'Aucun déploiement réussi pour l’instant.'
-                      : 'Ce projet n’a pas encore été déployé.'}
+                    : last?.status === 'failed'
+                      ? 'Le dernier déploiement a échoué. Aucune version en ligne n’est disponible pour l’instant.'
+                      : last
+                        ? 'Aucun déploiement réussi pour l’instant.'
+                        : 'Ce projet n’a pas encore été déployé.'}
               </p>
+              {last?.status === 'failed' && (
+                <p className="mt-2 text-sm text-white/85">
+                  <Link href={deploymentsHref} className="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-white">
+                    Voir le diagnostic du déploiement
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </p>
+              )}
               {principalDomains.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Domaines personnalisés">
                   {principalDomains.map((domain) => (
