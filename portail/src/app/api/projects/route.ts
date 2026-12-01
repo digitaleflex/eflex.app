@@ -531,7 +531,6 @@ export async function GET() {
         framework: primary?.framework ?? null,
         runtime: primary?.runtime ?? null,
         domain: primary?.domain ?? null,
-        coolifyAppId: primary?.coolifyAppId ?? null,
         appCount: apps.length,
         apps: apps.map(({ deployments, position, ...app }) => {
           void position

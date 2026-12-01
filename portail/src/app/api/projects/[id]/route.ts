@@ -105,7 +105,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       runtime: primary?.runtime ?? null,
       domain: primary?.domain ?? null,
       port: primary?.port ?? 80,
-      coolifyAppId: primary?.coolifyAppId ?? legacyCoolifyAppId ?? null,
       tlsValid: primary?.tlsValid ?? null,
       tlsExpiresAt: primary?.tlsExpiresAt ?? null,
       tlsCheckedAt: primary?.tlsCheckedAt ?? null,

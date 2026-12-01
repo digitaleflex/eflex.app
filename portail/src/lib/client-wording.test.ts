@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
  * Vocabulaire côté client : Coolify est le moteur d'hébergement, pas un mot que les clients doivent connaître
  * (ni « one-click »). Il reste permis dans l'administration (`app/admin`, `components/admin`), dans les
  * identifiants de code et dans les commentaires. Revue d'interface du 21/11/2026.
+ * Exception serveur-à-serveur : `/api/webhooks/coolify`.
  */
 const SRC = path.resolve(__dirname, '..')
 
@@ -38,6 +39,15 @@ const CLIENT_API_FILES = walkAll(path.join(SRC, 'app/api'), '.ts').filter(
     !file.includes(`${path.sep}app${path.sep}api${path.sep}admin${path.sep}`) &&
     !file.includes(`${path.sep}app${path.sep}api${path.sep}webhooks${path.sep}coolify${path.sep}`),
 )
+
+const CLIENT_TEXT_FILES = [
+  ...walkAll(path.join(SRC, 'app/dashboard'), '.ts'),
+  ...walkAll(path.join(SRC, 'app/dashboard'), '.tsx'),
+  ...walkAll(path.join(SRC, 'components'), '.ts').filter((f) => !f.includes(`${path.sep}components${path.sep}admin${path.sep}`)),
+  ...walkAll(path.join(SRC, 'components'), '.tsx').filter((f) => !f.includes(`${path.sep}components${path.sep}admin${path.sep}`)),
+  ...CLIENT_API_FILES,
+  ...['email-templates.ts', 'notifications.ts', 'deployment-events.ts'].map((n) => path.join(SRC, 'lib', n)).filter((f) => fs.existsSync(f)),
+].filter((f) => !f.includes('.test.') && !f.includes('.spec.'))
 
 /** Texte hors commentaires, imports et blocs de commentaires JSX. */
 function visibleText(source: string): string {
@@ -75,6 +85,26 @@ describe('vocabulaire côté client', () => {
       visibleText(fs.readFileSync(file, 'utf8'))
         .split('\n')
         .filter((line) => pattern.test(line))
+        .map((line) => `${path.relative(SRC, file)} : ${line.trim().slice(0, 120)}`),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  it('aucun chemin de route API client contenant "coolify"', () => {
+    const offenders = CLIENT_API_FILES
+      .filter((file) => /coolify/i.test(path.relative(path.join(SRC, 'app/api'), file).split(path.sep).join('/')))
+      .map((file) => path.relative(SRC, file))
+    expect(offenders).toEqual([])
+  })
+
+  it('aucun littéral de chaîne "coolify" dans les surfaces client', () => {
+    const stringLiteral = /(["'`])(?:(?!\1|\\).|\\.)*\bcoolify\b(?:(?!\1|\\).|\\.)*\1/i
+    const offenders = CLIENT_TEXT_FILES.flatMap((file) =>
+      fs
+        .readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line) && !/^\s*import\s/.test(line) && !/^\s*\}?\s*from\s*['"]/.test(line))
+        .filter((line) => stringLiteral.test(line))
         .map((line) => `${path.relative(SRC, file)} : ${line.trim().slice(0, 120)}`),
     )
     expect(offenders).toEqual([])

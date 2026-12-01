@@ -66,7 +66,7 @@ export function ProjectDatabases({ projectId }: { projectId: string }) {
     try {
       const [dbRes, svcRes] = await Promise.all([
         fetch(`/api/projects/${projectId}/databases`, { cache: 'no-store' }),
-        fetch(`/api/projects/${projectId}/coolify-services`, { cache: 'no-store' }).catch(() => null),
+        fetch(`/api/projects/${projectId}/managed-services`, { cache: 'no-store' }).catch(() => null),
       ])
       const body = await dbRes.json().catch(() => ({}))
       if (!dbRes.ok) {
@@ -135,7 +135,7 @@ export function ProjectDatabases({ projectId }: { projectId: string }) {
     setCreating(catalogId)
     setFeedback(null)
     try {
-      const response = await fetch(`/api/projects/${projectId}/coolify-services`, {
+      const response = await fetch(`/api/projects/${projectId}/managed-services`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ catalogId }),
@@ -195,7 +195,7 @@ export function ProjectDatabases({ projectId }: { projectId: string }) {
     setWorking(service.id)
     setFeedback(null)
     try {
-      const response = await fetch(`/api/projects/${projectId}/coolify-services/${service.id}/action`, {
+      const response = await fetch(`/api/projects/${projectId}/managed-services/${service.id}/action`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
       })
       const body = await response.json().catch(() => ({}))
@@ -212,7 +212,7 @@ export function ProjectDatabases({ projectId }: { projectId: string }) {
     setWorking(service.id)
     setFeedback(null)
     try {
-      const response = await fetch(`/api/projects/${projectId}/coolify-services/${service.id}`, { method: 'DELETE' })
+      const response = await fetch(`/api/projects/${projectId}/managed-services/${service.id}`, { method: 'DELETE' })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) { setFeedback({ tone: 'error', message: body.error ?? 'Suppression impossible.' }); return }
       setFeedback({ tone: 'success', message: 'Service supprimé.' })
