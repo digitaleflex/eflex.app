@@ -93,6 +93,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { apps, coolifyAppId: legacyCoolifyAppId, deployments, ...rest } = project as typeof project & {
     deployments: Array<{ logsSummary: string | null; [k: string]: unknown }>
   }
+  // L'identifiant d'hébergement reste côté serveur : il ne doit pas être renvoyé à l'interface.
+  void legacyCoolifyAppId
   const primary = getPrimaryApp(apps)
   return NextResponse.json({
     project: {
