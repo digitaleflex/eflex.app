@@ -453,7 +453,9 @@ export const auth = betterAuth({
       },
     }),
     // Double authentification TOTP + codes de secours.
-    twoFactor({ issuer: 'EFLEX' }),
+    // allowPasswordless : un compte OAuth-only (sans phrase secrète) peut activer la 2FA sans mot de passe ;
+    // si un mot de passe existe, il reste exigé.
+    twoFactor({ issuer: 'EFLEX', allowPasswordless: true }),
     // Doit rester en dernier : permet de poser les cookies depuis les Server Actions.
     nextCookies(),
   ],

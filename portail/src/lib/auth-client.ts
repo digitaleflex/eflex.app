@@ -78,6 +78,14 @@ const MESSAGES: Record<string, string> = {
   EMAIL_CODE_UNAVAILABLE: 'La connexion par code n’est pas disponible pour le moment.',
   TWO_FACTOR_REQUIRES_PASSWORD:
     'Ce compte est protégé par la double authentification : connectez-vous avec votre mot de passe.',
+  TOTP_ALREADY_ENABLED: 'La double authentification est déjà activée sur ce compte.',
+  TWO_FACTOR_NOT_ENABLED: "La double authentification n'est pas activée sur ce compte.",
+  INVALID_CODE: 'Code incorrect. Vérifiez-le et réessayez.',
+  INVALID_BACKUP_CODE: 'Code de secours invalide ou déjà utilisé.',
+  BACKUP_CODES_NOT_ENABLED: 'Les codes de secours ne sont pas disponibles.',
+  TOTP_NOT_ENABLED: "L'application d'authentification n'est pas configurée.",
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: 'Trop de tentatives. Demandez un nouveau code.',
+  ACCOUNT_TEMPORARILY_LOCKED: 'Trop de tentatives. Votre compte est temporairement verrouillé, réessayez plus tard.',
   // Captcha
   VERIFICATION_FAILED: 'La vérification anti-robot a échoué. Réessayez.',
   MISSING_RESPONSE: 'La vérification anti-robot est requise. Rechargez la page et réessayez.',
