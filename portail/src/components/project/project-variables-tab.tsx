@@ -1,12 +1,9 @@
-import Link from 'next/link'
 import { KeyRound, Lock } from 'lucide-react'
 import { SectionCard } from '@/components/dashboard/section'
+import { LinkButton } from '@/components/link-button'
 import { EmptyState } from '@/components/ui/empty-state'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-
-const smallLinkClass =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9'
 
 export type ProjectEnvVarRow = {
   key: string
@@ -33,9 +30,9 @@ export function ProjectVariablesTab({
       description="Les valeurs sont chiffrées au repos et ne sont jamais renvoyées par le serveur. Une modification s’applique au prochain déploiement."
       actions={
         canManage ? (
-          <Link href={`/dashboard/projects/${projectId}/settings#variables`} className={smallLinkClass}>
+          <LinkButton href={`/dashboard/projects/${projectId}/settings#variables`} variant="outline" size="sm">
             Modifier
-          </Link>
+          </LinkButton>
         ) : undefined
       }
     >
@@ -49,9 +46,9 @@ export function ProjectVariablesTab({
           }
           action={
             canManage ? (
-              <Link href={`/dashboard/projects/${projectId}/settings#variables`} className={smallLinkClass}>
+              <LinkButton href={`/dashboard/projects/${projectId}/settings#variables`} variant="outline" size="sm">
                 Gérer les variables
-              </Link>
+              </LinkButton>
             ) : undefined
           }
           className="py-8"
