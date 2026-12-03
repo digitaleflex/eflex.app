@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarClock, Play, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -161,7 +162,7 @@ export function ScheduledTasksPanel({
             </Button>
           </div>
 
-          {error && <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+          {error && <Alert variant="error">{error}</Alert>}
 
           {canManage && (
             <div className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-end">

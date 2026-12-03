@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Activity, AlertTriangle, CheckCircle2, Clock3, Globe, RefreshCw, ShieldAlert } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -118,9 +119,7 @@ export function SiteMonitoringPanel({ projectId }: { projectId: string }) {
 
       <div className="space-y-5 p-4 sm:p-5">
         {error && (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
+          <Alert variant="error">{error}</Alert>
         )}
 
         {!loading && !error && monitors.length === 0 && (
