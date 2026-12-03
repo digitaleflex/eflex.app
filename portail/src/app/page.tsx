@@ -115,14 +115,9 @@ export default function HomePage() {
           <div className="container relative py-16 sm:py-20 md:py-24 lg:py-28">
             <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <div className="min-w-0 max-w-2xl">
-                <p className="animate-reveal inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary sm:text-[13px]">
-                  <span aria-hidden="true" className="h-px w-6 bg-primary/60 sm:w-8" />
-                  Pour les développeurs, studios et agences
-                </p>
-
                 <h1
                   id="hero-titre"
-                  className="mt-7 animate-reveal text-balance font-extrabold tracking-tight text-foreground [font-size:clamp(2.7rem,6.5vw,5.2rem)] [line-height:1.02]"
+                  className="animate-reveal text-balance font-extrabold tracking-tight text-foreground [font-size:clamp(2.7rem,6.5vw,5.2rem)] [line-height:1.02]"
                   style={{ '--d': '70ms' } as CSSProperties}
                 >
                   La production de vos clients,

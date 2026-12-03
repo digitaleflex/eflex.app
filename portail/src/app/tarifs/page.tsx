@@ -19,8 +19,7 @@ export default function TarifsPage() {
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Clock className="h-6 w-6" aria-hidden="true" />
             </span>
-            <p className="mt-6 text-sm font-medium text-primary">Tarifs</p>
-            <h1 className="mt-3 text-display-sm font-extrabold tracking-tight text-balance text-foreground sm:text-display">
+            <h1 className="mt-6 text-display-sm font-extrabold tracking-tight text-balance text-foreground sm:text-display">
               Tarification bientôt disponible
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-lead-lg text-muted-foreground text-pretty">

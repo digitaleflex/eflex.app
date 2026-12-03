@@ -20,8 +20,7 @@ export default function ContactPage() {
       <main id="contenu" tabIndex={-1} className="flex-1">
         <section className="container py-16 md:py-24">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium text-primary">Contact</p>
-            <h1 className="mt-3 text-display-sm font-extrabold tracking-tight text-balance text-foreground sm:text-display">
+            <h1 className="text-display-sm font-extrabold tracking-tight text-balance text-foreground sm:text-display">
               Nous contacter
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-lead-lg text-muted-foreground text-pretty">
