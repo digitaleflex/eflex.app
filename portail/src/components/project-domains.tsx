@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Check, Globe, Loader2, Plus, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Input } from '@/components/ui/input'
@@ -156,7 +157,7 @@ function DnsGuide({
       </details>
 
       {failure && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-2 text-xs text-destructive" role="alert">
+        <Alert variant="error" className="p-2 text-xs">
           <p className="font-medium text-foreground">Diagnostic de la dernière vérification</p>
           <p className="mt-1">{failure.message}</p>
           {failure.values && failure.values.length > 0 && (
@@ -165,7 +166,7 @@ function DnsGuide({
           {ips.length > 0 && (
             <p className="mt-1">Adresses attendues (plateforme) : <code className="break-all font-mono">{ips.join(', ')}</code></p>
           )}
-        </div>
+        </Alert>
       )}
     </div>
   )

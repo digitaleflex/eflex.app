@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { KeyRound, Mail, ShieldCheck, TriangleAlert, User } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -30,17 +31,10 @@ type Feedback = { tone: 'success' | 'error'; message: string } | null
 
 function FeedbackMessage({ feedback, id }: { feedback: Feedback; id: string }) {
   if (!feedback) return null
-  if (feedback.tone === 'success') {
-    return (
-      <p id={id} role="status" className="rounded-lg bg-success/10 border border-success/20 p-3 text-sm text-foreground">
-        {feedback.message}
-      </p>
-    )
-  }
   return (
-    <p id={id} role="alert" className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
+    <Alert id={id} variant={feedback.tone}>
       {feedback.message}
-    </p>
+    </Alert>
   )
 }
 
@@ -368,9 +362,9 @@ export function AccountSettings({
           ) : (
             <form onSubmit={deleteAccount} className="space-y-4">
               {deleteError && (
-                <p id="account-delete-feedback" role="alert" className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
+                <Alert id="account-delete-feedback" variant="error">
                   {deleteError}
-                </p>
+                </Alert>
               )}
               <Input
                 id="delete-confirm"

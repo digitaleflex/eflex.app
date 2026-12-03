@@ -19,13 +19,16 @@ export function Alert({
   variant = 'error',
   children,
   className,
+  id,
 }: {
   variant?: AlertVariant
   children: ReactNode
   className?: string
+  id?: string
 }) {
   return (
     <div
+      id={id}
       role={variant === 'error' ? 'alert' : 'status'}
       className={cn('rounded-lg border p-3 text-sm', VARIANT_STYLES[variant], className)}
     >
