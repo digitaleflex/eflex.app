@@ -215,8 +215,7 @@ export default function DocsPage() {
         <section className="border-b border-border/60 bg-muted/20 py-14 md:py-20">
           <div className="container">
             <div className="max-w-3xl">
-              <p className="text-sm font-medium text-primary">Documentation</p>
-              <h1 className="mt-3 text-display-sm font-extrabold tracking-tight text-balance text-foreground sm:text-display">
+              <h1 className="text-display-sm font-extrabold tracking-tight text-balance text-foreground sm:text-display">
                 Guides pas à pas et dépannage
               </h1>
               <p className="mt-4 max-w-2xl text-lead-lg text-muted-foreground text-pretty">

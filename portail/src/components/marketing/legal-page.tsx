@@ -28,7 +28,6 @@ export function LegalPage({
       <main id="contenu" className="flex-1">
         <article className="container max-w-3xl py-12 md:py-16">
           <header className="space-y-3 border-b border-border pb-8">
-            <p className="text-sm font-medium text-primary">Informations légales</p>
             <h1 className="font-display text-display-sm font-bold tracking-tight text-balance sm:text-4xl">{title}</h1>
             <p className="text-base text-muted-foreground text-pretty">{description}</p>
             <p className="text-xs text-muted-foreground">
