@@ -3,6 +3,7 @@
 import { ChevronDown } from 'lucide-react'
 import { forwardRef, useId, type SelectHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
+import { Field } from '@/components/ui/field'
 
 export type SelectOption = {
   value: string
@@ -27,17 +28,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, hint, error, options, placeholder, id, ...props }, ref) => {
     const generatedId = useId()
     const selectId = id ?? `select-${generatedId}`
-    const hintId = `${selectId}-hint`
-    const errorId = `${selectId}-error`
-    const describedBy = [error ? errorId : null, hint && !error ? hintId : null].filter(Boolean).join(' ') || undefined
+    const describedBy = [error ? `${selectId}-error` : null, hint && !error ? `${selectId}-hint` : null]
+      .filter(Boolean)
+      .join(' ') || undefined
 
     return (
-      <div className="space-y-1.5">
-        {label && (
-          <label htmlFor={selectId} className="block text-sm font-medium text-foreground">
-            {label}
-          </label>
-        )}
+      <Field id={selectId} label={label} hint={hint} error={error}>
         <div className="relative">
           <select
             id={selectId}
@@ -67,17 +63,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
           />
         </div>
-        {hint && !error && (
-          <p id={hintId} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )}
-        {error && (
-          <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
+      </Field>
     )
   }
 )
