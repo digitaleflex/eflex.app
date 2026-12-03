@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { RefreshCw, Save, ShieldCheck } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -106,7 +107,7 @@ export function AppConfigPanel({
         <p className="text-sm text-muted-foreground">{error ?? 'Configuration indisponible.'}</p>
       ) : (
         <>
-          {error && <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+          {error && <Alert variant="error">{error}</Alert>}
           {message && <p role="status" className="rounded-lg border border-success/25 bg-success/10 p-3 text-sm text-foreground">{message}</p>}
 
           <div className="space-y-3 rounded-lg border border-border p-4">

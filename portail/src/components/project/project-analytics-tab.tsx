@@ -23,6 +23,7 @@ import {
 import { SectionCard } from '@/components/dashboard/section'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/dashboard/notice'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -375,7 +376,7 @@ export function ProjectAnalyticsTab({ projectId, canManage }: { projectId: strin
         }
       >
         <div className="space-y-4 px-4 py-4 sm:px-5">
-          {error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+          {error && <Alert variant="error">{error}</Alert>}
           {notice && !error && <p role="status" className="rounded-lg border border-success/20 bg-success/10 p-3 text-sm text-foreground">{notice}</p>}
 
           <div className="rounded-lg border border-border bg-muted/30 p-4">

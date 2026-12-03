@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Select } from '@/components/ui/select'
@@ -49,9 +50,9 @@ export function AdminTicketActions({
     <Card className="space-y-4 p-4">
       <h2 className="text-sm font-semibold">Traitement</h2>
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+        <Alert variant="error" className="px-3 py-2 text-xs font-medium">
           {error}
-        </p>
+        </Alert>
       )}
       <Select
         label="Statut"

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Eye, EyeOff, Globe, HardDrive, KeyRound, Plus, RefreshCw, Save, Settings2, Trash2 } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -208,7 +209,7 @@ export function ActiveServiceManager({
       </div>
 
       {loading && !config && <p className="text-sm text-muted-foreground">Chargement de la configuration…</p>}
-      {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/10 p-2 text-sm text-destructive">{error}</p>}
+      {error && <Alert variant="error">{error}</Alert>}
 
       {config && (
         <>

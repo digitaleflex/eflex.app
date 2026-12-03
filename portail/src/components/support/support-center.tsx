@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { LifeBuoy, Plus, Send } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SUPPORT_CATEGORIES, supportCategoryLabel, supportStatusLabel } from '@/lib/support-tickets'
@@ -99,8 +100,8 @@ export function SupportCenter() {
         </Button>
       </div>
 
-      {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
-      {success && <div role="status" className="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">{success}</div>}
+      {error && <Alert variant="error">{error}</Alert>}
+      {success && <Alert variant="success">{success}</Alert>}
 
       {openForm && (
         <form onSubmit={submit} className="rounded-xl border border-border bg-card p-4 sm:p-6 space-y-4">

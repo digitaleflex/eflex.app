@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -331,9 +332,9 @@ export function VercelImport({ onPrefill, disabled }: VercelImportProps) {
               disabled={loading || disabled}
             />
             {error && (
-              <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+              <Alert variant="error">
                 {error}
-              </div>
+              </Alert>
             )}
             <Button type="submit" loading={loading} disabled={disabled || token.trim() === ''}>
               {!loading && <KeyRound className="h-4 w-4" aria-hidden="true" />}
@@ -456,9 +457,9 @@ export function VercelImport({ onPrefill, disabled }: VercelImportProps) {
                               disabled={envLoadingId === project.id || disabled}
                             />
                             {envError && (
-                              <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+                              <Alert variant="error">
                                 {envError}
-                              </div>
+                              </Alert>
                             )}
                             <Button
                               type="button"
