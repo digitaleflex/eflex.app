@@ -34,7 +34,7 @@ export function NextStepsCard({ steps }: { steps: NextStep[] }) {
           <h2 id="next-steps-title" className="text-sm font-semibold">Prochaines étapes</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Finalisez la mise en route de votre projet ({doneCount}/{steps.length}).</p>
         </div>
-        <button type="button" onClick={dismiss} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Masquer les prochaines étapes">
+        <button type="button" onClick={dismiss} className="inline-flex h-11 w-11 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Masquer les prochaines étapes">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
