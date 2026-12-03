@@ -42,4 +42,11 @@ describe('charte EFLEX : fondations', () => {
       /(?<=[\s"'`])rounded(?:-(?:t|r|b|l|tl|tr|bl|br|s|e|ss|se|es|ee))?(?:-sm)?(?=[\s"'`])|rounded-\[[^\]]+\]/g
     expect(offenders(offScale, [])).toEqual([])
   })
+
+  it('les actions passent par Button/LinkButton, pas par des constantes de classes locales', () => {
+    // ADR-0019 §2 : toute action primaire/secondaire/fantôme passe par Button ou LinkButton.
+    // Interdit la réintroduction des constantes de classes d'action supprimées au lot 1.
+    const localActionClass = /const\s+(?:primary|secondary|ghost|small)LinkClass\s*=/g
+    expect(offenders(localActionClass, [])).toEqual([])
+  })
 })
