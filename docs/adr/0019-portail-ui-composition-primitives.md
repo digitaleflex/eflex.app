@@ -1,6 +1,6 @@
 # ADR-0019 — Composition UI du portail : primitives, conventions et garde-fous
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-02
 - **Liés** : issue #220 (thème clair unique), `design-plans/ui-refonte/00-audit-page-projet.md`, `design-plans/ui-refonte/01-roadmap.md`, `design-plans/ui-refonte/02-plan-page-projet.md`, `portail/src/lib/design-rules.test.ts`, `portail/src/lib/single-theme.test.ts`
 
@@ -72,15 +72,15 @@ Lot 0 cadrage/ADR → lot 1 primitives/garde-fous → lot 2 écrans (un audit + 
 - **Migration intégrale vers shadcn/Radix** : rejetée pour l'instant. Coût de migration élevé, primitives locales déjà présentes ; réévaluer seulement si un besoin d'accessibilité complexe le justifie.
 - **Nouveau thème/charte** : rejeté. La charte EFLEX est en place et les tokens sont déjà testés.
 
-## Questions ouvertes (à trancher avant lot 1)
+## Décisions du lot 0 (tranchées)
 
-1. **Vocabulaire de statut** : unifier `lib/project-status.ts` et `lib/deployment-state.ts` (`STATUS_LABELS`) ou conserver la distinction technique/API vs UI avec un mapping explicite.
-2. **Formats de date** : règle unique (relatif + absolu en titre/infobulle, ou absolu partout) ; `relativeTime` et `Intl.DateTimeFormat` cohabitent.
-3. **`darkMode: 'class'` dans Tailwind** : conserver comme inertie inoffensive ou retirer pour aligner la config avec la décision thème clair unique.
+1. **Vocabulaire de statut** : `lib/project-status.ts` est l'unique source des libellés d'affichage (label + tone + inProgress + group). `lib/deployment-state.ts` reste la machine à états technique et ne porte plus de libellés français : `STATUS_LABELS` y est supprimé, ses consommateurs passent par `statusInfo()`.
+2. **Formats de date** : `lib/relative-time.ts` `relativeTime()` est la règle unique (relatif < 7 jours, absolu `dateStyle:'medium'` ensuite). Les `Intl.DateTimeFormat` ad hoc sont remplacés ; la date absolue est exposée en `title` pour la précision.
+3. **`darkMode: 'class'` dans Tailwind** : conservé comme inertie inoffensive, documentée dans la config. Le retirer basculerait Tailwind en `darkMode:'media'` et réactiverait `dark:` selon `prefers-color-scheme` (contraire à la décision thème clair unique #220).
 
 ## Statut
 
-Proposé — à valider avant exécution du lot 1.
+Accepté (2026-12-03) — lot 1 en cours.
 
 ## Date
 
