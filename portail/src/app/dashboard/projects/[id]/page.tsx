@@ -54,11 +54,6 @@ function readAnalysis(value: unknown): StoredAnalysis | null {
   }
 }
 
-const secondaryLinkClass =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:h-11'
-const ghostLinkClass =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:h-11'
-
 /** Action prioritaire du projet : même emplacement et même style quel que soit l'état. */
 function PrimaryAction({ action, projectId, multiApp }: { action: NextProjectAction; projectId: string; multiApp?: boolean }) {
   if (action.kind === 'deploy' || action.kind === 'redeploy') {
@@ -281,26 +276,26 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           ) : canManage && (situation === 'failed' || (situation === 'live' && primaryAction?.kind === 'visit')) ? (
             <RedeployButton projectId={project.id} label={multiApp ? 'Tout redéployer' : 'Redéployer'} />
           ) : canManage ? (
-            <Link href={`/dashboard/projects/${project.id}/settings`} className={secondaryLinkClass}>
+            <LinkButton href={`/dashboard/projects/${project.id}/settings`} variant="outline" size="sm">
               <Settings className="h-4 w-4" aria-hidden="true" />
               Paramètres
-            </Link>
+            </LinkButton>
           ) : null}
           <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             {!primaryImage && (
-              <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={ghostLinkClass}>
+              <LinkButton href={project.repoUrl} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="text-muted-foreground">
                 <GithubMark className="h-4 w-4" />
                 Dépôt<span className="sr-only"> (nouvel onglet)</span>
-              </a>
+              </LinkButton>
             )}
-            <Link href={`/dashboard/projects/${project.id}/report`} className={ghostLinkClass}>
+            <LinkButton href={`/dashboard/projects/${project.id}/report`} variant="ghost" size="sm" className="text-muted-foreground">
               Rapport
-            </Link>
+            </LinkButton>
             {canManage && ((last && statusInfo(last.status).inProgress) || situation === 'failed' || (situation === 'live' && primaryAction?.kind === 'visit')) && (
-              <Link href={`/dashboard/projects/${project.id}/settings`} className={ghostLinkClass}>
+              <LinkButton href={`/dashboard/projects/${project.id}/settings`} variant="ghost" size="sm" className="text-muted-foreground">
                 <Settings className="h-4 w-4" aria-hidden="true" />
                 Paramètres
-              </Link>
+              </LinkButton>
             )}
           </div>
         </div>
