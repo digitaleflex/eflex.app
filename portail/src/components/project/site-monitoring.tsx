@@ -94,11 +94,11 @@ export function SiteMonitoringPanel({ projectId }: { projectId: string }) {
     <section aria-labelledby="site-monitoring-title" className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
         <div>
-          <h2 id="site-monitoring-title" className="flex items-center gap-2 text-base font-semibold">
+          <h2 id="site-monitoring-title" className="flex items-center gap-2 text-sm font-semibold">
             <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
             Surveillance des sites
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Contrôles continus HTTP, DNS et TLS sur les domaines connus. Les incidents sont confirmés avant alerte et signalés à leur rétablissement.
           </p>
         </div>

@@ -118,11 +118,11 @@ function SettingsSection({
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
       <Card>
         <CardHeader>
-          <h2 id={`${id}-title`} className="flex items-center gap-2 font-semibold">
+          <h2 id={`${id}-title`} className="flex items-center gap-2 text-sm font-semibold">
             {Icon && <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
             {title}
           </h2>
-          <div className="mt-1 text-sm text-muted-foreground">{description}</div>
+          <div className="mt-1 text-xs text-muted-foreground">{description}</div>
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
