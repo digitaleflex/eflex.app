@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import { InputHTMLAttributes, forwardRef, useId } from 'react'
+import { Field } from '@/components/ui/field'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -11,19 +12,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, id, type, spellCheck, ...props }, ref) => {
     const generatedId = useId()
     const inputId = id ?? `input-${generatedId}`
-    const hintId = `${inputId}-hint`
-    const errorId = `${inputId}-error`
-    const describedBy = [error ? errorId : null, hint && !error ? hintId : null]
+    const describedBy = [error ? `${inputId}-error` : null, hint && !error ? `${inputId}-hint` : null]
       .filter(Boolean)
       .join(' ') || undefined
 
     return (
-      <div className="space-y-1.5">
-        {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
-            {label}
-          </label>
-        )}
+      <Field id={inputId} label={label} hint={hint} error={error}>
         <input
           id={inputId}
           type={type}
@@ -44,17 +38,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           {...props}
         />
-        {hint && !error && (
-          <p id={hintId} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )}
-        {error && (
-          <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
+      </Field>
     )
   }
 )
