@@ -50,14 +50,18 @@ run('API d’administration', () => {
   const call = (path: string, init?: RequestInit) => new Request(`http://localhost${path}`, init)
   const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
 
-  beforeAll(async () => {
-    admin = await account('Admin', adminEmail, true)
-    // Le bootstrap ADMIN_EMAILS ne promeut que s'il n'existe aucun super_admin.
-    // En CI/tests parallèles, un autre fichier peut en avoir créé un : on force
-    // le rôle pour garder ce test déterministe (il ne teste pas le bootstrap).
+  // D'autres suites d'intégration tournent en parallèle sur la même base et
+  // peuvent rétrograder les super_admin (ex. organizations.test.ts). On force
+  // le rôle en base ET dans la session mockée pour garder ce test déterministe.
+  async function ensureAdmin() {
     const { prisma } = await import('@/lib/prisma')
     await prisma.user.update({ where: { id: admin.id }, data: { role: 'super_admin' } })
     ;(admin.session as { user: { role: string } }).user.role = 'super_admin'
+  }
+
+  beforeAll(async () => {
+    admin = await account('Admin', adminEmail, true)
+    await ensureAdmin()
     victim = await account('Victime', `victime-${stamp}@exemple.fr`)
     regular = await account('Simple', `simple-${stamp}@exemple.fr`)
   })
@@ -90,6 +94,7 @@ run('API d’administration', () => {
     const { POST } = await import('@/app/api/admin/users/[id]/ban/route')
     const { prisma } = await import('@/lib/prisma')
     const { auth } = await import('@/lib/auth')
+    await ensureAdmin()
     as(admin)
 
     const sansMotif = await POST(call('/x', { method: 'POST', body: JSON.stringify({ reason: '' }) }), ctx(victim.id))
@@ -111,6 +116,7 @@ run('API d’administration', () => {
     const { DELETE } = await import('@/app/api/admin/users/[id]/ban/route')
     const { prisma } = await import('@/lib/prisma')
     const { auth } = await import('@/lib/auth')
+    await ensureAdmin()
     as(admin)
     expect((await DELETE(call('/x', { method: 'DELETE' }), ctx(victim.id))).status).toBe(200)
     await expect(auth.api.signInEmail({ body: { email: victim.email, password: PASSWORD } })).resolves.toBeTruthy()
