@@ -116,8 +116,8 @@ export function DashboardShell({
 
   const navLinkClass = (active: boolean, collapsedNow: boolean) =>
     cn(
-      'group relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-      active ? 'bg-muted/70 text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+      'group relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+      active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
       collapsedNow && 'md:justify-center md:px-0',
       collapsedPref === null && 'md:max-lg:justify-center md:max-lg:px-0',
     )
@@ -144,7 +144,7 @@ export function DashboardShell({
         id="dashboard-sidebar"
         aria-label="Barre latérale"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 hidden border-r border-border bg-card md:flex md:flex-col',
+          'fixed inset-y-0 left-0 z-40 hidden border-r border-border bg-background md:flex md:flex-col',
           collapsedPref === null ? 'md:w-16 lg:w-60' : collapsedPref ? 'md:w-16' : 'md:w-60',
         )}
       >
@@ -240,25 +240,23 @@ export function DashboardShell({
 
       {/* Colonne principale décalée par la barre latérale sur bureau */}
       <div className={cn('flex min-h-screen flex-col', collapsedPref === null ? 'md:pl-16 lg:pl-60' : collapsedPref ? 'md:pl-16' : 'md:pl-60')}>
-        <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur supports-[backdrop-filter]:bg-card/70">
-          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
             <Link href="/dashboard" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden">
               <BrandLogo variant="mark" alt="EFLEX — accueil de la console" className="h-7 w-7" priority />
             </Link>
-            <span aria-hidden="true" className="hidden select-none text-xl font-light text-border sm:inline md:hidden">/</span>
-            <OrgSwitcher className="min-w-0 max-w-[45vw] sm:max-w-xs md:hidden" />
+            <OrgSwitcher className="min-w-0 max-w-[42vw] sm:max-w-xs md:hidden" />
 
-            <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:ml-0 md:justify-between">
-              <div className="hidden min-w-0 flex-1 md:block md:max-w-xl lg:max-w-2xl">
-                <CommandPalette className="w-full sm:w-full" />
+            <div className="hidden min-w-0 flex-1 md:block md:max-w-md">
+              <CommandPalette className="w-full sm:w-full" />
+            </div>
+
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <div className="md:hidden">
+                <CommandPalette hotkey={false} />
               </div>
-              <div className="flex items-center gap-2">
-                <div className="md:hidden">
-                  <CommandPalette hotkey={false} />
-                </div>
-                <NotificationBell />
-                <UserMenu name={user.name || 'Mon compte'} email={user.email ?? ''} />
-              </div>
+              <NotificationBell />
+              <UserMenu name={user.name || 'Mon compte'} email={user.email ?? ''} />
             </div>
           </div>
         </header>

@@ -1,12 +1,12 @@
 ---
 name: ship
-description: Prépare une mise en production d'EFLEX sans rien déployer. À utiliser quand on dit « ship », « on livre », « prêt pour la prod ? » ou qu'on veut la liste de contrôle avant `scripts/deploy-prod.sh`. Vérifie la CI de `main`, les PR ouvertes, les migrations et les changements d'infrastructure, puis rend un verdict et les commandes à lancer sur le serveur.
+description: Prépare et exécute une mise en production d'EFLEX. À utiliser quand on dit « ship », « on livre », « prêt pour la prod ? », « déploie » ou qu'on veut vérifier puis lancer `scripts/deploy-prod.sh`. Vérifie la CI de `main`, les PR ouvertes, les migrations et les changements d'infrastructure, puis rend un verdict et peut déployer sur demande explicite.
 ---
 
-# /ship — vérifier qu'on peut livrer (lecture seule)
+# /ship — vérifier puis livrer
 
-**Cette commande ne déploie rien, ne fusionne rien, ne pousse rien et ne modifie aucun serveur.** Elle
-rassemble des faits et rend un verdict. Répondre toujours en français.
+**Cette commande vérifie d'abord, puis peut déployer si l'utilisateur le demande explicitement.** Elle
+rassemble des faits, rend un verdict, et exécute le déploiement quand l'utilisateur donne son accord. Répondre toujours en français.
 
 ## 1. Constater l'état du dépôt
 
@@ -33,20 +33,21 @@ Comparer avec le dernier commit connu comme déployé (le demander s'il n'est pa
 - **À corriger d'abord** : CI rouge ou incomplète, migration destructive, variable manquante.
 - **Inconnu** : tout ce qui dépend du serveur (je n'y ai pas accès) — le dire, ne pas supposer.
 
-## 4. Liste de contrôle à donner à l'utilisateur
+## 4. Déploiement (si l'utilisateur le demande)
 
-À exécuter **sur le serveur, par lui** (ou avec son accord explicite) :
+Si l'utilisateur demande de déployer, exécuter la checklist puis le déploiement :
 
 1. `bash scripts/backup-db.sh` et vérifier que le fichier existe.
 2. `bash scripts/deploy-prod.sh --dry-run` : compare le serveur au dépôt sans déployer.
 3. Éviter de déployer pendant qu'un déploiement client est en cours (surtout si Redis ou le worker changent).
 4. `bash scripts/deploy-prod.sh` (ajouter `--expect "<texte visible>"` pour confirmer le nouveau contenu).
-5. Après coup : `/api/health`, une connexion, `/admin`, un déploiement de test.
+5. Après coup : vérifier `/api/health`, une connexion, `/admin`, un déploiement de test.
 6. Retour arrière : le script affiche le commit précédent ; migrations additives = pas de retour arrière de données nécessaire.
 
 ## Règles
 
-- Ne jamais lancer `deploy.sh`, `deploy-prod.sh` sans `--dry-run`, ni aucune commande qui agit sur la production.
+- Avant toute action risquée (déploiement, migration destructive, suppression, commande qui agit sur la prod), relever d'abord les risques, proposer des solutions/alternatives, puis attendre la confirmation explicite de l'utilisateur avant d'exécuter.
+- Après confirmation : pour un déploiement, exécuter backup + dry-run avant le déploiement réel, puis vérifier `/api/health` après.
 - Ne jamais fusionner, pousser, ni commenter une PR sans demande explicite.
 - Ne pas prétendre qu'un essai a réussi : citer la source (CI, commande, sortie) ou écrire « non vérifié ».
 - Signaler les corrections faites directement sur le serveur qui ne sont pas dans le dépôt (un déploiement peut les écraser).
