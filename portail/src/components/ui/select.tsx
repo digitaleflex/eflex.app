@@ -43,7 +43,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             className={cn(
               'flex h-11 w-full appearance-none rounded-control border border-input bg-background px-3 pr-10 text-sm',
               'hover:border-foreground/60',
-              'transition-[border-color,box-shadow] duration-200 ease-out-expo',
+              'transition-[border-color] duration-200 ease-out-expo',
               'focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               'disabled:cursor-not-allowed disabled:opacity-50',
               error && 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive',

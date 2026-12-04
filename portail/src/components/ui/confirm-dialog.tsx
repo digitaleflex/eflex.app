@@ -71,7 +71,7 @@ export function ConfirmDialog({
       onClick={(e) => {
         if (e.target === ref.current && !busy) onCancel()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-card p-0 text-card-foreground shadow-lg backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius)] border border-border bg-card p-0 text-card-foreground shadow-lg backdrop:bg-black/50"
     >
       <form
         method="dialog"

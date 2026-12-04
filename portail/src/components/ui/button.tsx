@@ -3,17 +3,17 @@ import { ButtonHTMLAttributes, forwardRef } from 'react'
 
 export const buttonVariants = {
   primary:
-    'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow-md focus-visible:ring-primary disabled:bg-muted disabled:text-muted-foreground',
-  secondary: 'bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 disabled:text-muted-foreground',
+    'bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-primary disabled:bg-muted disabled:text-muted-foreground',
+  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:text-muted-foreground',
   outline:
     'border border-input bg-background hover:bg-secondary hover:text-secondary-foreground disabled:border-border disabled:text-muted-foreground',
   ghost: 'hover:bg-muted hover:text-foreground disabled:text-muted-foreground',
   destructive:
-    'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 disabled:bg-muted disabled:text-muted-foreground',
-  accent: 'bg-accent text-accent-foreground shadow-sm hover:bg-accent/90 disabled:bg-muted disabled:text-muted-foreground',
+    'bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:bg-muted disabled:text-muted-foreground',
+  accent: 'bg-accent text-accent-foreground hover:bg-accent/90 disabled:bg-muted disabled:text-muted-foreground',
   link: 'text-primary underline underline-offset-4 hover:decoration-2 disabled:text-muted-foreground disabled:no-underline',
   onNavy:
-    'bg-white text-eflexnavy shadow-sm hover:bg-white/90 focus-visible:ring-white disabled:bg-white/40 disabled:text-eflexnavy/60',
+    'bg-white text-eflexnavy hover:bg-white/90 focus-visible:ring-white disabled:bg-white/40 disabled:text-eflexnavy/60',
 } as const
 
 export const buttonSizes = {
@@ -28,7 +28,7 @@ export type ButtonVariant = keyof typeof buttonVariants
 export type ButtonSize = keyof typeof buttonSizes
 
 export const buttonBaseClassName =
-  'inline-flex items-center justify-center whitespace-nowrap font-medium transition-[background-color,color,box-shadow,border-color,transform] duration-200 ease-out-expo active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100'
+  'inline-flex items-center justify-center whitespace-nowrap font-medium transition-[background-color,color,border-color,transform] duration-200 ease-out-expo active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:active:scale-100'
 
 export function buttonClasses({
   variant = 'primary',

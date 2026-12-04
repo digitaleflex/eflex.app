@@ -91,7 +91,7 @@ export function Tabs({ items, label, value, defaultValue, onValueChange, classNa
                 'transition-colors duration-200 ease-out-expo',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                 'disabled:cursor-not-allowed disabled:opacity-50',
-                selected ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
+                selected ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
               )}
             >
               {item.label}
