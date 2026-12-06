@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Cpu, Gauge, MemoryStick, RefreshCw, Users } from 'lucide-react'
+import { Gauge, RefreshCw, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
