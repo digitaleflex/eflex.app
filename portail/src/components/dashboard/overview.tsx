@@ -5,6 +5,7 @@ import { relativeTime } from '@/lib/relative-time'
 import { statusInfo } from '@/lib/project-status'
 import type { DashboardData } from '@/lib/dashboard-data'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
+import { MIN_RELIABLE_FINISHED } from '@/lib/dashboard-metrics'
 
 export { ActivityFeed }
 
@@ -44,7 +45,9 @@ function DeploySparkbars({ series }: { series: DashboardData['series'] }) {
 
 /** Bandeau de chiffres utiles : chaque chiffre répond à une question qu'on se pose vraiment. */
 export function OverviewStrip({ data }: { data: DashboardData }) {
-  const { summary, successRate, deploymentsInWindow, series, windowDays, activity } = data
+  const { summary, successRate, finishedInWindow, deploymentsInWindow, series, windowDays, activity } = data
+  // Un pourcentage calculé sur 1 ou 2 déploiements trompe (1 échec sur 1 = « 0 % ») : on le masque sous le seuil.
+  const reliableRate = successRate !== null && finishedInWindow >= MIN_RELIABLE_FINISHED ? successRate : null
   const last = activity.find((item): item is Extract<DashboardData['activity'][number], { kind: 'deployment' }> => item.kind === 'deployment') ?? null
   return (
     <div className="space-y-2">
@@ -66,15 +69,21 @@ export function OverviewStrip({ data }: { data: DashboardData }) {
       </div>
       <div className="p-4">
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Réussite · {windowDays} j</p>
-        <p className="mt-1 font-display text-2xl font-bold tabular-nums">{successRate === null ? '—' : `${successRate} %`}</p>
-        {successRate !== null ? (
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-destructive/20" role="img" aria-label={`${successRate} % de déploiements réussis`}>
-            <div className="h-full rounded-full bg-success" style={{ width: `${successRate}%` }} />
-          </div>
-        ) : (
+        <p className="mt-1 font-display text-2xl font-bold tabular-nums">{reliableRate === null ? '—' : `${reliableRate} %`}</p>
+        {reliableRate !== null ? (
+          <>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-destructive/20" role="img" aria-label={`${reliableRate} % de déploiements réussis`}>
+              <div className="h-full rounded-full bg-success" style={{ width: `${reliableRate}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Sur {finishedInWindow} déploiements terminés.</p>
+          </>
+        ) : finishedInWindow === 0 ? (
           <p className="mt-3 text-xs text-muted-foreground">Aucun déploiement terminé sur la période.</p>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Trop peu de déploiements terminés ({finishedInWindow}) pour un taux fiable.
+          </p>
         )}
-        {successRate !== null && <p className="mt-2 text-xs text-muted-foreground">Sur les déploiements terminés.</p>}
       </div>
       <div className="min-w-0 p-4">
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Dernier déploiement</p>
