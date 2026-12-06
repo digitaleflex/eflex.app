@@ -25,6 +25,7 @@ import { ProjectSituationBanners } from '@/components/project/project-situation-
 import { ProjectOverviewTab } from '@/components/project/project-overview-tab'
 import { ProjectDeploymentsTab } from '@/components/project/project-deployments-tab'
 import { toDeploymentItemData } from '@/lib/deployment-item-data'
+import { splitMissingEnv } from '@/lib/missing-env-form'
 import { ProjectVariablesTab } from '@/components/project/project-variables-tab'
 import { ProjectRuntimeLogsTab } from '@/components/project/project-runtime-logs-tab'
 import { ProjectAnalyticsTab } from '@/components/project/project-analytics-tab'
@@ -193,6 +194,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const multiApp = project.apps.length > 1
   const appNameById = new Map(project.apps.map((app) => [app.id, app.name]))
   const situation = projectSituation(last?.status, deployments.length > 0)
+  // Variables manquantes du dernier échec : seules celles pas encore enregistrées restent à saisir.
+  const missingEnv = splitMissingEnv(
+    last ? (toDeploymentItemData(last, project.id).diagnosis?.missingEnvVars ?? []) : [],
+    project.envVars.map((variable) => variable.key),
+  )
   const primaryAction = nextProjectAction({
     projectId: project.id,
     situation,
@@ -320,6 +326,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         productionCreatedAt={production?.createdAt ?? null}
         canManage={canManage}
         multiApp={multiApp}
+        missingEnvVars={missingEnv.toFill}
+        savedEnvVars={missingEnv.saved}
+        appId={multiApp ? last?.app?.id : undefined}
       />
 
       {multiApp && (
