@@ -2,6 +2,7 @@ import { CircleAlert, Loader2, Rocket, TerminalSquare } from 'lucide-react'
 import { Notice } from '@/components/dashboard/notice'
 import { RedeployButton } from '@/components/redeploy-button'
 import { LinkButton } from '@/components/link-button'
+import { MissingEnvForm } from '@/components/project/missing-env-form'
 import { projectTabHref } from '@/lib/project-tabs'
 import { statusInfo } from '@/lib/project-status'
 import type { ProjectSituation } from '@/lib/project-actions'
@@ -15,6 +16,9 @@ export function ProjectSituationBanners({
   productionCreatedAt,
   canManage,
   multiApp,
+  missingEnvVars,
+  savedEnvVars,
+  appId,
 }: {
   projectId: string
   situation: ProjectSituation
@@ -22,6 +26,12 @@ export function ProjectSituationBanners({
   productionCreatedAt?: Date | null
   canManage: boolean
   multiApp: boolean
+  /** Noms des variables manquantes connus avec certitude (diagnostic du dernier échec). */
+  missingEnvVars?: readonly string[]
+  /** Variables de l'échec déjà enregistrées : il ne reste qu'à relancer le déploiement. */
+  savedEnvVars?: readonly string[]
+  /** Application ciblée en mode multi-applications. */
+  appId?: string
 }) {
   const deploymentsHref = projectTabHref(projectId, 'deployments')
 
@@ -45,6 +55,16 @@ export function ProjectSituationBanners({
           {productionCreatedAt
             ? `La version du ${dateFormat.format(productionCreatedAt)} reste en ligne. Consultez le journal du dernier déploiement pour identifier la cause, puis relancez.`
             : 'Aucune version n’est en ligne pour l’instant. Consultez le journal du dernier déploiement, corrigez le dépôt, puis relancez.'}
+        </Notice>
+      )}
+
+      {situation === 'failed' && canManage && missingEnvVars && missingEnvVars.length > 0 && (
+        <MissingEnvForm projectId={projectId} names={missingEnvVars} appId={appId} />
+      )}
+
+      {situation === 'failed' && canManage && (!missingEnvVars || missingEnvVars.length === 0) && savedEnvVars && savedEnvVars.length > 0 && (
+        <Notice tone="info" icon={Rocket} title="Variables enregistrées">
+          {savedEnvVars.join(', ')} {savedEnvVars.length > 1 ? 'sont enregistrées' : 'est enregistrée'}. Relancez le déploiement pour les appliquer.
         </Notice>
       )}
 

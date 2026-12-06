@@ -8,7 +8,15 @@ export type DiagnosisAction = { label: string; href: string }
 export interface Diagnosis {
   cause: string
   action: DiagnosisAction
+  /**
+   * Noms (jamais de valeurs) des variables d'environnement manquantes, uniquement quand ils sont connus avec
+   * certitude (règle `compose-missing-env`). Permet de proposer leur saisie sur place.
+   */
+  missingEnvVars?: string[]
 }
+
+const ENV_NAME = /^[A-Z][A-Z0-9_]{0,63}$/
+const MAX_MISSING_ENV_VARS = 20
 
 type Rule = {
   id: string
@@ -434,6 +442,12 @@ export function diagnoseFailure(input: { status: string; logs?: string | null; p
     try {
       if (rule.test(text)) {
         const cause = typeof rule.cause === 'function' ? rule.cause(text) : rule.cause
+        if (rule.id === 'compose-missing-env') {
+          const missingEnvVars = extractComposeMissingEnvVars(text)
+            .filter((name) => ENV_NAME.test(name))
+            .slice(0, MAX_MISSING_ENV_VARS)
+          if (missingEnvVars.length > 0) return { cause, action: rule.action(input.projectId), missingEnvVars }
+        }
         return { cause, action: rule.action(input.projectId) }
       }
     } catch {
