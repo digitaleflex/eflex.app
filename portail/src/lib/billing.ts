@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { acquireDeploymentLocks } from '@/lib/queue'
 import {
   GRACE_PERIOD_DAYS,
   PERIOD_DAYS,
@@ -385,6 +386,55 @@ export async function assertProjectQuota(
     }
   }
   return { ok: true }
+}
+
+/** Refus de quota levé depuis une section critique protégée par `withQuotaLock`. */
+export class QuotaExceededError extends Error {
+  readonly quota: { error: string; plan: Plan; required: number; limit: number; used: number }
+  constructor(quota: { error: string; plan: Plan; required: number; limit: number; used: number }) {
+    super(quota.error)
+    this.name = 'QuotaExceededError'
+    this.quota = quota
+  }
+}
+
+/** Le verrou n'a pas pu être pris dans le délai : une autre création de la même organisation est trop longue. */
+export class QuotaLockTimeoutError extends Error {
+  constructor() {
+    super('Une autre création est en cours pour cette organisation. Réessayez dans un instant.')
+    this.name = 'QuotaLockTimeoutError'
+  }
+}
+
+/** Clé de verrou stable par organisation (une création à la fois par organisation). */
+export function quotaLockKey(organizationId: string): string {
+  return `eflex:quota-lock:org:${organizationId}`
+}
+
+/**
+ * Sérialise « revérification du quota + écriture » pour une organisation.
+ * `assertProjectQuota` seul est une lecture : deux créations simultanées peuvent passer toutes les deux
+ * (TOCTOU). Le verrou est libéré dans tous les cas, y compris si la section critique échoue.
+ */
+export async function withQuotaLock<T>(
+  organizationId: string,
+  critical: () => Promise<T>,
+  options: { timeoutMs?: number; retryMs?: number } = {},
+): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? 10_000
+  const retryMs = options.retryMs ?? 50
+  const deadline = Date.now() + timeoutMs
+  let lock = await acquireDeploymentLocks([quotaLockKey(organizationId)], timeoutMs + 5_000)
+  while (!lock.acquired) {
+    if (Date.now() >= deadline) throw new QuotaLockTimeoutError()
+    await new Promise((resolve) => setTimeout(resolve, retryMs))
+    lock = await acquireDeploymentLocks([quotaLockKey(organizationId)], timeoutMs + 5_000)
+  }
+  try {
+    return await critical()
+  } finally {
+    await lock.release()
+  }
 }
 
 /**
