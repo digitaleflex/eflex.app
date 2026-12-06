@@ -37,9 +37,10 @@ describe('charte EFLEX : fondations', () => {
   })
 
   it('les arrondis suivent l’échelle (md, lg, xl, 2xl, 3xl, full, none)', () => {
-    // Hors échelle : `rounded` nu, `-sm`, un côté sans taille (`rounded-t`) et toute valeur arbitraire.
+    // Hors échelle : `rounded` nu, `-sm`, un côté sans taille (`rounded-t`) et toute valeur arbitraire,
+    // sauf les rayons portés par un jeton de `globals.css` (`rounded-[var(--radius)]`, `--radius-control`…).
     const offScale =
-      /(?<=[\s"'`])rounded(?:-(?:t|r|b|l|tl|tr|bl|br|s|e|ss|se|es|ee))?(?:-sm)?(?=[\s"'`])|rounded-\[[^\]]+\]/g
+      /(?<=[\s"'`])rounded(?:-(?:t|r|b|l|tl|tr|bl|br|s|e|ss|se|es|ee))?(?:-sm)?(?=[\s"'`])|rounded-\[(?!var\(--radius(?:-[a-z0-9]+)?\)\])[^\]]+\]/g
     expect(offenders(offScale, [])).toEqual([])
   })
 

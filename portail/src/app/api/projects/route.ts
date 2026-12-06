@@ -22,7 +22,7 @@ import {
 import { MAX_PROJECT_APPS, MULTI_APP_DISABLED_MESSAGE, MULTI_APP_LIMIT_MESSAGE, multiAppEnabled } from '@/lib/multi-app'
 import { canManageProjects, resolveOrganization } from '@/lib/organizations'
 import { MAINTENANCE_DEPLOYMENT_MESSAGE, isMaintenanceActive } from '@/lib/platform-settings'
-import { assertDeploymentAllowed, assertProjectQuota } from '@/lib/billing'
+import { QuotaExceededError, QuotaLockTimeoutError, assertDeploymentAllowed, assertProjectQuota, withQuotaLock } from '@/lib/billing'
 import { publish } from '@/lib/event-bus'
 
 const appSchema = z.object({
@@ -352,7 +352,8 @@ export async function POST(request: NextRequest) {
   }
 
   // 4. Le projet, ses applications et ses variables, ensemble ou pas du tout.
-  const created = await prisma.$transaction(async (tx) => {
+  const createProjectRecords = () =>
+    prisma.$transaction(async (tx) => {
     const project = await tx.project.create({
       data: {
         userId,
@@ -418,7 +419,34 @@ export async function POST(request: NextRequest) {
       })
     }
     return { project, apps }
-  })
+    })
+  // Revérification du quota sous verrou : deux créations simultanées ne peuvent pas dépasser la limite (TOCTOU).
+  let created: Awaited<ReturnType<typeof createProjectRecords>>
+  try {
+    created = await withQuotaLock(org.organizationId, async () => {
+      const recheck = await assertProjectQuota(org.organizationId, normalizedApps.length)
+      if ('error' in recheck) throw new QuotaExceededError(recheck)
+      return createProjectRecords()
+    })
+  } catch (error) {
+    if (error instanceof QuotaExceededError) {
+      return NextResponse.json(
+        {
+          error: error.quota.error,
+          code: 'plan_limit',
+          plan: error.quota.plan.id,
+          required: error.quota.required,
+          limit: error.quota.limit,
+          used: error.quota.used,
+        },
+        { status: 403 },
+      )
+    }
+    if (error instanceof QuotaLockTimeoutError) {
+      return NextResponse.json({ error: error.message, code: 'quota_lock_timeout' }, { status: 409 })
+    }
+    throw error
+  }
 
   // Temps réel : la liste des projets est annoncée avant les déploiements du
   // lot, pour que les écrans ouverts connaissent le projet dès le premier event.
