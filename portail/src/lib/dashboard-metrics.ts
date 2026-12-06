@@ -43,6 +43,14 @@ export function successRate(deployments: readonly { status: string }[]): number 
   return Math.round((finished.filter((d) => d.status === 'live').length / finished.length) * 100)
 }
 
+/** Nombre de déploiements terminés (réussis ou en échec). */
+export function finishedCount(deployments: readonly { status: string }[]): number {
+  return deployments.filter((d) => d.status === 'live' || d.status === 'failed').length
+}
+
+/** En dessous, un pourcentage n'est pas fiable (1 échec sur 1 donnerait « 0 % ») : on affiche « — ». */
+export const MIN_RELIABLE_FINISHED = 3
+
 export type Attention =
   | { kind: 'failed' | 'in-progress'; projectId: string; name: string; status: string; deploymentId: string; at: Date; diagnosis?: Diagnosis | null }
   | { kind: 'certificate'; projectId: string; name: string; at: Date; expiresAt: Date }

@@ -93,7 +93,7 @@ export default async function DashboardPage() {
               initialSort={data.summary.needsAttention > 0 ? 'status' : 'recent'}
             />
             <aside className="xl:sticky xl:top-28 xl:self-start">
-              <ActivityFeed items={data.activity.slice(0, 8)} />
+              <ActivityFeed items={data.activity} grouped limit={8} />
             </aside>
           </div>
 

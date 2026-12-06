@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { attentionItems, dailySeries, successRate, summarize, type ProjectLite } from '@/lib/dashboard-metrics'
+import { attentionItems, dailySeries, finishedCount, successRate, summarize, type ProjectLite } from '@/lib/dashboard-metrics'
 import { getPrimaryApp } from '@/lib/project-apps'
 import { statusInfo } from '@/lib/project-status'
 
@@ -346,6 +346,7 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
     series: dailySeries(recent, DAYS, now),
     deploymentsInWindow: recent.length,
     successRate: successRate(recent),
+    finishedInWindow: finishedCount(recent),
     activity,
     previews: previews.map((preview) => ({
       id: preview.id,

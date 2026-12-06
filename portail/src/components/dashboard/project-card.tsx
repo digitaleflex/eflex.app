@@ -115,15 +115,16 @@ export function ProjectCard({ project }: { project: DashboardProject }) {
         <span className="truncate">{repoLabel(project.repoUrl)}</span>
       </span>
 
-      <div className="mt-auto flex items-center gap-2 border-t border-border pt-3">
+      {/* Le pied de carte passe à la ligne au lieu de se chevaucher : la frise ne recouvre jamais le commit. */}
+      <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-border pt-3">
         <StatusPill status={project.lastStatus} />
-        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
+        <p className="flex min-w-0 flex-1 basis-32 items-center gap-1.5 overflow-hidden text-xs text-muted-foreground">
           {project.lastAt ? (
             <>
               <time dateTime={project.lastAt} suppressHydrationWarning className="shrink-0">{relativeTime(project.lastAt)}</time>
               <span aria-hidden="true">·</span>
               <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate font-mono">{project.branch}</span>
+              <span className="min-w-0 truncate font-mono">{project.branch}</span>
               {project.lastCommit && (
                 <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
                   <GitCommitHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -135,7 +136,7 @@ export function ProjectCard({ project }: { project: DashboardProject }) {
             <span className="truncate">{project.framework ? frameworkLabel(project.framework) : 'Stack inconnue'}</span>
           )}
         </p>
-        <DeployHistory history={project.history} className="shrink-0" />
+        <DeployHistory history={project.history} className="ml-auto shrink-0" />
       </div>
     </article>
   )
