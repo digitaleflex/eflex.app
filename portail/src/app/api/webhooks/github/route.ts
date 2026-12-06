@@ -6,6 +6,7 @@ import { enqueueProjectDeployment } from '@/lib/project-deployments'
 import { multiAppEnabled } from '@/lib/multi-app'
 import { getPrimaryApp, normalizeAppRoot } from '@/lib/project-apps'
 import { handlePullRequestEvent, parsePullRequestEvent } from '@/lib/project-previews'
+import { isDeletedPush, matchesPushProject, normalizeRepoFullName } from '@/lib/github-push-filter'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -19,6 +20,7 @@ interface GitHubPushCommit {
 interface GitHubPushPayload {
   ref?: string
   after?: string
+  deleted?: boolean
   repository?: { full_name?: string; default_branch?: string }
   installation?: { id?: number }
   commits?: GitHubPushCommit[]
@@ -124,15 +126,20 @@ export async function POST(request: NextRequest) {
     const fullName = payload.repository?.full_name
     const branch = payload.ref?.startsWith('refs/heads/') ? payload.ref.slice('refs/heads/'.length) : null
     const sha = payload.after
-    if (!fullName || !branch || !sha || !SHA_RE.test(sha)) {
+    // Branche ou référence supprimée (`deleted`, SHA nul) : rien à déployer.
+    if (!fullName || !branch || !sha || !SHA_RE.test(sha) || isDeletedPush(payload)) {
       return NextResponse.json({ received: true, ignored: true })
     }
+    const normalizedFullName = normalizeRepoFullName(fullName)
 
     const projects = await prisma.project.findMany({
       where: {
+        // Présélection insensible à la casse ; la correspondance exacte est revérifiée plus bas
+        // par `matchesPushProject` (jamais un simple suffixe, ni une autre installation).
         OR: [
-          { repoFullName: fullName },
-          { repoUrl: { endsWith: `github.com/${fullName}` } },
+          { repoFullName: { equals: fullName, mode: 'insensitive' } },
+          { repoUrl: { endsWith: `github.com/${fullName}`, mode: 'insensitive' } },
+          { repoUrl: { endsWith: `github.com/${fullName}.git`, mode: 'insensitive' } },
         ],
       },
       select: {
@@ -142,6 +149,8 @@ export async function POST(request: NextRequest) {
         branch: true,
         productionBranch: true,
         installationId: true,
+        repoFullName: true,
+        repoUrl: true,
         apps: {
           orderBy: [{ position: 'asc' }, { name: 'asc' }],
           select: { id: true, name: true, root: true, position: true },
@@ -154,6 +163,10 @@ export async function POST(request: NextRequest) {
     let queued = 0
     let skipped = 0
     for (const project of projects) {
+      if (!matchesPushProject(project, normalizedFullName, installationId)) {
+        skipped += 1
+        continue
+      }
       if ((project.productionBranch ?? project.branch) !== branch) continue
 
       const multi = multiAppEnabled() && project.apps.length > 1
