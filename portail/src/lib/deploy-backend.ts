@@ -30,7 +30,7 @@ export type {
 export type { ApplicationMetrics }
 
 export type UpdateApplicationParams = {
-  buildPack?: 'dockercompose' | 'dockerfile' | 'nixpacks'
+  buildPack?: 'dockercompose' | 'dockerfile' | 'nixpacks' | 'railpack'
   baseDirectory?: string | null
   dockerfileLocation?: string | null
   dockerComposeLocation?: string | null

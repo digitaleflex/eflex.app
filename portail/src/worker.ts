@@ -21,6 +21,7 @@ import {
   dockerImageRef,
   isDockerImageSourcePlan,
   nixpacksRuntimeVariables,
+  resolveDefaultBuildPack,
   persistentVolumesEnabled,
 } from '@/lib/deploy-plan'
 import { inspectCompose, type ComposeInspection } from '@/lib/compose-safety'
@@ -41,6 +42,7 @@ import { parseGitHubUrl } from '@/lib/github-url'
 import { persistCreatedAppId } from '@/lib/coolify-app-id'
 import { generateDeployKeyPair } from '@/lib/ssh-key'
 import { waitForTls } from '@/lib/tls'
+import { pushEnvironmentVariables } from '@/lib/env-sync'
 import { isCommitSha } from '@/lib/deployment-rollback'
 import { collectProjectSecretValues, maskAndRedactSecrets } from '@/lib/log-lines'
 import {
@@ -55,7 +57,6 @@ import {
   getDeploymentLogs,
   getDeploymentStatus,
   setApplicationLabels,
-  setEnvironmentVariable,
   updateApplication,
   updateDockerImageApplication,
 } from '@/lib/coolify'
@@ -396,19 +397,19 @@ export async function processDeployment(
         ...(app ? { OR: [{ appId: null }, { appId: app.id }] } : {}),
       },
     })
+    const imageEntries: Array<{ key: string; value: string }> = []
     for (const variable of envVars) {
-      let value: string
       try {
-        value = decrypt(variable.value, `${project.id}:${variable.key}`)
+        imageEntries.push({ key: variable.key, value: decrypt(variable.value, `${project.id}:${variable.key}`) })
       } catch (error) {
         await fail(deploymentId, `Variable « ${variable.key} » illisible : ${error instanceof Error ? error.message : 'erreur inconnue'}`)
         return
       }
-      const result = await setEnvironmentVariable(appId, variable.key, value)
-      if ('error' in result) {
-        await fail(deploymentId, `Variable « ${variable.key} » non transmise : ${result.error}`)
-        return
-      }
+    }
+    const imagePushed = await pushEnvironmentVariables(appId, imageEntries)
+    if ('error' in imagePushed) {
+      await fail(deploymentId, `Variable « ${imagePushed.error.key} » non transmise : ${imagePushed.error.message}`)
+      return
     }
 
     await appendLogs(deploymentId, `[source] Déploiement depuis l'image Docker \`${image}\` (port ${portsExposes}).`)
@@ -575,7 +576,7 @@ export async function processDeployment(
           : project.repoUrl,
       gitBranch: project.branch,
       privateKeyUuid,
-      buildPack: composeSource ? 'dockercompose' : repoHasDockerfile ? 'dockerfile' : 'nixpacks',
+      buildPack: composeSource ? 'dockercompose' : repoHasDockerfile ? 'dockerfile' : resolveDefaultBuildPack(),
       // Monorepo/compose : `base_directory` est le dossier de l'application.
       // `root` vide reste inchangé : Coolify garde sa valeur par défaut `/`.
       baseDirectory: plan.root !== '' ? settings.baseDirectory : undefined,
@@ -641,7 +642,7 @@ export async function processDeployment(
         dockerComposeDomains: attachedDomains.length > 0 ? attachedDomains : undefined,
       })
     : await updateApplication(appId, {
-        buildPack: repoHasDockerfile ? 'dockerfile' : 'nixpacks',
+        buildPack: repoHasDockerfile ? 'dockerfile' : resolveDefaultBuildPack(),
         baseDirectory: plan.root !== '' ? settings.baseDirectory : '/',
         dockerfileLocation: repoHasDockerfile
           ? (settings.dockerfileLocation ?? '/Dockerfile')
@@ -721,18 +722,15 @@ export async function processDeployment(
 
   // Nixpacks : force les versions connues du plan (runtime, Bun, etc.).
   if (!repoHasDockerfile && !composeSource) {
-    const runtimeVariables = nixpacksRuntimeVariables(plan)
-    for (const runtimeVariable of runtimeVariables) {
-      const result = await setEnvironmentVariable(
-        appId,
-        runtimeVariable.key,
-        runtimeVariable.value,
-        true,
-      )
-      if ('error' in result) {
-        await fail(deploymentId, `Version du runtime/outillage non transmise au constructeur (${runtimeVariable.key}) : ${result.error}`)
-        return
-      }
+    const runtimeEntries = nixpacksRuntimeVariables(plan).map((runtimeVariable) => ({
+      key: runtimeVariable.key,
+      value: runtimeVariable.value,
+      buildtime: true,
+    }))
+    const runtimePushed = await pushEnvironmentVariables(appId, runtimeEntries)
+    if ('error' in runtimePushed) {
+      await fail(deploymentId, `Version du runtime/outillage non transmise au constructeur (${runtimePushed.error.key}) : ${runtimePushed.error.message}`)
+      return
     }
   }
 
@@ -772,19 +770,19 @@ export async function processDeployment(
       ...(app ? { OR: [{ appId: null }, { appId: app.id }] } : {}),
     },
   })
+  const envEntries: Array<{ key: string; value: string }> = []
   for (const variable of envVars) {
-    let value: string
     try {
-      value = decrypt(variable.value, `${project.id}:${variable.key}`)
+      envEntries.push({ key: variable.key, value: decrypt(variable.value, `${project.id}:${variable.key}`) })
     } catch (error) {
       await fail(deploymentId, `Variable « ${variable.key} » illisible : ${error instanceof Error ? error.message : 'erreur inconnue'}`)
       return
     }
-    const result = await setEnvironmentVariable(appId, variable.key, value)
-    if ('error' in result) {
-      await fail(deploymentId, `Variable « ${variable.key} » non transmise : ${result.error}`)
-      return
-    }
+  }
+  const envPushed = await pushEnvironmentVariables(appId, envEntries)
+  if ('error' in envPushed) {
+    await fail(deploymentId, `Variable « ${envPushed.error.key} » non transmise : ${envPushed.error.message}`)
+    return
   }
   if (composeSource && envVars.length > 0) {
     await appendLogs(

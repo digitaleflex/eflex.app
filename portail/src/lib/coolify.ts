@@ -222,7 +222,7 @@ export interface CreateApplicationParams {
    * `nixpacks`      : Coolify construit l'image avec Nixpacks, en utilisant les
    *                   commandes du BuildPlan (install/build/start).
    */
-  buildPack: 'dockercompose' | 'dockerfile' | 'nixpacks'
+  buildPack: 'dockercompose' | 'dockerfile' | 'nixpacks' | 'railpack'
   /** Omis pour `dockercompose` : Coolify force déjà le port sur 80. */
   portsExposes?: string
   /**
@@ -494,7 +494,7 @@ export async function updateDockerImageApplication(
 export async function updateApplication(
   appId: string,
   params: {
-    buildPack?: 'dockercompose' | 'dockerfile' | 'nixpacks' | 'dockerimage'
+    buildPack?: 'dockercompose' | 'dockerfile' | 'nixpacks' | 'railpack' | 'dockerimage'
     baseDirectory?: string | null
     dockerfileLocation?: string | null
     dockerComposeLocation?: string | null

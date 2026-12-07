@@ -217,18 +217,26 @@ export function dockerImageRef(plan: unknown): string | null {
 }
 
 /**
+ * Constructeur par défaut pour les plans sans Dockerfile ni compose fourni.
+ * `EFLEX_BUILD_PACK=railpack` bascule sur Railpack (successeur de Nixpacks,
+ * supporté par Coolify 4.7) ; toute autre valeur garde Nixpacks.
+ */
+export function resolveDefaultBuildPack(): 'nixpacks' | 'railpack' {
+  return process.env.EFLEX_BUILD_PACK === 'railpack' ? 'railpack' : 'nixpacks'
+}
+
+/**
  * Mode de construction réellement utilisé par Coolify pour ce plan (affichage
- * et logique portail). Le renderer n'expose que dockercompose/dockerfile ; les
- * frameworks sans Dockerfile ni compose fourni sont construits avec Nixpacks.
- * Un plan source `docker-image` est déployé depuis une image de registre.
+ * et logique portail). Voir `resolveDefaultBuildPack` pour le constructeur
+ * par défaut.
  */
 export function effectiveBuildPack(
   plan: BuildPlan,
-): 'dockercompose' | 'dockerfile' | 'nixpacks' | 'dockerimage' {
+): 'dockercompose' | 'dockerfile' | 'nixpacks' | 'railpack' | 'dockerimage' {
   if (isDockerImageSourcePlan(plan)) return 'dockerimage'
   if (plan.framework === 'compose') return 'dockercompose'
   if (plan.framework === 'docker') return 'dockerfile'
-  return 'nixpacks'
+  return resolveDefaultBuildPack()
 }
 
 /** Normalise un domaine en nom d'hôte (sans schéma ni chemin). */

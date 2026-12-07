@@ -9,6 +9,8 @@ import {
   nixpacksRuntimeVariable,
   nixpacksRuntimeVariables,
   normalizeHost,
+  effectiveBuildPack,
+  resolveDefaultBuildPack,
   persistentVolumesEnabled,
   publishDirectoryForPlan,
   repositoryCompose,
@@ -388,5 +390,41 @@ describe('nixpacksRuntimeVariables', () => {
       { key: 'NIXPACKS_NODE_VERSION', value: '22' },
       { key: 'NIXPACKS_BUN_VERSION', value: '1.3.0' },
     ])
+  })
+})
+
+describe('resolveDefaultBuildPack', () => {
+  it('vaut nixpacks par défaut', () => {
+    const previous = process.env.EFLEX_BUILD_PACK
+    delete process.env.EFLEX_BUILD_PACK
+    try {
+      expect(resolveDefaultBuildPack()).toBe('nixpacks')
+    } finally {
+      if (previous === undefined) delete process.env.EFLEX_BUILD_PACK
+      else process.env.EFLEX_BUILD_PACK = previous
+    }
+  })
+
+  it('bascule sur railpack quand EFLEX_BUILD_PACK=railpack', () => {
+    const previous = process.env.EFLEX_BUILD_PACK
+    process.env.EFLEX_BUILD_PACK = 'railpack'
+    try {
+      expect(resolveDefaultBuildPack()).toBe('railpack')
+      expect(effectiveBuildPack(pythonPlan)).toBe('railpack')
+    } finally {
+      if (previous === undefined) delete process.env.EFLEX_BUILD_PACK
+      else process.env.EFLEX_BUILD_PACK = previous
+    }
+  })
+
+  it('garde nixpacks sur valeur inconnue', () => {
+    const previous = process.env.EFLEX_BUILD_PACK
+    process.env.EFLEX_BUILD_PACK = 'chépa'
+    try {
+      expect(resolveDefaultBuildPack()).toBe('nixpacks')
+    } finally {
+      if (previous === undefined) delete process.env.EFLEX_BUILD_PACK
+      else process.env.EFLEX_BUILD_PACK = previous
+    }
   })
 })
