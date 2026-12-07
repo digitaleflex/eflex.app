@@ -27,6 +27,7 @@ function serialize(domain: {
   tlsValid: boolean | null
   tlsExpiresAt: Date | null
   tlsCheckedAt: Date | null
+  tlsValidAt: Date | null
   createdAt: Date
 }) {
   return {
@@ -37,6 +38,7 @@ function serialize(domain: {
     tlsValid: domain.tlsValid,
     tlsExpiresAt: domain.tlsExpiresAt?.toISOString() ?? null,
     tlsCheckedAt: domain.tlsCheckedAt?.toISOString() ?? null,
+    tlsValidAt: domain.tlsValidAt?.toISOString() ?? null,
     createdAt: domain.createdAt.toISOString(),
   }
 }
@@ -77,7 +79,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     apps: Array<{ id: string; name: string; position: number; domain: string | null; coolifyAppId: string | null }>
     domains: Array<{
       id: string; hostname: string; appId: string | null; verifiedAt: Date | null;
-      tlsValid: boolean | null; tlsExpiresAt: Date | null; tlsCheckedAt: Date | null; createdAt: Date
+      tlsValid: boolean | null; tlsExpiresAt: Date | null; tlsCheckedAt: Date | null; tlsValidAt: Date | null; createdAt: Date
     }>
   }
   if (requestedAppId && !project.apps.some((app) => app.id === requestedAppId)) {
