@@ -879,6 +879,15 @@ async function monitorDeployment(
     // pointe encore vers le serveur. On l'ajoute au journal, sans rétrograder
     // un déploiement qui fonctionne déjà.
     if (context.hosts.length > 0) {
+      // Premier passage au valide par domaine (#337, essai E1) : une seule
+      // lecture groupée, puis horodatage à la première validation réussie.
+      const stampRows = await prisma.projectDomain.findMany({
+        where: { projectId: context.projectId, hostname: { in: context.hosts } },
+        select: { hostname: true, tlsValidAt: true },
+      })
+      const stamped = new Set(
+        stampRows.filter((row) => row.tlsValidAt !== null).map((row) => row.hostname),
+      )
       const checks = await Promise.all(
         context.hosts.map((host) =>
           waitForTls(host, { attempts: host === context.domain ? 12 : 6 }),
@@ -909,6 +918,11 @@ async function monitorDeployment(
             await prisma.project.update({ where: { id: context.projectId }, data })
           }
         } else {
+          // Premier passage au valide (#337, essai E1) : horodaté une seule
+          // fois, jamais écrasé (`ProjectDomain.tlsValidAt`, pas de champ
+          // équivalent sur `Project`/`ProjectApp`).
+          const firstValid = tls.ok && !stamped.has(host)
+          if (firstValid) stamped.add(host)
           await prisma.projectDomain.updateMany({
             where: {
               projectId: context.projectId,
@@ -917,7 +931,7 @@ async function monitorDeployment(
                 ? { OR: [{ appId: context.app.id }, ...(context.primary ? [{ appId: null }] : [])] }
                 : {}),
             },
-            data,
+            data: firstValid ? { ...data, tlsValidAt: new Date() } : data,
           })
         }
         if (!tls.ok) console.warn(`[eflex/worker] ${line}`)

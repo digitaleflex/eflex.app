@@ -298,6 +298,12 @@ model ProjectDomain {
   app          ProjectApp? @relation(fields: [appId], references: [id], onDelete: Cascade)
   hostname     String      @unique
   verifiedAt   DateTime?
+  /**
+   * Premier passage au valide du certificat (#337, essai E1) : avec
+   * `verifiedAt`, donne la durée bascule DNS → certificat valide, affichée
+   * à l'agence. Renseigné une seule fois, jamais écrasé.
+   */
+  tlsValidAt   DateTime?
   tlsValid     Boolean?
   tlsExpiresAt DateTime?
   tlsCheckedAt DateTime?

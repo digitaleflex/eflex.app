@@ -7,7 +7,9 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Input } from '@/components/ui/input'
+import { VercelDomainsImport } from '@/components/project/vercel-domains-import'
 import { tlsHealth } from '@/lib/project-health'
+import { formatDelayFr } from '@/lib/relative-time'
 import { cn } from '@/lib/utils'
 
 interface ProjectDomain {
@@ -18,6 +20,7 @@ interface ProjectDomain {
   tlsValid: boolean | null
   tlsExpiresAt: string | null
   tlsCheckedAt: string | null
+  tlsValidAt: string | null
   createdAt: string
 }
 
@@ -143,6 +146,18 @@ function DnsGuide({
         <li>Vérifiez qu’il n’existe pas d’enregistrement contradictoire (ancien A/CNAME) pour le même hôte.</li>
         <li>La propagation DNS et l’émission du certificat peuvent prendre un peu de temps après validation (selon le TTL).</li>
       </ul>
+
+      <details className="rounded-md border border-border/70 bg-background/60 p-2">
+        <summary className="cursor-pointer list-none text-xs font-medium text-foreground [&::-webkit-details-marker]:hidden">
+          Bascule depuis Vercel : sans coupure et retour arrière
+        </summary>
+        <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+          <li>La veille : abaissez le TTL de l’enregistrement à 300 s pour que le changement se propage vite.</li>
+          <li>Gardez le projet Vercel en ligne 1 à 2 semaines et ne supprimez rien côté Vercel avant d’avoir vérifié le site ici.</li>
+          <li>Retour arrière : remettez l’ancien enregistrement DNS (celui qui pointait vers Vercel). Le certificat EFLEX reste valide pour une prochaine tentative.</li>
+          <li>Pour vérifier que rien n’a été supprimé côté Vercel : relancez l’import des domaines Vercel — si votre domaine y figure toujours, le retour arrière reste possible.</li>
+        </ul>
+      </details>
 
       <details className="rounded-md border border-border/70 bg-background/60 p-2">
         <summary className="cursor-pointer list-none text-xs font-medium text-foreground [&::-webkit-details-marker]:hidden">
@@ -517,6 +532,13 @@ export function ProjectDomains({
             </div>
           </form>
 
+          <VercelDomainsImport
+            projectId={projectId}
+            appId={apps.length > 1 ? selectedAppId : null}
+            existingHostnames={new Set((data?.domains ?? []).map((domain) => domain.hostname.toLowerCase()))}
+            onAdded={() => load().then(() => undefined)}
+          />
+
           {autoStatusLabel && (
             <p
               role="status"
@@ -607,6 +629,14 @@ export function ProjectDomains({
                                 <dt className="text-muted-foreground">Dernier contrôle</dt>
                                 <dd className="text-foreground tabular-nums">
                                   {domain.tlsCheckedAt ? new Date(domain.tlsCheckedAt).toLocaleString('fr-FR') : 'Aucun contrôle enregistré'}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted-foreground">Délai d’obtention du certificat</dt>
+                                <dd className="text-foreground tabular-nums">
+                                  {domain.verifiedAt && domain.tlsValidAt
+                                    ? `Obtenu en ${formatDelayFr(new Date(domain.tlsValidAt).getTime() - new Date(domain.verifiedAt).getTime())}`
+                                    : 'Non mesuré (bascule ou premier certificat en cours)'}
                                 </dd>
                               </div>
                               <div>

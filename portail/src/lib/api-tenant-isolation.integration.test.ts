@@ -85,6 +85,7 @@ const ROUTE_MANIFEST: Record<string, RouteClass> = {
   '/health': 'public',
   '/maintenance': 'public',
   '/migrations/vercel/env': 'org',
+  '/migrations/vercel/domains': 'org',
   '/migrations/vercel/inventory': 'org',
   '/notifications': 'user',
   '/notifications/preferences': 'user',

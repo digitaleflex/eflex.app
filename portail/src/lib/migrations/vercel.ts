@@ -78,7 +78,7 @@ export type VercelInventoryError = VercelMigrationError
 const GENERAL_LIMITATIONS = [
   'Le jeton Vercel est utilisé une seule fois pour cet inventaire : il n\'est ni enregistré, ni consigné.',
   'Les variables d\'environnement ne sont pas importées automatiquement. Vous pouvez en préparer la revue pour un projet sélectionné : seules les valeurs réellement lisibles sont proposées masquées, les valeurs sensibles ou non relisibles doivent être ressaisies.',
-  'Les domaines personnalisés et les bases de données ne sont pas migrés automatiquement ; des étapes manuelles restent nécessaires.',
+  'Les domaines personnalisés se listent via l\'import dédié puis s\'ajoutent à la main côté EFLEX (bascule DNS manuelle) ; les bases de données ne sont pas migrées automatiquement.',
   'Les fonctions propres à Vercel (Edge Functions, Middleware, Cron Jobs, ISR, configuration `vercel.json`, etc.) ne sont pas importées et doivent être vérifiées.',
 ]
 
@@ -187,7 +187,7 @@ function extractProjectsPage(payload: unknown): { items: unknown[]; next: number
   return { items: [], next: null }
 }
 
-function vercelError(status: number, context: 'projects' | 'env'): VercelMigrationError {
+function vercelError(status: number, context: 'projects' | 'env' | 'domains' | 'redirects'): VercelMigrationError {
   if (status === 401) {
     return new VercelMigrationError(
       'Jeton Vercel refusé. Vérifiez qu\'il est valide et non expiré.',
@@ -196,15 +196,19 @@ function vercelError(status: number, context: 'projects' | 'env'): VercelMigrati
     )
   }
   if (status === 403) {
+    const needed: Record<typeof context, string> = {
+      projects: 'lire les projets',
+      env: 'lire les variables d\'environnement',
+      domains: 'lire les domaines du projet',
+      redirects: 'lire les redirections du projet',
+    }
     return new VercelMigrationError(
-      context === 'env'
-        ? 'Accès refusé par Vercel. Le jeton n\'a peut-être pas les droits nécessaires pour lire les variables d\'environnement.'
-        : 'Accès refusé par Vercel. Le jeton n\'a peut-être pas les droits nécessaires pour lire les projets.',
+      `Accès refusé par Vercel. Le jeton n\'a peut-être pas les droits nécessaires pour ${needed[context]}.`,
       403,
       'forbidden',
     )
   }
-  if (status === 404 && context === 'env') {
+  if (status === 404 && context !== 'projects') {
     return new VercelMigrationError(
       'Projet Vercel introuvable ou inaccessible avec ce jeton.',
       404,
@@ -218,15 +222,14 @@ function vercelError(status: number, context: 'projects' | 'env'): VercelMigrati
       'rate_limited',
     )
   }
-  if (context === 'env') {
-    return new VercelMigrationError(
-      'Impossible de lire les variables d\'environnement Vercel pour le moment. Réessayez plus tard.',
-      502,
-      'upstream',
-    )
+  const labels: Record<typeof context, string> = {
+    projects: 'les projets Vercel',
+    env: 'les variables d\'environnement Vercel',
+    domains: 'les domaines du projet Vercel',
+    redirects: 'les redirections du projet Vercel',
   }
   return new VercelMigrationError(
-    'Impossible de lire les projets Vercel pour le moment. Réessayez plus tard.',
+    `Impossible de lire ${labels[context]} pour le moment. Réessayez plus tard.`,
     502,
     'upstream',
   )
@@ -235,7 +238,7 @@ function vercelError(status: number, context: 'projects' | 'env'): VercelMigrati
 async function fetchJson(
   url: URL,
   token: string,
-  context: 'projects' | 'env',
+  context: 'projects' | 'env' | 'domains' | 'redirects',
 ): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
@@ -600,4 +603,145 @@ export async function fetchVercelProjectEnv(
     },
     truncated,
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Domaines et redirections d'un projet Vercel (MIG-6, #337) : lecture  */
+/* seule, jeton à usage unique, jamais persisté (même modèle que        */
+/* l'inventaire). Sert la bascule de domaine sans coupure : la liste    */
+/* des domaines à ajouter côté EFLEX et des redirections à reproduire. */
+/* ------------------------------------------------------------------ */
+
+export interface VercelProjectDomain {
+  /** Nom d'hôte tel que déclaré sur Vercel (`www.example.com`). */
+  name: string
+  /** Domaine racine (`example.com`), quand Vercel le renseigne. */
+  apexName?: string
+  /** Cible de redirection quand le domaine ne sert qu'à rediriger. */
+  redirect?: string | null
+  /** Code de la redirection (301, 302, 307, 308), si connu. */
+  redirectStatusCode?: number | null
+  /** Branche Git ciblée, pour les domaines de prévisualisation. */
+  gitBranch?: string
+  /** Vérification côté Vercel (indicatif, revue manuelle requise). */
+  verified?: boolean
+}
+
+export interface VercelProjectDomains {
+  projectId: string
+  domains: VercelProjectDomain[]
+  /** Vrai si la liste a été tronquée (plus de 100 domaines). */
+  truncated: boolean
+}
+
+export interface VercelProjectRedirect {
+  source: string
+  destination: string
+  statusCode?: number
+}
+
+const DOMAINS_PAGE_LIMIT = 100
+const REDIRECTS_PAGE_LIMIT = 100
+const MAX_DOMAIN_ITEMS = 200
+const MAX_REDIRECT_ITEMS = 500
+
+function normalizeDomainItem(raw: unknown): VercelProjectDomain | null {
+  if (!isRecord(raw)) return null
+  const name = asTrimmedString(raw.name)
+  if (!name) return null
+  const domain: VercelProjectDomain = { name }
+  const apexName = asTrimmedString(raw.apexName)
+  if (apexName) domain.apexName = apexName
+  const redirect = asTrimmedString(raw.redirect)
+  if (redirect !== undefined) domain.redirect = redirect
+  else if (raw.redirect === null) domain.redirect = null
+  if (typeof raw.redirectStatusCode === 'number' && Number.isFinite(raw.redirectStatusCode)) {
+    domain.redirectStatusCode = raw.redirectStatusCode
+  } else if (typeof raw.redirectStatusCode === 'string' && raw.redirectStatusCode.trim() !== '') {
+    const parsed = Number(raw.redirectStatusCode)
+    if (Number.isFinite(parsed)) domain.redirectStatusCode = parsed
+  }
+  const gitBranch = asTrimmedString(raw.gitBranch)
+  if (gitBranch) domain.gitBranch = gitBranch
+  if (typeof raw.verified === 'boolean') domain.verified = raw.verified
+  return domain
+}
+
+/**
+ * Domaines d'un projet Vercel (`GET /v9/projects/{idOrName}/domains`),
+ * sans les domaines de prévisualisation `*.vercel.app` (hors périmètre
+ * d'une bascule : ils restent chez Vercel).
+ */
+export async function fetchVercelProjectDomains(
+  token: string,
+  projectIdOrName: string,
+): Promise<VercelProjectDomains> {
+  const id = projectIdOrName.trim()
+  if (!id) throw new VercelMigrationError("Identifiant du projet Vercel manquant.", 400, 'not_found')
+  const collected: VercelProjectDomain[] = []
+  let cursor: number | null = null
+  let truncated = false
+
+  for (let page = 0; page < 5; page += 1) {
+    const url = new URL(`/v9/projects/${encodeURIComponent(id)}/domains`, VERCEL_API)
+    url.searchParams.set('limit', String(DOMAINS_PAGE_LIMIT))
+    if (cursor !== null) url.searchParams.set('until', String(cursor))
+    const payload = await fetchJson(url, token, 'domains')
+    if (!isRecord(payload) || !Array.isArray(payload.domains)) break
+    for (const item of payload.domains) {
+      const domain = normalizeDomainItem(item)
+      if (!domain) continue
+      if (domain.name.endsWith('.vercel.app')) continue
+      collected.push(domain)
+      if (collected.length >= MAX_DOMAIN_ITEMS) {
+        truncated = true
+        break
+      }
+    }
+    if (truncated) break
+    const pagination = isRecord(payload.pagination) ? payload.pagination : null
+    const next = pagination?.next
+    if (typeof next === 'number' && Number.isFinite(next)) cursor = next
+    else break
+  }
+
+  return { projectId: id, domains: collected, truncated }
+}
+
+function normalizeRedirectItem(raw: unknown): VercelProjectRedirect | null {
+  if (!isRecord(raw)) return null
+  const source = asTrimmedString(raw.source)
+  const destination = asTrimmedString(raw.destination)
+  if (!source || !destination) return null
+  const redirect: VercelProjectRedirect = { source, destination }
+  if (typeof raw.statusCode === 'number' && Number.isFinite(raw.statusCode)) {
+    redirect.statusCode = raw.statusCode
+  }
+  return redirect
+}
+
+/**
+ * Redirections de niveau projet (`GET /v1/bulk-redirects?projectId=…`) :
+ * celles du tableau de bord Vercel. Celles de `vercel.json` vivent dans le
+ * dépôt et doivent être vérifiées à part (jamais devinées).
+ */
+export async function fetchVercelProjectRedirects(
+  token: string,
+  vercelProjectId: string,
+): Promise<VercelProjectRedirect[]> {
+  const id = vercelProjectId.trim()
+  if (!id) throw new VercelMigrationError("Identifiant du projet Vercel manquant.", 400, 'not_found')
+  const url = new URL('/v1/bulk-redirects', VERCEL_API)
+  url.searchParams.set('projectId', id)
+  url.searchParams.set('per_page', String(REDIRECTS_PAGE_LIMIT))
+  const payload = await fetchJson(url, token, 'redirects')
+  if (!isRecord(payload) || !Array.isArray(payload.redirects)) return []
+  const redirects: VercelProjectRedirect[] = []
+  for (const item of payload.redirects) {
+    const redirect = normalizeRedirectItem(item)
+    if (!redirect) continue
+    redirects.push(redirect)
+    if (redirects.length >= MAX_REDIRECT_ITEMS) break
+  }
+  return redirects
 }
