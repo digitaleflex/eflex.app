@@ -48,6 +48,8 @@ services:
       # Multi-applications (D2, lot C) : 1 pour autoriser plusieurs applications
       # d'un même dépôt dans un seul projet. Désactivé par défaut.
       - EFLEX_MULTI_APP=${EFLEX_MULTI_APP:-0}
+      # Constructeur d images (lot perf builds) : nixpacks (défaut) ou railpack.
+      - EFLEX_BUILD_PACK=${EFLEX_BUILD_PACK:-nixpacks}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - BETTER_AUTH_URL=${BETTER_AUTH_URL:?sourcer config/domains.sh}
       - ADMIN_EMAILS=${ADMIN_EMAILS:-}
