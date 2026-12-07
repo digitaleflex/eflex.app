@@ -80,7 +80,7 @@ export default async function DashboardPage() {
       {hasProjects ? (
         <>
           <OverviewStrip data={data} />
-          <AttentionList items={data.attention} />
+          <AttentionList items={data.attention} canManage={canManage} />
           <RecentPreviews previews={data.previews} />
 
           {/* `grid-cols-1` (= minmax(0, 1fr)) sous xl : sans définition de colonne, la piste implicite est

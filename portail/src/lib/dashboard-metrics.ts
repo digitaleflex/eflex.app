@@ -1,7 +1,8 @@
 import { attentionRank, statusInfo } from '@/lib/project-status'
 import { diagnoseFailure, type Diagnosis } from '@/lib/deployment-diagnosis'
 
-export type DeploymentLite = { id: string; status: string; createdAt: Date; commitSha?: string; logsSummary?: string | null }
+export type DeploymentLiteApp = { id: string; name: string }
+export type DeploymentLite = { id: string; status: string; createdAt: Date; commitSha?: string; logsSummary?: string | null; app?: DeploymentLiteApp | null }
 export type ProjectLiteApp = { framework?: string | null; domain?: string | null; position?: number; name?: string | null }
 export type ProjectLite = {
   id: string
@@ -52,7 +53,8 @@ export function finishedCount(deployments: readonly { status: string }[]): numbe
 export const MIN_RELIABLE_FINISHED = 3
 
 export type Attention =
-  | { kind: 'failed' | 'in-progress'; projectId: string; name: string; status: string; deploymentId: string; at: Date; diagnosis?: Diagnosis | null }
+  | { kind: 'failed'; projectId: string; name: string; status: string; deploymentId: string; at: Date; diagnosis?: Diagnosis | null; appId: string | null; hasLiveProduction: boolean }
+  | { kind: 'in-progress'; projectId: string; name: string; status: string; deploymentId: string; at: Date }
   | { kind: 'certificate'; projectId: string; name: string; at: Date; expiresAt: Date }
   | { kind: 'quota'; at: Date; used: number; limit: number }
 
@@ -64,7 +66,7 @@ const FOURTEEN_DAYS = 14 * 86_400_000
  */
 export function attentionItems(
   projects: readonly ProjectLite[],
-  options?: { now?: Date; quota?: { used: number; limit: number } | null },
+  options?: { now?: Date; quota?: { used: number; limit: number } | null; hasLiveProduction?: (projectId: string) => boolean },
 ): Attention[] {
   const now = options?.now ?? new Date()
   const items: Attention[] = []
@@ -73,9 +75,14 @@ export function attentionItems(
     if (last) {
       const info = statusInfo(last.status)
       if (info.tone === 'danger') {
+        const hasLive = options?.hasLiveProduction
+          ? options.hasLiveProduction(p.id)
+          : p.deployments.some((d) => d.status === 'live')
         items.push({
           projectId: p.id, name: p.name, kind: 'failed', status: last.status, deploymentId: last.id, at: last.createdAt,
           diagnosis: diagnoseFailure({ status: last.status, logs: last.logsSummary, projectId: p.id }),
+          appId: last.app?.id ?? null,
+          hasLiveProduction: hasLive,
         })
       } else if (info.inProgress) {
         items.push({ projectId: p.id, name: p.name, kind: 'in-progress', status: last.status, deploymentId: last.id, at: last.createdAt })

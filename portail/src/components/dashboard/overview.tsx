@@ -5,6 +5,7 @@ import { relativeTime } from '@/lib/relative-time'
 import { statusInfo } from '@/lib/project-status'
 import type { DashboardData } from '@/lib/dashboard-data'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
+import { MissingEnvVarsForm } from '@/components/project/missing-env-vars-form'
 import { MIN_RELIABLE_FINISHED } from '@/lib/dashboard-metrics'
 
 export { ActivityFeed }
@@ -110,7 +111,7 @@ export function OverviewStrip({ data }: { data: DashboardData }) {
 }
 
 /** Ce qui demande un regard, en tête de page. Affiche un état vide utile quand tout va bien. */
-export function AttentionList({ items }: { items: DashboardData['attention'] }) {
+export function AttentionList({ items, canManage }: { items: DashboardData['attention']; canManage: boolean }) {
   return (
     <section aria-labelledby="attention-title" className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="border-b border-border px-4 py-2.5">
@@ -196,6 +197,16 @@ export function AttentionList({ items }: { items: DashboardData['attention'] }) 
                     </Link>
                   </p>
                 )}
+                {failed && diagnosis?.missingVars?.length && canManage ? (
+                  <div className="mt-2 w-full">
+                    <MissingEnvVarsForm
+                      projectId={item.projectId}
+                      appId={item.appId ?? null}
+                      varNames={diagnosis.missingVars}
+                      hasLiveProduction={item.hasLiveProduction}
+                    />
+                  </div>
+                ) : null}
               </div>
               <Link
                 href={`/dashboard/projects/${item.projectId}?tab=deployments`}

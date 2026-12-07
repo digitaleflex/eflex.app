@@ -58,6 +58,22 @@ describe('attentionItems', () => {
     expect(items.some((i) => i.kind === 'certificate' && i.projectId === 's')).toBe(true)
   })
 
+  it('expose appId et version en ligne pour un échec à variables manquantes', () => {
+    const failed = { ...dep('failed', 1, 'f1'), logsSummary: 'required variable API_KEY is missing a value', app: { id: 'app-1', name: 'App' } }
+    const withLookup = attentionItems(
+      [{ id: 'p', name: 'P', framework: 'node', domain: null, deployments: [failed, dep('live', 5, 'l1')] }],
+      { now, hasLiveProduction: (id) => id === 'p' },
+    )
+    const item = withLookup.find((i) => i.kind === 'failed')
+    expect(item).toMatchObject({ appId: 'app-1', hasLiveProduction: true })
+    const withoutLookup = attentionItems(
+      [{ id: 'q', name: 'Q', framework: 'node', domain: null, deployments: [{ ...dep('failed', 1, 'f2') }] }],
+      { now },
+    )
+    const fallback = withoutLookup.find((i) => i.kind === 'failed')
+    expect(fallback).toMatchObject({ appId: null, hasLiveProduction: false })
+  })
+
   it('ajoute une alerte de quota à partir de 80 %', () => {
     const items = attentionItems([project('a', dep('live', 0))], { now, quota: { used: 8, limit: 10 } })
     expect(items.some((i) => i.kind === 'quota')).toBe(true)

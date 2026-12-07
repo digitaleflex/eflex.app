@@ -163,7 +163,7 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
         updatedAt: true,
         tlsValid: true,
         tlsExpiresAt: true,
-        deployments: { orderBy: { createdAt: 'desc' }, take: 8, select: { id: true, status: true, commitSha: true, createdAt: true } },
+        deployments: { orderBy: { createdAt: 'desc' }, take: 8, select: { id: true, status: true, commitSha: true, createdAt: true, app: { select: { id: true, name: true } } } },
         apps: {
           orderBy: [{ position: 'asc' }, { name: 'asc' }],
           select: { id: true, name: true, position: true, framework: true, runtime: true, domain: true, tlsValid: true, tlsExpiresAt: true },
@@ -244,6 +244,21 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
     for (const row of rows) failedLogs.set(row.id, row.logsSummary)
   }
 
+  // Version en ligne des projets en échec : une seule requête groupée (jamais
+  // devinée depuis la fenêtre de 8 déploiements, qui peut être trop courte).
+  const failedProjectIds = [...new Set(projects.filter((p) => {
+    const last = p.deployments[0]
+    return last && statusInfo(last.status).tone === 'danger'
+  }).map((p) => p.id))]
+  const liveByProject = new Set<string>()
+  if (failedProjectIds.length > 0) {
+    const liveRows = await prisma.deployment.findMany({
+      where: { projectId: { in: failedProjectIds }, status: 'live' },
+      select: { projectId: true },
+    })
+    for (const row of liveRows) liveByProject.add(row.projectId)
+  }
+
   const derived = projects.map((p) => {
     const primary = getPrimaryApp(p.apps)
     return {
@@ -269,6 +284,7 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
       createdAt: d.createdAt,
       commitSha: d.commitSha,
       logsSummary: index === 0 ? failedLogs.get(d.id) ?? null : null,
+      app: d.app ?? null,
     })),
     apps: p.apps.map((app) => ({ framework: app.framework, domain: app.domain, position: app.position, name: app.name })),
   }))
@@ -338,7 +354,7 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
   return {
     projects: cards,
     summary: summarize(lite, { now, quota: options?.quota }),
-    attention: attentionItems(lite, { now, quota: options?.quota }).map((a) => ({
+    attention: attentionItems(lite, { now, quota: options?.quota, hasLiveProduction: (projectId) => liveByProject.has(projectId) }).map((a) => ({
       ...a,
       at: a.at.toISOString(),
       ...(a.kind === 'certificate' ? { expiresAt: a.expiresAt.toISOString() } : {}),
