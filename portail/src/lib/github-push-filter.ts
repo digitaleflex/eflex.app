@@ -47,3 +47,30 @@ export function matchesPushProject(
   if (installationId && project.installationId && project.installationId !== installationId) return false
   return true
 }
+
+/** Longueur maximale conservée d'un message de commit (borne de stockage). */
+export const COMMIT_MESSAGE_MAX_LENGTH = 2000
+
+/**
+ * Message du commit poussé (`head_commit.message`, repli sur le premier
+ * commit listé). Null si absent ou non textuel : l'affichage se replie alors
+ * sur le SHA court.
+ */
+export function headCommitMessage(payload: {
+  head_commit?: { message?: unknown } | null
+  commits?: Array<{ message?: unknown }> | null
+}): string | null {
+  const candidates = [payload.head_commit?.message, payload.commits?.[0]?.message]
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim().slice(0, COMMIT_MESSAGE_MAX_LENGTH)
+    }
+  }
+  return null
+}
+
+/** Première ligne d'un message de commit, bornée pour l'affichage carte. */
+export function commitFirstLine(message: string, maxLength = 120): string {
+  const first = message.split('\n', 1)[0]?.trim() ?? ''
+  return first.length > maxLength ? `${first.slice(0, maxLength - 1).trimEnd()}…` : first
+}

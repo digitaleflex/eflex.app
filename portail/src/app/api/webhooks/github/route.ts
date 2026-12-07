@@ -6,7 +6,7 @@ import { enqueueProjectDeployment } from '@/lib/project-deployments'
 import { multiAppEnabled } from '@/lib/multi-app'
 import { getPrimaryApp, normalizeAppRoot } from '@/lib/project-apps'
 import { handlePullRequestEvent, parsePullRequestEvent } from '@/lib/project-previews'
-import { isDeletedPush, matchesPushProject, normalizeRepoFullName } from '@/lib/github-push-filter'
+import { headCommitMessage, isDeletedPush, matchesPushProject, normalizeRepoFullName } from '@/lib/github-push-filter'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -15,6 +15,7 @@ interface GitHubPushCommit {
   added?: unknown
   modified?: unknown
   removed?: unknown
+  message?: unknown
 }
 
 interface GitHubPushPayload {
@@ -192,6 +193,7 @@ export async function POST(request: NextRequest) {
       const result = await enqueueProjectDeployment(project, {
         exclusive: true,
         commitSha: sha,
+        commitMessage: headCommitMessage(payload),
         ...(appsToDeploy ? { apps: appsToDeploy } : {}),
       })
       if ('error' in result) {

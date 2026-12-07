@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpRight, GitBranch, GitCommitHorizontal, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, GitBranch, GitCommitHorizontal, MessageSquareText, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { GithubMark as Github } from '@/components/icons/github-mark'
 import { FrameworkIcon } from '@/components/framework-icon'
 import { StatusPill } from '@/components/dashboard/status-pill'
@@ -114,6 +114,15 @@ export function ProjectCard({ project }: { project: DashboardProject }) {
         <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{repoLabel(project.repoUrl)}</span>
       </span>
+      {project.lastCommitMessage ? (
+        <p
+          className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+          title={project.lastCommitMessage}
+        >
+          <MessageSquareText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">{project.lastCommitMessage}</span>
+        </p>
+      ) : null}
 
       {/* Le pied de carte passe à la ligne au lieu de se chevaucher : la frise ne recouvre jamais le commit. */}
       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-border pt-3">

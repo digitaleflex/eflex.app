@@ -78,6 +78,7 @@ export async function POST(
     id: true,
     status: true,
     commitSha: true,
+    commitMessage: true,
     createdAt: true,
     appId: true,
     groupId: true,
@@ -89,6 +90,7 @@ export async function POST(
     id: string
     status: string
     commitSha: string
+    commitMessage: string | null
     createdAt: Date
     appId: string | null
     groupId: string | null
@@ -156,6 +158,7 @@ export async function POST(
   const queued = await enqueueProjectDeployment(target.project, {
     exclusive: true,
     commitSha: target.commitSha,
+    commitMessage: target.commitMessage ?? null,
     rollback: true,
     apps,
   })

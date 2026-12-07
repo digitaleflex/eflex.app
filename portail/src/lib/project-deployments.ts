@@ -59,6 +59,11 @@ export interface EnqueueOptions {
   apps?: DeploymentAppRef[]
   /** Lot commun ; généré automatiquement dès qu'il y a plusieurs applications. */
   groupId?: string
+  /**
+   * Message du commit déployé (#331). Webhook push et retour arrière le
+   * fournissent ; sinon reprise du dernier message connu du projet.
+   */
+  commitMessage?: string | null
 }
 
 export type EnqueueResult =
@@ -185,11 +190,15 @@ export async function enqueueProjectDeployment(
   const appIds = targetApps.map((app) => app.id)
 
   const last = options.commitSha
-    ? null
+    ? await prisma.deployment.findFirst({
+        where: { projectId: project.id, commitSha: options.commitSha },
+        orderBy: { createdAt: 'desc' },
+        select: { commitSha: true, commitMessage: true },
+      })
     : await prisma.deployment.findFirst({
         where: { projectId: project.id },
         orderBy: { createdAt: 'desc' },
-        select: { commitSha: true },
+        select: { commitSha: true, commitMessage: true },
       })
 
   // Une seule ligne pour l'application implicite (projet historique), sinon une
@@ -210,6 +219,7 @@ export async function enqueueProjectDeployment(
           appId: target.appId,
           groupId,
           commitSha,
+          commitMessage: options.commitMessage ?? last?.commitMessage ?? null,
           rollback: options.rollback === true,
           status: 'queued',
         },

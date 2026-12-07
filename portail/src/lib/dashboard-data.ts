@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { attentionItems, dailySeries, finishedCount, successRate, summarize, type ProjectLite } from '@/lib/dashboard-metrics'
 import { getPrimaryApp } from '@/lib/project-apps'
+import { commitFirstLine } from '@/lib/github-push-filter'
 import { statusInfo } from '@/lib/project-status'
 
 const DAYS = 14
@@ -27,6 +28,8 @@ export type DashboardProject = {
   updatedAt: string
   lastStatus: string | null
   lastCommit: string | null
+  /** Première ligne du message du dernier commit connu (webhook push, #331). */
+  lastCommitMessage: string | null
   lastAt: string | null
   /** Statuts des derniers déploiements, du plus ancien au plus récent (pour la frise). */
   history: string[]
@@ -163,7 +166,7 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
         updatedAt: true,
         tlsValid: true,
         tlsExpiresAt: true,
-        deployments: { orderBy: { createdAt: 'desc' }, take: 8, select: { id: true, status: true, commitSha: true, createdAt: true, app: { select: { id: true, name: true } } } },
+        deployments: { orderBy: { createdAt: 'desc' }, take: 8, select: { id: true, status: true, commitSha: true, commitMessage: true, createdAt: true, app: { select: { id: true, name: true } } } },
         apps: {
           orderBy: [{ position: 'asc' }, { name: 'asc' }],
           select: { id: true, name: true, position: true, framework: true, runtime: true, domain: true, tlsValid: true, tlsExpiresAt: true },
@@ -303,6 +306,7 @@ export async function loadDashboard(organizationId: string, now = new Date(), op
       updatedAt: p.updatedAt.toISOString(),
       lastStatus: last?.status ?? null,
       lastCommit: last && last.commitSha !== 'pending' ? last.commitSha.slice(0, 7) : null,
+      lastCommitMessage: commitFirstLine(p.deployments.find((d) => d.commitMessage)?.commitMessage ?? '') || null,
       lastAt: last?.createdAt.toISOString() ?? null,
       history: [...p.deployments].reverse().map((d) => d.status),
       appCount: p._count.apps,

@@ -383,6 +383,13 @@ model Deployment {
    */
   groupId        String?
   commitSha      String
+  /**
+   * Message du commit déployé (première ligne affichée sur la carte projet,
+   * #331). Renseigné par le webhook push ; repris tel quel lors d'un
+   * redéploiement manuel ou d'un retour arrière. Les déclenchements sans
+   * message connu (création, lot) restent à null.
+   */
+  commitMessage  String?
   /** Retour arrière : la cible est `commitSha` (nécessaire pour ré-enfiler un job perdu). */
   rollback       Boolean     @default(false)
   status         String      @default("pending") // pending, building, deploying, live, failed, rollbacked
