@@ -8,6 +8,12 @@ export type DiagnosisAction = { label: string; href: string }
 export interface Diagnosis {
   cause: string
   action: DiagnosisAction
+  /**
+   * Noms des variables manquantes quand la cause est certaine (règle
+   * `compose-missing-env`). Absent sinon : le formulaire de saisie sur place
+   * (#330) ne s'affiche que dans ce cas.
+   */
+  missingVars?: string[]
 }
 
 type Rule = {
@@ -15,6 +21,8 @@ type Rule = {
   test: (text: string) => boolean
   cause: string | ((text: string) => string)
   action: (projectId: string) => DiagnosisAction
+  /** Noms structurés quand la règle les connaît avec certitude. */
+  vars?: (text: string) => string[]
 }
 
 const RULES: Rule[] = [
@@ -42,6 +50,7 @@ const RULES: Rule[] = [
       return `${prefix}. Ajoutez-les dans les variables du projet puis relancez le déploiement. La version en ligne n’a pas été modifiée.`
     },
     action: (id) => ({ label: 'Ouvrir les variables', href: `/dashboard/projects/${id}?tab=variables` }),
+    vars: extractComposeMissingEnvVars,
   },
   {
     id: 'missing-env',
@@ -434,7 +443,12 @@ export function diagnoseFailure(input: { status: string; logs?: string | null; p
     try {
       if (rule.test(text)) {
         const cause = typeof rule.cause === 'function' ? rule.cause(text) : rule.cause
-        return { cause, action: rule.action(input.projectId) }
+        const vars = rule.vars?.(text) ?? []
+        return {
+          cause,
+          action: rule.action(input.projectId),
+          ...(vars.length > 0 ? { missingVars: vars } : {}),
+        }
       }
     } catch {
       // Un motif défectueux ne doit jamais casser l'affichage.

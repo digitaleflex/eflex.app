@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react'
 import { StatusPill } from '@/components/dashboard/status-pill'
 import { DeploymentLogs } from '@/components/deployment-logs'
+import { MissingEnvVarsForm } from '@/components/project/missing-env-vars-form'
 import { CancelDeploymentButton } from '@/components/cancel-deployment-button'
 import { RollbackDeploymentButton } from '@/components/rollback-deployment-button'
 import type { DeploymentItemData } from '@/lib/deployment-item-data'
@@ -111,6 +112,14 @@ export function DeploymentItem({
                         ? 'Aucune version en ligne n’est disponible tant que ce déploiement n’a pas réussi.'
                         : 'Ce déploiement n’a pas abouti. Vérifiez la version actuellement servie avant toute nouvelle action.'}
                   </p>
+                  {diagnosis?.missingVars?.length && canManage ? (
+                    <MissingEnvVarsForm
+                      projectId={projectId}
+                      appId={deployment.app?.id ?? null}
+                      varNames={diagnosis.missingVars}
+                      hasLiveProduction={hasLiveProduction}
+                    />
+                  ) : null}
                   {diagnosis ? (
                     <Link
                       href={diagnosis.action.href}

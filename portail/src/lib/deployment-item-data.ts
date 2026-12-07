@@ -6,8 +6,8 @@ import { diagnoseFailure, type Diagnosis } from '@/lib/deployment-diagnosis'
  * Le journal brut (`logsSummary`) n'en fait jamais partie : il est stocké sans masquage
  * et tout ce qui est passé à un composant client part dans la charge utile envoyée au
  * navigateur. Le diagnostic est donc calculé ici, côté serveur, et seul son résultat
- * (cause + action, chaînes fixes) est transmis. Les journaux lisibles passent par la
- * route dédiée, qui masque les secrets.
+ * (cause + action + noms des variables manquantes, jamais leurs valeurs) est transmis.
+ * Les journaux lisibles passent par la route dédiée, qui masque les secrets.
  */
 export type DeploymentItemData = {
   id: string

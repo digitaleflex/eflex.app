@@ -37,6 +37,25 @@ describe('deployment-diagnosis', () => {
     expect(d?.cause).toContain('JWT_SECRET')
     expect(d?.cause).toContain('version en ligne n’a pas été modifiée')
     expect(d?.action).toEqual({ label: 'Ouvrir les variables', href: '/dashboard/projects/p1?tab=variables' })
+    expect(d?.missingVars).toEqual(['AURA_API_TOKEN', 'AURA_API_URL', 'JWT_SECRET'])
+  })
+
+  it('expose une seule variable manquante sans doublon', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'error while interpolating services.api.image: required variable TAG is missing a value',
+      projectId: 'p1',
+    })
+    expect(d?.missingVars).toEqual(['TAG'])
+  })
+
+  it("n'expose aucun nom quand la cause générique ne connaît pas les variables", () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'Error: required environment variable DATABASE_URL not set',
+      projectId: 'p1',
+    })
+    expect(d?.missingVars).toBeUndefined()
   })
 
   it('détecte une indisponibilité du serveur de build/hébergement', () => {
