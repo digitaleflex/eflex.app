@@ -294,14 +294,18 @@ export const auth = betterAuth({
     },
     session: {
       create: {
-        // Organisation active par défaut : la première dont l'utilisateur est membre.
+        // Organisation active par défaut : la première dont l'utilisateur est membre,
+        // en excluant les accompagnements expirés (#336 : ils ne donnent plus accès).
         // Plateforme : les adresses de ADMIN_EMAILS deviennent administrateurs, mais seulement une fois
         // l'e-mail VÉRIFIÉ (Google, ou lien de vérification). Sinon, n'importe qui pourrait s'inscrire
         // avec l'adresse d'un administrateur avant lui et prendre la main sur /admin.
         before: async (session) => {
           await promoteVerifiedAdmin(session.userId)
           const member = await prisma.member.findFirst({
-            where: { userId: session.userId },
+            where: {
+              userId: session.userId,
+              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+            },
             orderBy: { createdAt: 'asc' },
             select: { organizationId: true },
           })

@@ -71,6 +71,7 @@ export const AUDIT_CATEGORY_LABEL: Record<AuditCategory, string> = {
 
 export function auditActionCategory(action: string): AuditCategory {
   if (action === 'metrics.export' || action === 'log.read' || action === 'deployment.logs.view') return 'consultation'
+  if (action.startsWith('organization.accompaniment.')) return 'compte'
   if (action.startsWith('user.')) return 'compte'
   if (action.startsWith('organization.') || action.startsWith('payment.')) return 'facturation'
   if (action.startsWith('project.')) return 'projet'

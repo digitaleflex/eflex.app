@@ -23,6 +23,7 @@ import { useEvents } from '@/hooks/events-provider'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { PageHeader } from '@/components/page-header'
 import { BillingCard } from '@/components/organization/billing-card'
+import { AccompanimentCard } from '@/components/organization/accompaniment-card'
 
 const invitationDate = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'medium',
@@ -328,6 +329,10 @@ export function OrganizationPanel({
           </ul>
         </CardContent>
       </Card>
+
+      {canManageTeam ? (
+        <AccompanimentCard isOwner={isOwner} currentUserId={currentUserId} />
+      ) : null}
 
       {canManageTeam ? (
         <Card>
