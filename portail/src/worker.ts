@@ -36,6 +36,7 @@ import { DEPLOYMENT_QUEUE, deploymentsQueue, enqueueDeployment, redisConnection 
 import { reconcileDeploymentQueue, RECONCILE_INTERVAL_MS } from '@/lib/queue-reconcile'
 import { COOLIFY_FAILED, COOLIFY_LIVE } from '@/lib/coolify-status'
 import { announceDeploymentStatus } from '@/lib/deployment-events'
+import { diagnoseFailure } from '@/lib/deployment-diagnosis'
 import { resolveProjectToken } from '@/lib/git-credentials'
 import { createDeployKey, deleteDeployKey } from '@/lib/github-app'
 import { parseGitHubUrl } from '@/lib/github-url'
@@ -82,6 +83,7 @@ async function announce(
       select: {
         groupId: true,
         appId: true,
+        logsSummary: true,
         app: { select: { name: true } },
         project: { select: { id: true, name: true, organizationId: true } },
       },
@@ -97,6 +99,12 @@ async function announce(
       appId: d.appId,
       appName: d.app?.name ?? null,
       previousStatus,
+      // Cause probable de l’échec, diagnostiquée sur les journaux déjà stockés
+      // (jamais inventée : `diagnoseFailure` renvoie null sans motif reconnu).
+      failureCause:
+        status === 'failed'
+          ? (diagnoseFailure({ status, logs: d.logsSummary, projectId: d.project.id })?.cause ?? null)
+          : null,
     })
   } catch (error) {
     console.error('[eflex/worker] annonce du statut impossible :', error instanceof Error ? error.message : error)

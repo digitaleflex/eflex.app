@@ -84,6 +84,12 @@ export default async function ProjectReportPage({
             </Link>
           )}
           <PrintButton />
+          <Link
+            href={`/api/projects/${id}/report?month=${period.month}&format=csv`}
+            className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+          >
+            Exporter en CSV
+          </Link>
         </div>
       </header>
 

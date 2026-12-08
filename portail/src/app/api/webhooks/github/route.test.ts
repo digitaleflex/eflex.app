@@ -198,6 +198,89 @@ describe('POST /api/webhooks/github — push', () => {
     expect((await res.json()) as { queued: number }).toMatchObject({ queued: 1 })
     expect(state.enqueued).toHaveLength(1)
   })
+
+  it('enfile un déploiement sur push de la branche de production (repli sur branch)', async () => {
+    state.projects = [
+      {
+        id: 'p1',
+        name: 'Boutique',
+        organizationId: 'org-1',
+        branch: 'main',
+        productionBranch: null,
+        installationId: '123',
+        repoFullName: 'acme/shop',
+        repoUrl: 'https://github.com/acme/shop',
+        apps: monoApp('p1'),
+      },
+    ]
+    const res = await pushRequest(pushPayload())
+    expect((await res.json()) as { queued: number }).toMatchObject({ queued: 1 })
+    expect(state.enqueued).toHaveLength(1)
+  })
+
+  it('ignore un push sur une autre branche que la branche de production', async () => {
+    state.projects = [
+      {
+        id: 'p1',
+        name: 'Boutique',
+        organizationId: 'org-1',
+        branch: 'main',
+        productionBranch: 'main',
+        installationId: '123',
+        repoFullName: 'acme/shop',
+        repoUrl: 'https://github.com/acme/shop',
+        apps: monoApp('p1'),
+      },
+    ]
+    const res = await pushRequest(pushPayload({ ref: 'refs/heads/dev' }))
+    expect(await res.json()).toEqual({ received: true, queued: 0, skipped: 0 })
+    expect(state.enqueued).toHaveLength(0)
+  })
+})
+
+describe('POST /api/webhooks/github — multi-applications', () => {
+  const multiApps = [
+    { id: 'app-front', name: 'vitrine', root: 'frontend', position: 0 },
+    { id: 'app-back', name: 'api', root: 'backend', position: 1 },
+  ]
+  const multiProject = () => ({
+    id: 'multi',
+    name: 'Multi',
+    organizationId: 'org-1',
+    branch: 'main',
+    productionBranch: 'main',
+    installationId: '123',
+    repoFullName: 'acme/shop',
+    repoUrl: 'https://github.com/acme/shop',
+    apps: multiApps,
+  })
+
+  it('ne redéploie que les applications dont le dossier est touché', async () => {
+    state.projects = [multiProject()]
+    const res = await pushRequest(
+      pushPayload({ commits: [{ added: ['frontend/app/page.tsx'], modified: [], removed: [] }] }),
+    )
+    expect((await res.json()) as { queued: number }).toMatchObject({ queued: 1 })
+    expect(state.enqueued).toHaveLength(1)
+    const options = (state.enqueued[0] as { options: { apps?: Array<{ id: string }> } }).options
+    expect(options.apps?.map((a) => a.id)).toEqual(['app-front'])
+  })
+
+  it('ne déploie rien quand aucun dossier d’application n’est touché', async () => {
+    state.projects = [multiProject()]
+    const res = await pushRequest(pushPayload({ commits: [{ added: ['docs/lisez-moi.md'], modified: [], removed: [] }] }))
+    expect(await res.json()).toEqual({ received: true, queued: 0, skipped: 1 })
+    expect(state.enqueued).toHaveLength(0)
+  })
+
+  it('redéploie toutes les applications quand la charge ne liste aucun chemin', async () => {
+    state.projects = [multiProject()]
+    const res = await pushRequest(pushPayload({ commits: [] }))
+    expect((await res.json()) as { queued: number }).toMatchObject({ queued: 1 })
+    expect(state.enqueued).toHaveLength(1)
+    const options = (state.enqueued[0] as { options: { apps?: unknown } }).options
+    expect(options.apps).toBeUndefined()
+  })
 })
 
 describe('helpers de corrélation', () => {
