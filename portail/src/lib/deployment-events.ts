@@ -14,6 +14,11 @@ export type AnnounceDeploymentStatusInput = {
   appId?: string | null
   /** Nom de l’application (utile au suivi temps réel). */
   appName?: string | null
+  /**
+   * Cause probable de l’échec, en français et sans secret (voir `diagnoseFailure`).
+   * Affichée dans la notification pour dire quoi corriger ; absente = texte générique.
+   */
+  failureCause?: string | null
   /** Statut précédent, fourni à des fins de traçabilité lors des transitions. */
   previousStatus?: string | null
 }
@@ -35,6 +40,7 @@ export async function announceDeploymentStatus(input: AnnounceDeploymentStatusIn
     groupId,
     appId,
     appName,
+    failureCause,
   } = input
   await publish({
     type: 'deployment.status',
@@ -71,6 +77,7 @@ export async function announceDeploymentStatus(input: AnnounceDeploymentStatusIn
   }
 
   if (status !== 'live' && status !== 'failed') return
+  const cause = (failureCause ?? '').trim().slice(0, 300)
   await notify({
     userIds: await memberIds(organizationId),
     organizationId,
@@ -85,7 +92,9 @@ export async function announceDeploymentStatus(input: AnnounceDeploymentStatusIn
       : {
           type: 'deployment.failed' as const,
           title: `Le déploiement de ${projectName} a échoué`,
-          body: 'Ouvrez les journaux du déploiement pour voir l’erreur, corrigez-la, puis relancez.',
+          body: cause
+            ? `Cause probable : ${cause} Ouvrez les journaux du déploiement pour voir l’erreur, corrigez-la, puis relancez.`
+            : 'Ouvrez les journaux du déploiement pour voir l’erreur, corrigez-la, puis relancez.',
           href,
         }),
   })

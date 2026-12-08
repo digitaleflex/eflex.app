@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSiteReport, parseMonth } from './site-report'
+import { buildSiteReport, parseMonth, toSiteReportCsv } from './site-report'
 
 const d = (iso: string) => new Date(iso)
 
@@ -91,5 +91,39 @@ describe('buildSiteReport', () => {
     expect(r.databases).toEqual([
       { kind: 'postgresql', backupScheduled: true, lastRestoreStatus: 'finished', lastRestoreFinishedAt: '2026-11-12T00:00:00.000Z' },
     ])
+  })
+})
+
+describe('toSiteReportCsv', () => {
+  const period = parseMonth('2026-11')!
+  const now = d('2026-12-05T00:00:00Z')
+
+  it('exporte les quatre volets avec le séparateur français', () => {
+    const report = buildSiteReport(
+      {
+        ...period,
+        deployments: [{ status: 'live', createdAt: d('2026-11-03T10:00:00Z') }],
+        incidents: [{ openedAt: d('2026-11-10T00:00:00Z'), resolvedAt: d('2026-11-10T03:00:00Z'), cause: 'http' }],
+        monitored: true,
+        databases: [],
+      },
+      now,
+    )
+    const csv = toSiteReportCsv(report, 'Boutique')
+    const rows = csv.trimEnd().split('\n')
+    expect(rows[0]).toBe('Rapport d’exploitation mensuel;Boutique;2026-11')
+    expect(rows).toContain('Déploiements;Total;1')
+    expect(rows).toContain('Disponibilité;Mesurée;Oui')
+    expect(rows).toContain('Disponibilité;Estimation;99,58 %')
+    expect(rows).toContain('Disponibilité;Incidents — cause http;1')
+    expect(rows).toContain('Sauvegardes;Bases managées;Aucune')
+    expect(rows.some((row) => row.startsWith('Non mesuré;Bande passante;Non mesuré'))).toBe(true)
+  })
+
+  it('indique « Non mesurée » sans sonde et échappe les champs spéciaux', () => {
+    const report = buildSiteReport({ ...period, deployments: [], incidents: [], monitored: false, databases: [] }, now)
+    const csv = toSiteReportCsv(report, 'Boutique "phare"; SARL')
+    expect(csv).toContain('Disponibilité;Estimation;Non mesurée')
+    expect(csv.split('\n')[0]).toBe('Rapport d’exploitation mensuel;"Boutique ""phare""; SARL";2026-11')
   })
 })

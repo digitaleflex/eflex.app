@@ -82,6 +82,57 @@ export function buildSiteReport(input: SiteReportInput, now = new Date()): SiteR
   }
 }
 
+export function formatReportPercent(percent: number | null): string {
+  return percent === null ? 'Non mesurée' : `${percent.toFixed(2).replace('.', ',')} %`
+}
+
+/** Échappe un champ CSV (séparateur `;`, guillemets doublés). */
+function csvField(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? '' : String(value)
+  return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+/**
+ * Exporte un rapport mensuel en CSV (séparateur `;`, français).
+ * Mêmes données que le JSON : aucune invention, « Non mesuré » explicite.
+ */
+export function toSiteReportCsv(report: SiteReport, projectName: string): string {
+  const lines: string[][] = [
+    ['Rapport d’exploitation mensuel', projectName, report.month],
+    [],
+    ['Section', 'Indicateur', 'Valeur'],
+    ['Déploiements', 'Total', String(report.deployments.total)],
+    ['Déploiements', 'En ligne', String(report.deployments.live)],
+    ['Déploiements', 'Échoués', String(report.deployments.failed)],
+    ['Déploiements', 'Annulés (retour arrière)', String(report.deployments.rollbacked)],
+    ['Déploiements', 'Dernier déploiement', report.deployments.lastAt ?? 'Aucun'],
+    ['Disponibilité', 'Mesurée', report.availability.measured ? 'Oui' : 'Non'],
+    ['Disponibilité', 'Estimation', formatReportPercent(report.availability.percent)],
+    ['Disponibilité', 'Incidents', String(report.availability.incidents)],
+    ['Disponibilité', 'Indisponibilité (minutes)', String(report.availability.downtimeMinutes)],
+  ]
+  for (const [cause, count] of Object.entries(report.availability.byCause)) {
+    lines.push(['Disponibilité', `Incidents — cause ${cause}`, String(count)])
+  }
+  if (report.databases.length === 0) {
+    lines.push(['Sauvegardes', 'Bases managées', 'Aucune'])
+  }
+  for (const db of report.databases) {
+    lines.push([
+      'Sauvegardes',
+      db.kind,
+      db.backupScheduled ? 'Planifiée' : 'Non planifiée',
+      db.lastRestoreFinishedAt
+        ? `Dernière restauration testée le ${db.lastRestoreFinishedAt} (${db.lastRestoreStatus ?? 'statut inconnu'})`
+        : 'Aucune restauration testée enregistrée',
+    ])
+  }
+  for (const item of report.notMeasured) {
+    lines.push(['Non mesuré', item, 'Non mesuré'])
+  }
+  return `${lines.map((row) => row.map(csvField).join(';')).join('\n')}\n`
+}
+
 export async function loadSiteReport(projectId: string, period: { month: string; start: Date; end: Date }): Promise<SiteReport> {
   const [deployments, incidents, monitors, databases] = await Promise.all([
     prisma.deployment.findMany({
