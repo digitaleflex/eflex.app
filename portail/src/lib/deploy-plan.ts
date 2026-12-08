@@ -9,7 +9,9 @@
  *   - les dépôts qui fournissent leur propre compose (`framework: compose`,
  *     `build_pack=dockercompose`) : le fichier fait foi, rien n'est généré ;
  *   - les dépôts qui ont leur propre Dockerfile (`build_pack=dockerfile`) ;
- *   - les frameworks sans Dockerfile via Nixpacks, avec les commandes du plan.
+ *   - les frameworks sans Dockerfile via Nixpacks/Railpack, avec les commandes du
+ *     plan, normalisées pour un `sh -c` générique (`normalizeJsCommand` : binaire
+ *     local résolu via le gestionnaire, port de `next start` aligné sur le plan).
  */
 import type { BuildPlan } from '@eflex/detector'
 import {
@@ -37,6 +39,85 @@ function inApplication(plan: BuildPlan, command: string): string {
   const root = appRoot(plan)
   if (root === '') return command
   return `cd ${shellQuote(root)} && ${command}`
+}
+
+const JS_PACKAGE_MANAGERS = new Set(['npm', 'pnpm', 'yarn', 'bun'])
+
+/**
+ * Binaires JS usuels pouvant apparaître en commande brute dans un plan
+ * historique (détecté avant que les commandes ne passent par le gestionnaire).
+ */
+const BARE_JS_BINARIES = new Set([
+  'next',
+  'nuxt',
+  'nuxi',
+  'nest',
+  'redwood',
+  'rw',
+  'solid',
+  'solid-start',
+  'svelte',
+  'svelte-kit',
+  'vite',
+  'astro',
+  'remix',
+  'react-scripts',
+  'craco',
+  'tsc',
+  'prisma',
+  'drizzle-kit',
+])
+
+function jsExecPrefixFor(manager: string): string {
+  if (manager === 'pnpm') return 'pnpm exec'
+  if (manager === 'bun') return 'bunx'
+  // npm et yarn : `npx` est fourni avec Node et résout `./node_modules/.bin`
+  // sans jamais télécharger (`--no-install` : échec franc si le binaire manque).
+  return 'npx --no-install'
+}
+
+/**
+ * Réécrit le port explicite de `next start -p N` / `--port=N` vers le port du
+ * plan. Sans cela, un `next start -p 30000` exposé sur 3000 ne répond jamais.
+ */
+function alignNextStartPort(command: string, port: number): string {
+  if (!/\bnext\s+start\b/.test(command)) return command
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return command
+  return command.replace(/(?:-p|--port)(?:\s+|=)\s*\d{1,5}(?!\d)/, `-p ${port}`)
+}
+
+/**
+ * Normalise une commande JS historique pour un builder générique.
+ *
+ * Les plans stockés avant ce correctif contiennent le contenu brut du script
+ * (`next build`, `next start -p 30000`). Exécutés en `sh -c '…'` par Coolify +
+ * Railpack — sans `./node_modules/.bin` dans le `PATH`, contrairement à
+ * `npm run` — ils échouent avec `next: not found`. On préfixe donc le binaire
+ * local (`npx --no-install …`, `pnpm exec …`) en conservant les arguments, et
+ * on aligne le port de `next start` sur celui du plan.
+ *
+ * Les commandes déjà exécutées via le gestionnaire (`npm run …`, `npx …`,
+ * `node …`) sont conservées telles quelles (seul le port est aligné).
+ */
+export function normalizeJsCommand(
+  plan: Pick<BuildPlan, 'packageManager' | 'port' | 'workspace'>,
+  command: string,
+): string {
+  const manager = plan.packageManager ?? plan.workspace?.manager
+  if (!manager || !JS_PACKAGE_MANAGERS.has(manager)) return command
+  const cd = command.match(/^cd\s+'[^']*'\s*&&\s*([\s\S]*)$/)
+  const prefix = cd ? command.slice(0, command.length - (cd[1]?.length ?? 0)) : ''
+  const inner = (cd?.[1] ?? command).trim()
+  if (inner === '') return command
+  if (
+    /^(npm|pnpm|yarn|bun|npx|bunx|corepack|node\b|deno\b|\.\/|\/|['"])/.test(inner) ||
+    /^[A-Z_][A-Z0-9_]*=/.test(inner)
+  ) {
+    return `${prefix}${alignNextStartPort(inner, plan.port)}`
+  }
+  const first = inner.split(/\s+/, 1)[0] ?? ''
+  if (!BARE_JS_BINARIES.has(first)) return command
+  return `${prefix}${jsExecPrefixFor(manager)} ${alignNextStartPort(inner, plan.port)}`
 }
 
 /**
@@ -104,12 +185,19 @@ export function coolifyApplicationSettings(plan: BuildPlan): CoolifyApplicationS
   const dockerfileLocation =
     plan.framework === 'docker' && plan.dockerfile ? `/${plan.dockerfile}` : undefined
 
+  // Filet de sécurité : les plans stockés avant la normalisation contiennent le
+  // contenu brut des scripts (`next build`, …), inexécutable en `sh -c` sous un
+  // builder générique (`next: not found`). Les plans récents passent déjà par
+  // le gestionnaire et traversent ce normaliseur inchangés.
+  const normalizedBuild = buildCommand ? normalizeJsCommand(plan, buildCommand) : undefined
+  const normalizedStart = startCommand ? normalizeJsCommand(plan, startCommand) : undefined
+
   return {
     baseDirectory,
     baseDirectoryIsDefault: baseDirectory === '/',
     installCommand,
-    buildCommand,
-    startCommand,
+    buildCommand: normalizedBuild,
+    startCommand: normalizedStart,
     publishDirectory: publishDirectoryForPlan(plan),
     dockerfileLocation,
     dockerComposeLocation:

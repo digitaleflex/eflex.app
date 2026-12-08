@@ -1,6 +1,6 @@
 import type { BuildPlan, Candidate, DetectionContext } from '../types.js';
 import { BASE_CONFIDENCE, scoreConfidence } from '../confidence.js';
-import { installCommand, nodeRuntimeFor, withJsTooling } from './node.js';
+import { installCommand, jsScriptOrExecCommand, nodeRuntimeFor, withJsTooling } from './node.js';
 
 /** Remix: dependency `remix`, configured with `remix.config.js`. */
 export function detectRemix(ctx: DetectionContext): Candidate | null {
@@ -10,8 +10,7 @@ export function detectRemix(ctx: DetectionContext): Candidate | null {
 
   const runtime = nodeRuntimeFor(ctx);
   const scripts = ctx.scripts();
-  const buildScript = scripts.build;
-  const hasBuildScript = typeof buildScript === 'string' && buildScript.trim().length > 0;
+  const hasBuildScript = typeof scripts.build === 'string' && scripts.build.trim().length > 0;
   const pm = ctx.packageManager();
   const hasRemixConfig = ctx.has('remix.config.js') || ctx.has('remix.config.ts');
 
@@ -21,7 +20,7 @@ export function detectRemix(ctx: DetectionContext): Candidate | null {
     runtime: runtime.runtime,
     root: '',
     ...(pkg ? { install: installCommand(ctx) } : {}),
-    build: hasBuildScript ? buildScript : `${pm} run build`,
+    build: jsScriptOrExecCommand(ctx, 'build', 'remix build'),
     start: 'node ./dist/server/index.js',
     port: 3000,
   };

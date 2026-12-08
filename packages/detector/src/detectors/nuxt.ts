@@ -1,6 +1,6 @@
 import type { BuildPlan, Candidate, DetectionContext } from '../types.js';
 import { BASE_CONFIDENCE, scoreConfidence } from '../confidence.js';
-import { installCommand, nodeRuntimeFor, withJsTooling } from './node.js';
+import { installCommand, jsScriptOrExecCommand, nodeRuntimeFor, withJsTooling } from './node.js';
 
 /** Nuxt: dependency `nuxt`, served by the Nitro Node server. */
 export function detectNuxt(ctx: DetectionContext): Candidate | null {
@@ -10,8 +10,7 @@ export function detectNuxt(ctx: DetectionContext): Candidate | null {
 
   const runtime = nodeRuntimeFor(ctx);
   const scripts = ctx.scripts();
-  const buildScript = scripts.build;
-  const hasBuildScript = typeof buildScript === 'string' && buildScript.trim().length > 0;
+  const hasBuildScript = typeof scripts.build === 'string' && scripts.build.trim().length > 0;
   const pm = ctx.packageManager();
 
   const plan: BuildPlan = {
@@ -20,7 +19,7 @@ export function detectNuxt(ctx: DetectionContext): Candidate | null {
     runtime: runtime.runtime,
     root: '',
     ...(pkg ? { install: installCommand(ctx) } : {}),
-    build: hasBuildScript ? buildScript : `${pm} run build`,
+    build: jsScriptOrExecCommand(ctx, 'build', 'nuxt build'),
     start: 'node .output/server/index.mjs',
     port: 3000,
   };

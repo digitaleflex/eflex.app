@@ -6,6 +6,7 @@ import {
   composeDomains,
   coolifyApplicationSettings,
   deploymentKind,
+  normalizeJsCommand,
   nixpacksRuntimeVariable,
   nixpacksRuntimeVariables,
   normalizeHost,
@@ -148,7 +149,7 @@ describe('coolifyApplicationSettings', () => {
     expect(settings.installCommand).toBe('pnpm install --frozen-lockfile')
     // Filtre pnpm : construit le paquet et ses dépendances internes.
     expect(settings.buildCommand).toBe("pnpm --filter '@acme/web'... run 'build'")
-    expect(settings.startCommand).toBe("cd 'apps/web' && next start")
+    expect(settings.startCommand).toBe("cd 'apps/web' && pnpm exec next start")
   })
 
   it('filtre un monorepo Turborepo/pnpm avec dépendance interne depuis la racine', () => {
@@ -168,7 +169,7 @@ describe('coolifyApplicationSettings', () => {
     expect(settings.baseDirectory).toBe('/')
     expect(settings.installCommand).toBe('pnpm install --frozen-lockfile')
     expect(settings.buildCommand).toBe("pnpm --filter '@acme/web'... run 'build'")
-    expect(settings.startCommand).toBe("cd 'apps/web' && next start")
+    expect(settings.startCommand).toBe("cd 'apps/web' && pnpm exec next start")
   })
 
   it('construit un monorepo Bun avec filtre et dépendances internes', () => {
@@ -181,7 +182,7 @@ describe('coolifyApplicationSettings', () => {
     expect(settings.baseDirectory).toBe('/')
     expect(settings.installCommand).toBe('bun install --frozen-lockfile')
     expect(settings.buildCommand).toBe("bun --filter '@acme/web'... run 'build'")
-    expect(settings.startCommand).toBe("cd 'apps/web' && next start")
+    expect(settings.startCommand).toBe("cd 'apps/web' && bunx next start")
   })
 
   it('construit un monorepo pnpm Turborepo (dépendance interne) depuis la racine', () => {
@@ -194,7 +195,7 @@ describe('coolifyApplicationSettings', () => {
     expect(settings.baseDirectoryIsDefault).toBe(true)
     expect(settings.installCommand).toBe('pnpm install --frozen-lockfile')
     expect(settings.buildCommand).toBe("pnpm --filter '@acme/web'... run 'build'")
-    expect(settings.startCommand).toBe("cd 'apps/web' && next start")
+    expect(settings.startCommand).toBe("cd 'apps/web' && pnpm exec next start")
   })
 
   it('construit un monorepo yarn/npm depuis la racine en ciblant le paquet du workspace', () => {
@@ -214,7 +215,7 @@ describe('coolifyApplicationSettings', () => {
           ? "yarn workspace '@acme/web' run 'build'"
           : "npm run 'build' --workspace='@acme/web'",
       )
-      expect(settings.startCommand).toBe("cd 'apps/web' && next start")
+      expect(settings.startCommand).toBe("cd 'apps/web' && npx --no-install next start")
     }
   })
 
@@ -223,9 +224,10 @@ describe('coolifyApplicationSettings', () => {
     expect(settings.publishDirectory).toBe('/apps/site/dist')
   })
 
-  it('garde le dossier du sous-projet quand il ne s’agit pas d’un workspace', () => {
+  it('normalise les commandes brutes d’un plan historique via le gestionnaire', () => {
     const standalone: BuildPlan = {
       ...monorepoPlan,
+      packageManager: 'pnpm',
       workspace: undefined,
       repoRoot: undefined,
     }
@@ -234,8 +236,8 @@ describe('coolifyApplicationSettings', () => {
     expect(settings.baseDirectory).toBe('/apps/web')
     expect(settings.baseDirectoryIsDefault).toBe(false)
     expect(settings.installCommand).toBe('pnpm install --frozen-lockfile')
-    expect(settings.buildCommand).toBe('next build')
-    expect(settings.startCommand).toBe('next start')
+    expect(settings.buildCommand).toBe('pnpm exec next build')
+    expect(settings.startCommand).toBe('pnpm exec next start')
   })
 
   it('déploie un Dockerfile de sous-dossier depuis le dossier de l’application', () => {
@@ -261,6 +263,52 @@ describe('coolifyApplicationSettings', () => {
     expect(persistentVolumesEnabled({ EFLEX_PERSISTENT_VOLUMES: '0' })).toBe(false)
     expect(persistentVolumesEnabled({ EFLEX_PERSISTENT_VOLUMES: 'true' })).toBe(true)
     expect(persistentVolumesEnabled({ EFLEX_PERSISTENT_VOLUMES: '1' })).toBe(true)
+  })
+})
+
+describe('normalizeJsCommand', () => {
+  const npmPlan = { packageManager: 'npm', port: 3000 } as BuildPlan
+  const pnpmPlan = { packageManager: 'pnpm', port: 3000 } as BuildPlan
+
+  it('préfixe un binaire brut pour qu’il se résolve hors contexte npm', () => {
+    expect(normalizeJsCommand(npmPlan, 'next build')).toBe('npx --no-install next build')
+    expect(normalizeJsCommand(pnpmPlan, 'next build')).toBe('pnpm exec next build')
+    expect(
+      normalizeJsCommand({ packageManager: 'bun', port: 3000 } as BuildPlan, 'next build'),
+    ).toBe('bunx next build')
+  })
+
+  it('aligne le port explicite de `next start` sur celui du plan', () => {
+    expect(normalizeJsCommand(npmPlan, 'next start -p 30000')).toBe(
+      'npx --no-install next start -p 3000',
+    )
+    expect(normalizeJsCommand(npmPlan, 'npm run start')).toBe('npm run start')
+    expect(normalizeJsCommand(npmPlan, 'next start --port=3001')).toBe(
+      'npx --no-install next start -p 3000',
+    )
+  })
+
+  it('traverse le préfixe `cd` des sous-dossiers', () => {
+    expect(normalizeJsCommand(pnpmPlan, "cd 'apps/web' && next start")).toBe(
+      "cd 'apps/web' && pnpm exec next start",
+    )
+    expect(normalizeJsCommand(pnpmPlan, "cd 'apps/web' && pnpm exec next start")).toBe(
+      "cd 'apps/web' && pnpm exec next start",
+    )
+  })
+
+  it('laisse intactes les commandes déjà exécutables et les autres runtimes', () => {
+    expect(normalizeJsCommand(npmPlan, 'npm run build')).toBe('npm run build')
+    expect(normalizeJsCommand(npmPlan, 'npx --no-install next build')).toBe(
+      'npx --no-install next build',
+    )
+    expect(normalizeJsCommand(npmPlan, 'node server.js')).toBe('node server.js')
+    expect(normalizeJsCommand(npmPlan, 'node dist/main.js')).toBe('node dist/main.js')
+    // Sans gestionnaire JS connu : pas de réécriture (plan Python, plan Go…).
+    expect(normalizeJsCommand(pythonPlan, 'uvicorn main:app --host 0.0.0.0 --port 8000')).toBe(
+      'uvicorn main:app --host 0.0.0.0 --port 8000',
+    )
+    expect(normalizeJsCommand({ port: 80 } as BuildPlan, 'next build')).toBe('next build')
   })
 })
 

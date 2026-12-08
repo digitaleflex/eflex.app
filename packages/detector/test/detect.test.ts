@@ -50,16 +50,49 @@ import {
 } from './fixtures.js';
 
 describe('detect', () => {
-  it('detects Next.js with port 3000 and respects the build script', () => {
+  it('detects Next.js with port 3000 and runs commands through npm', () => {
     const result = detect(nextjs);
 
     expect(result.framework).toBe('nextjs');
     expect(result.plan?.framework).toBe('nextjs');
     expect(result.plan?.runtime).toBe('node@22');
     expect(result.plan?.port).toBe(3000);
-    expect(result.plan?.build).toBe('next build');
-    expect(result.plan?.start).toBe('next start');
+    expect(result.plan?.build).toBe('npm run build');
+    expect(result.plan?.start).toBe('npm run start');
     expect(result.warnings.join(' ')).toContain('standalone');
+  });
+
+  it('adopte le port explicite du script start Next.js', () => {
+    const result = detect(
+      makeSnapshot({
+        'package.json': JSON.stringify({
+          name: 'next-app',
+          scripts: { build: 'next build', start: 'next start -p 30000' },
+          dependencies: { next: '14.2.0' },
+        }),
+        'next.config.js': 'module.exports = {};\n',
+      }),
+    );
+
+    expect(result.plan?.port).toBe(30000);
+    expect(result.plan?.start).toBe('npm run start');
+    expect(result.warnings.join(' ')).toContain('30000');
+  });
+
+  it('exécute le binaire local Next.js quand aucun script existe', () => {
+    const result = detect(
+      makeSnapshot({
+        'package.json': JSON.stringify({
+          name: 'next-app',
+          dependencies: { next: '14.2.0' },
+        }),
+        'next.config.js': 'module.exports = {};\n',
+      }),
+    );
+
+    expect(result.plan?.port).toBe(3000);
+    expect(result.plan?.build).toBe('npx --no-install next build');
+    expect(result.plan?.start).toBe('npx --no-install next start');
   });
 
   it('indique le dossier des fichiers construits des sites statiques', () => {
@@ -158,7 +191,7 @@ describe('detect', () => {
     expect(result.framework).toBe('node');
     expect(result.plan?.runtime).toBe('node@22');
     expect(result.plan?.port).toBe(3000);
-    expect(result.plan?.start).toBe('node server.js');
+    expect(result.plan?.start).toBe('npm run start');
   });
 
   it('detects a full Laravel application with queue and scheduler services', () => {

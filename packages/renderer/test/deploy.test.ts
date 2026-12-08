@@ -68,8 +68,8 @@ describe('generateDockerfile — toutes les fixtures', () => {
     const out = generateDockerfile(planOf(nextjsWithPnpm)!)!;
     expect(out).toContain('FROM node:22-alpine');
     expect(out).toContain('RUN pnpm install --frozen-lockfile');
-    expect(out).toContain('RUN next build');
-    expect(out).toContain('CMD next start');
+    expect(out).toContain('RUN pnpm run build');
+    expect(out).toContain('CMD pnpm run start');
   });
 
   it('génère les étapes assets + php-fpm pour Laravel', () => {

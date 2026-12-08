@@ -42,6 +42,35 @@ export function runScriptCommand(ctx: DetectionContext, script: string): string 
   return `${ctx.packageManager()} run ${script}`;
 }
 
+/**
+ * Préfixe qui résout un binaire local (`./node_modules/.bin`) hors contexte npm.
+ * Les builders génériques (Coolify + Railpack exécutent `sh -c '<commande>'`)
+ * n'ont pas `./node_modules/.bin` dans le `PATH`, contrairement à `npm run` :
+ * `next build` brut échoue avec `next: not found` alors que `npm run build`
+ * réussit. `npx --no-install` (et ses équivalents) résout le binaire local
+ * sans jamais télécharger (échec franc si le binaire manque).
+ */
+export function jsExecPrefix(pm: PackageManager): string {
+  if (pm === 'pnpm') return 'pnpm exec';
+  if (pm === 'bun') return 'bunx';
+  // npm et yarn : `npx` est fourni avec Node et résout `./node_modules/.bin`.
+  return 'npx --no-install';
+}
+
+/**
+ * Commande de build/démarrage exécutable par un builder générique.
+ * Le script `package.json` existe : `<pm> run <nom>` (les arguments éventuels
+ * restent ceux du script). Sinon : exécution directe du binaire local.
+ */
+export function jsScriptOrExecCommand(
+  ctx: DetectionContext,
+  scriptName: string,
+  bareFallback: string,
+): string {
+  if (hasScript(ctx, scriptName)) return runScriptCommand(ctx, scriptName);
+  return `${jsExecPrefix(ctx.packageManager())} ${bareFallback}`;
+}
+
 export function nodeRuntimeFor(ctx: DetectionContext): { runtime: string; pinned: boolean } {
   const pkg = ctx.packageJson();
   return nodeRuntime(pkg?.engines?.node ?? null);
@@ -174,9 +203,9 @@ export function detectNest(ctx: DetectionContext): Candidate | null {
   const pkg = ctx.packageJson();
   const runtime = nodeRuntimeFor(ctx);
   const scripts = ctx.scripts();
-  const startScript = scripts['start:prod'];
-  const buildScript = scripts.build;
-  const hasBuildScript = typeof buildScript === 'string' && buildScript.trim().length > 0;
+  const hasStartProdScript =
+    typeof scripts['start:prod'] === 'string' && scripts['start:prod'].trim().length > 0;
+  const hasBuildScript = typeof scripts.build === 'string' && scripts.build.trim().length > 0;
   const pm = ctx.packageManager();
 
   const plan: BuildPlan = {
@@ -185,8 +214,8 @@ export function detectNest(ctx: DetectionContext): Candidate | null {
     runtime: runtime.runtime,
     root: '',
     ...(pkg ? { install: installCommand(ctx) } : {}),
-    build: hasBuildScript ? buildScript : `${pm} run build`,
-    start: typeof startScript === 'string' && startScript.trim().length > 0 ? startScript : 'node dist/main.js',
+    build: hasBuildScript ? runScriptCommand(ctx, 'build') : `${pm} run build`,
+    start: hasStartProdScript ? runScriptCommand(ctx, 'start:prod') : 'node dist/main.js',
     port: 3000,
   };
 
@@ -215,10 +244,8 @@ export function detectServerFramework(ctx: DetectionContext): Candidate | null {
   const pkg = ctx.packageJson();
   const runtime = nodeRuntimeFor(ctx);
   const scripts = ctx.scripts();
-  const startScript = scripts.start;
-  const buildScript = scripts.build;
-  const hasStartScript = typeof startScript === 'string' && startScript.trim().length > 0;
-  const hasBuildScript = typeof buildScript === 'string' && buildScript.trim().length > 0;
+  const hasStartScript = typeof scripts.start === 'string' && scripts.start.trim().length > 0;
+  const hasBuildScript = typeof scripts.build === 'string' && scripts.build.trim().length > 0;
   const hasEntrypoint = hasStartScript || hasNodeEntrypoint(ctx);
   const pm = ctx.packageManager();
 
@@ -228,8 +255,8 @@ export function detectServerFramework(ctx: DetectionContext): Candidate | null {
     runtime: runtime.runtime,
     root: '',
     ...(pkg ? { install: installCommand(ctx) } : {}),
-    ...(hasBuildScript ? { build: buildScript } : {}),
-    start: hasStartScript ? startScript : 'node index.js',
+    ...(hasBuildScript ? { build: runScriptCommand(ctx, 'build') } : {}),
+    start: hasStartScript ? runScriptCommand(ctx, 'start') : 'node index.js',
     port: 3000,
   };
 
@@ -255,10 +282,8 @@ export function detectNodeFallback(ctx: DetectionContext): Candidate | null {
 
   const runtime = nodeRuntimeFor(ctx);
   const scripts = ctx.scripts();
-  const startScript = scripts.start;
-  const buildScript = scripts.build;
-  const hasStartScript = typeof startScript === 'string' && startScript.trim().length > 0;
-  const hasBuildScript = typeof buildScript === 'string' && buildScript.trim().length > 0;
+  const hasStartScript = typeof scripts.start === 'string' && scripts.start.trim().length > 0;
+  const hasBuildScript = typeof scripts.build === 'string' && scripts.build.trim().length > 0;
 
   const plan: BuildPlan = {
     version: 1,
@@ -266,8 +291,8 @@ export function detectNodeFallback(ctx: DetectionContext): Candidate | null {
     runtime: runtime.runtime,
     root: '',
     install: installCommand(ctx),
-    ...(hasBuildScript ? { build: buildScript } : {}),
-    start: hasStartScript ? startScript : 'node index.js',
+    ...(hasBuildScript ? { build: runScriptCommand(ctx, 'build') } : {}),
+    start: hasStartScript ? runScriptCommand(ctx, 'start') : 'node index.js',
     port: 3000,
   };
 

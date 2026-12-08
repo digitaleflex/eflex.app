@@ -1,6 +1,6 @@
 import type { BuildPlan, Candidate, DetectionContext } from '../types.js';
 import { BASE_CONFIDENCE, scoreConfidence } from '../confidence.js';
-import { installCommand, withJsTooling } from './node.js';
+import { installCommand, jsScriptOrExecCommand, withJsTooling } from './node.js';
 
 /** Svelte: dependency `svelte`, built output served statically. */
 export function detectSvelte(ctx: DetectionContext): Candidate | null {
@@ -18,7 +18,7 @@ export function detectSvelte(ctx: DetectionContext): Candidate | null {
     runtime: 'static@1',
     root: '',
     ...(pkg ? { install: installCommand(ctx) } : {}),
-    build: hasBuildScript ? scripts.build : 'svelte build',
+    build: jsScriptOrExecCommand(ctx, 'build', 'svelte build'),
     // Sortie par défaut de @sveltejs/adapter-static.
     publish: 'build',
     port: 80,
