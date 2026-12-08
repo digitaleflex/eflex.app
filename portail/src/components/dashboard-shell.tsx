@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
-import { Activity, Bell, ChevronsLeft, ChevronsRight, FolderKanban, Gauge, LifeBuoy, Settings, Users, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Activity, Bell, ChevronsLeft, ChevronsRight, Database, FolderKanban, Gauge, Globe, LifeBuoy, Plus, Rocket, Settings, Users, X, type LucideIcon } from 'lucide-react'
 import { OrgSwitcher } from '@/components/org-switcher'
 import { NotificationBell } from '@/components/notification-bell'
 import { CommandPalette } from '@/components/command-palette'
 import { UserMenu } from '@/components/user-menu'
-import { activeDashboardTab, DASHBOARD_TABS, type DashboardTabKey } from '@/lib/dashboard-nav'
+import { activeDashboardTab, splitMobileTabs, type DashboardTab, type DashboardTabKey } from '@/lib/dashboard-nav'
 import { PlanWidget } from '@/components/dashboard/plan-widget'
 import { PlatformStatusIndicator } from '@/components/platform-status-indicator'
 import type { billingSummary } from '@/lib/billing'
@@ -17,6 +17,9 @@ import { BrandLogo } from '@/components/brand-logo'
 
 const TAB_ICONS: Record<DashboardTabKey, LucideIcon> = {
   projects: FolderKanban,
+  data: Database,
+  domains: Globe,
+  deployments: Rocket,
   activity: Activity,
   usage: Gauge,
   team: Users,
@@ -52,14 +55,17 @@ function persistCollapsed(collapsed: boolean) {
  * Coque de la console : barre latérale fixe sur ordinateur (≥ 768 px, repliable, état mémorisé),
  * barre du haut (recherche ⌘K élargie, thème, cloche, compte) et barre inférieure sur téléphone.
  *
- * Les navigations partagent la même liste (`DASHBOARD_TABS`) et le même calcul de section active
- * (`activeDashboardTab`) : aucune destination ne disparaît d'un format à l'autre.
+ * Les destinations affichées (`tabs`, calculées côté serveur par
+ * `visibleDashboardTabs`) sont partagées par les trois formats : aucune
+ * destination ne disparaît d'un format à l'autre — sur téléphone, le
+ * trop-plein (au-delà de 4 entrées) se range derrière « Plus ».
  */
 export function DashboardShell({
   children,
   user,
   billing,
   banner,
+  tabs,
   initialSidebarCollapsed,
 }: {
   children: React.ReactNode
@@ -67,11 +73,16 @@ export function DashboardShell({
   billing?: Awaited<ReturnType<typeof billingSummary>> | null
   /** Emplacement unique des bandeaux, affiché sous la barre du haut. */
   banner?: React.ReactNode
+  /** Destinations visibles (adaptatives : flotte masquée aux comptes solo). */
+  tabs: DashboardTab[]
   /** Préférence lue côté serveur (cookie) pour éviter un saut à l'hydratation. `undefined` = auto. */
   initialSidebarCollapsed?: boolean
 }) {
   const pathname = usePathname()
   const activeTab = activeDashboardTab(pathname)
+  const { primary: mobileTabs, overflow: mobileOverflow } = useMemo(() => splitMobileTabs(tabs), [tabs])
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreCloseRef = useRef<HTMLButtonElement>(null)
   const [collapsedPref, setCollapsedPref] = useState<boolean | null>(
     initialSidebarCollapsed === undefined ? null : initialSidebarCollapsed,
   )
@@ -103,6 +114,10 @@ export function DashboardShell({
       }
     }
   }, [initialSidebarCollapsed])
+
+  useEffect(() => {
+    if (moreOpen) moreCloseRef.current?.focus()
+  }, [moreOpen])
 
   const collapsed = collapsedPref ?? autoCollapsed
   const sidebarMode = collapsedPref === null ? 'auto' : collapsedPref ? 'collapsed' : 'expanded'
@@ -172,7 +187,7 @@ export function DashboardShell({
 
         <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto p-2">
           <ul className="flex flex-col gap-1">
-            {DASHBOARD_TABS.map((tab) => {
+            {tabs.map((tab) => {
               const active = tab.key === activeTab
               const Icon = TAB_ICONS[tab.key]
               return (
@@ -267,13 +282,13 @@ export function DashboardShell({
           </div>
         ) : null}
 
-        {/* Barre inférieure mobile : mêmes destinations que les onglets de la barre latérale. */}
+        {/* Barre inférieure mobile : 4 entrées maximum, le reste derrière « Plus ». */}
         <nav
           aria-label="Navigation principale"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/90 md:hidden"
         >
           <ul className="mx-auto flex max-w-lg items-stretch">
-            {DASHBOARD_TABS.map((tab) => {
+            {mobileTabs.map((tab) => {
               const active = tab.key === activeTab
               const Icon = TAB_ICONS[tab.key]
               return (
@@ -282,7 +297,7 @@ export function DashboardShell({
                     href={tab.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'relative flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pb-2 pt-2.5 text-xs font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring min-[380px]:text-xs',
+                      'relative flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pb-2 pt-2.5 text-xs font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                       active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -295,8 +310,76 @@ export function DashboardShell({
                 </li>
               )
             })}
+            {mobileOverflow.length > 0 && (
+              <li className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(true)}
+                  aria-expanded={moreOpen}
+                  aria-controls="mobile-more-panel"
+                  aria-label={`Plus : ${mobileOverflow.map((t) => t.label).join(', ')}`}
+                  className={cn(
+                    'relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-0.5 pb-2 pt-2.5 text-xs font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                    mobileOverflow.some((t) => t.key === activeTab) ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {mobileOverflow.some((t) => t.key === activeTab) && (
+                    <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary" />
+                  )}
+                  <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-full truncate">Plus</span>
+                </button>
+              </li>
+            )}
           </ul>
         </nav>
+
+        {moreOpen && mobileOverflow.length > 0 && (
+          <div
+            id="mobile-more-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Plus de destinations"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:hidden"
+            onClick={(e) => { if (e.target === e.currentTarget) setMoreOpen(false) }}
+            onKeyDown={(e) => { if (e.key === 'Escape') setMoreOpen(false) }}
+          >
+            <div className="w-full max-w-lg rounded-t-2xl border-t border-border bg-card p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+              <div className="flex items-center justify-between px-2 py-1">
+                <p className="text-sm font-semibold">Plus de destinations</p>
+                <button
+                  ref={moreCloseRef}
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  aria-label="Fermer le panneau Plus"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+              <ul className="flex flex-col">
+                {mobileOverflow.map((tab) => {
+                  const active = tab.key === activeTab
+                  const Icon = TAB_ICONS[tab.key]
+                  return (
+                    <li key={tab.key}>
+                      <Link
+                        href={tab.href}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => setMoreOpen(false)}
+                        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span className="flex-1 truncate">{tab.label}</span>
+                        {active && <span className="text-xs font-normal text-muted-foreground">Actuel</span>}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </div>
+        )}
 
         <main id="contenu" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 pb-28 pt-8 focus:outline-none sm:px-6 md:pb-8">
           {children}

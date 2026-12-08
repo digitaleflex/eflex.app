@@ -34,11 +34,13 @@ describe('buildProjectItems', () => {
       'project:p1:redeploy',
       'project:p1:logs',
       'project:p1:domain',
+      'project:p1:backups',
     ])
     const redeploy = items.find((i) => i.id === 'project:p2:redeploy')
     expect(redeploy).toMatchObject({ action: 'redeploy', projectId: 'p2', projectName: 'Blog', group: 'Projets' })
     expect(items.find((i) => i.id === 'project:p2:logs')?.href).toBe('/dashboard/projects/p2?tab=deployments')
     expect(items.find((i) => i.id === 'project:p2:domain')?.href).toBe('/dashboard/projects/p2/settings#domaines')
+    expect(items.find((i) => i.id === 'project:p2:backups')?.href).toBe('/dashboard/projects/p2/settings#bases')
   })
 
   it("utilise le domaine de l'application principale (position la plus basse)", () => {
@@ -77,7 +79,23 @@ describe('filterPaletteItems', () => {
 
   it('retrouve les actions par projet via son nom', () => {
     const ids = filterPaletteItems('blog', projectItems).map((i) => i.id)
-    expect(ids).toEqual(expect.arrayContaining(['project:p2', 'project:p2:redeploy', 'project:p2:logs', 'project:p2:domain']))
+    expect(ids).toEqual(expect.arrayContaining(['project:p2', 'project:p2:redeploy', 'project:p2:logs', 'project:p2:domain', 'project:p2:backups']))
+  })
+
+  it('retrouve les sauvegardes, le domaine et l’invitation au clavier', () => {
+    expect(filterPaletteItems('sauvegarde', projectItems).map((i) => i.id)).toEqual(
+      expect.arrayContaining(['project:p1:backups', 'project:p2:backups', 'data']),
+    )
+    expect(filterPaletteItems('domaine', projectItems).map((i) => i.id)).toEqual(
+      expect.arrayContaining(['project:p1:domain', 'domains']),
+    )
+    expect(filterPaletteItems('inviter', projectItems).map((i) => i.id)).toContain('invite')
+  })
+
+  it('expose les pages agrégées dans l’ordre Données > Domaines > Déploiements', () => {
+    const ids = PALETTE_ACTIONS.map((i) => i.id)
+    expect(ids.indexOf('data')).toBeLessThan(ids.indexOf('domains'))
+    expect(ids.indexOf('domains')).toBeLessThan(ids.indexOf('deployments'))
   })
 
   it('retrouve une action par son indice', () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Activity, Bell, CornerDownLeft, FolderKanban, Globe, Plus, Rocket, ScrollText, Search, UserPlus, Users } from 'lucide-react'
+import { Activity, Bell, CornerDownLeft, Database, FolderKanban, Globe, Plus, Rocket, ScrollText, Search, UserPlus, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   buildProjectItems,
@@ -18,6 +18,9 @@ const ICONS: Record<PaletteIcon, React.ComponentType<{ className?: string }>> = 
   plus: Plus,
   projects: FolderKanban,
   activity: Activity,
+  data: Database,
+  domains: Globe,
+  deployments: Rocket,
   team: Users,
   invite: UserPlus,
   notifications: Bell,
@@ -25,6 +28,7 @@ const ICONS: Record<PaletteIcon, React.ComponentType<{ className?: string }>> = 
   redeploy: Rocket,
   logs: ScrollText,
   domain: Globe,
+  database: Database,
 }
 
 /** Bouton de recherche + palette de commandes (⌘K / Ctrl+K). Motif combobox accessible. */

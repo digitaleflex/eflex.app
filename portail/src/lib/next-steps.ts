@@ -19,7 +19,7 @@ export function computeNextSteps(input: NextStepsInput, projectId?: string): Nex
   if (!input.canManage || !input.hasSuccessfulDeploy) return []
   const base = projectId ? `/dashboard/projects/${projectId}` : '/dashboard'
   return [
-    { id: 'domain', label: 'Ajouter un domaine personnalisé', href: projectId ? `${base}?tab=domains` : '/dashboard', done: input.hasVerifiedDomain },
+    { id: 'domain', label: 'Ajouter un domaine personnalisé', href: projectId ? `${base}/settings#domaines` : '/dashboard/domains', done: input.hasVerifiedDomain },
     { id: 'env', label: "Définir les variables d'environnement", href: projectId ? `${base}?tab=variables` : '/dashboard', done: input.hasEnvVars },
     { id: 'team', label: 'Inviter un collègue', href: '/dashboard/organization', done: input.memberCount > 1 },
   ]

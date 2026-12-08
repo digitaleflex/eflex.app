@@ -35,7 +35,7 @@ export function MigrationTrackingPanel({ states }: { states: ProjectMigrationSta
   const visible = useMemo(() => filterMigrationStates(states, filter), [states, filter])
 
   return (
-    <section aria-labelledby="migration-tracking-title" className="space-y-3">
+    <section aria-labelledby="migration-tracking-title" id="suivi-migration" className="scroll-mt-28 space-y-3">
       <div>
         <h2 id="migration-tracking-title" className="font-display text-lg font-bold tracking-tight">
           Suivi de migration
