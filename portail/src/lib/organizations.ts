@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { activeMembershipClause, cleanupExpiredMemberships } from '@/lib/accompaniment'
 
 /** Slug de l'organisation personnelle : dérivé de l'identifiant utilisateur (unique, stable). */
 export function personalOrganizationSlug(userId: string): string {
@@ -11,19 +12,29 @@ type SessionLike = { user: { id: string }; session: { activeOrganizationId?: str
  * Organisation sur laquelle agit la requête : celle de la session si l'utilisateur en est
  * toujours membre, sinon sa première organisation. Renvoie aussi son rôle.
  * Toute lecture ou écriture de projet doit passer par là : c'est la frontière entre locataires.
+ *
+ * Accompagnement (#336) : les appartenances expirées sont exclues. Quand aucune appartenance
+ * valide n'est trouvée, les lignes expirées de l'utilisateur sont supprimées (passe paresseuse) :
+ * la suppression retire réellement les droits, y compris sur les endpoints Better Auth qui
+ * lisent la même table. Voir `lib/accompaniment.ts`.
  */
 export async function resolveOrganization(session: SessionLike): Promise<{ organizationId: string; role: string } | null> {
+  const now = new Date()
+  const active = activeMembershipClause(now)
   const wanted = session.session.activeOrganizationId
   const member = await prisma.member.findFirst({
-    where: { userId: session.user.id, ...(wanted ? { organizationId: wanted } : {}) },
+    where: { userId: session.user.id, ...(wanted ? { organizationId: wanted } : {}), ...active },
     orderBy: { createdAt: 'asc' },
     select: { organizationId: true, role: true },
   })
   if (member) return member
+  // Aucune appartenance valide : un accompagnement a peut-être expiré. On le
+  // supprime maintenant (audit + notifications), une seule fois.
+  await cleanupExpiredMemberships(session.user.id, now)
   if (!wanted) return null
-  // L'organisation de la session n'est plus accessible (retrait, suppression) : repli.
+  // L'organisation de la session n'est plus accessible (retrait, expiration, suppression) : repli.
   return prisma.member.findFirst({
-    where: { userId: session.user.id },
+    where: { userId: session.user.id, ...active },
     orderBy: { createdAt: 'asc' },
     select: { organizationId: true, role: true },
   })

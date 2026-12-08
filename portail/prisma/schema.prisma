@@ -605,10 +605,19 @@ model Member {
   userId         String
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   role           String       @default("member")
+  /**
+   * Accompagnement d'agence (#336, MIG-5) : un membre EFLEX ajouté avec le rôle
+   * `admin` pour la durée d'une migration, puis retiré automatiquement. null =
+   * membre permanent (comportement historique). La suppression de la ligne à
+   * l'échéance retire réellement les droits, y compris sur les endpoints
+   * Better Auth (`/api/auth/organization/*`) qui lisent cette même table.
+   */
+  expiresAt      DateTime?
   createdAt      DateTime     @default(now())
 
   @@unique([organizationId, userId])
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Invitation {

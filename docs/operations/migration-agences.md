@@ -19,11 +19,32 @@
 ## Qui a quel accès
 
 1. L'agence crée son compte et son organisation (ou vous l'invitez) : **elle est propriétaire**.
-2. Elle installe la **GitHub App EFLEX sur son compte ou organisation GitHub** (il faut être propriétaire de cette organisation GitHub), en limitant l'accès aux dépôts à migrer. Les déploiements automatiques à chaque push en découlent (webhook déjà en place).
-3. Vous rejoignez son organisation avec un rôle d'**administrateur d'accompagnement**, ajouté pour la durée de la migration puis **retiré** (l'agence peut aussi vous retirer à tout moment). Pas de partage de mot de passe, pas de compte commun.
+2. Elle installe la **GitHub App EFLEX sur son compte ou organisation GitHub**, en limitant l'accès aux dépôts à migrer. Les déploiements automatiques à chaque push en découlent (webhook déjà en place).
+3. Vous rejoignez son organisation avec un rôle d'**administrateur d'accompagnement**, ajouté pour la durée de la migration puis **retiré automatiquement** (l'agence peut aussi vous retirer à tout moment). Pas de partage de mot de passe, pas de compte commun.
 4. À la fin, l'agence garde le contrôle complet. Vous gardez uniquement l'accès de support de la plateforme, tracé dans le journal d'audit (voir les chantiers d'accès admin : rôles séparés, double authentification, impersonation encadrée).
 
 Ce que vous « donnez » n'est donc pas un accès à modifier : c'est une organisation qui lui appartient dès le départ.
+
+### Installer la GitHub App : à faire par l'agence, pas par vous
+
+Seul un **propriétaire de l'organisation GitHub** (compte ou organisation) peut installer une GitHub App et choisir les dépôts autorisés. Concrètement, en visio avec l'agence :
+
+1. L'agence ouvre les réglages de son compte ou de son organisation GitHub, puis installe la GitHub App EFLEX **uniquement sur les dépôts à migrer** (pas « tous les dépôts »).
+2. Côté EFLEX, l'agence relie ensuite son dépôt dans Paramètres → Connexion GitHub (ou lors de la création du projet) : les dépôts privés deviennent lisibles pour l'analyse et les déploiements.
+3. Vérifiez ensemble qu'un push sur la branche de production déclenche bien un déploiement (webhook `POST /api/webhooks/github`).
+
+Ne demandez jamais à l'agence ses identifiants GitHub, et n'installez jamais l'App avec votre propre compte sur ses dépôts : les jetons seraient liés à vous, pas à elle, et casseraient à votre départ.
+
+### Accompagnement à durée limitée (rôle admin qui expire seul)
+
+L'accompagnant EFLEX rejoint l'organisation de l'agence avec le rôle **administrateur**, pour une **durée limitée** (30 jours par défaut, 90 au plus) :
+
+- **Octroi** : seul le **propriétaire** (l'agence) peut accorder l'accès, depuis la page Équipe → carte « Accompagnement EFLEX », en saisissant l'adresse e-mail du membre EFLEX. L'octroi est écrit au **journal d'audit** (`organization.accompaniment.grant`) et les autres propriétaires sont **notifiés**.
+- **Expiration automatique** : à l'échéance, la ligne d'appartenance est **supprimée** (pas seulement masquée) : les droits disparaissent réellement, y compris sur les chemins internes d'authentification. L'expiration est auditée (`organization.accompaniment.expire`) et notifiée aux propriétaires comme à l'accompagnant. Une passe planifiée toutes les 6 h nettoie même sans activité ; le contrôle d'accès supprime aussi l'accès expiré dès la première requête.
+- **Révocation manuelle** : l'agence peut révoquer l'accès à tout moment (bouton « Révoquer l’accès », confirmation demandée). La révocation est auditée (`organization.accompaniment.revoke`) et notifiée des deux côtés.
+- **Jamais d'impersonation** : l'usurpation de session reste strictement réservée au support (dépannage tracé), jamais à l'accompagnement de migration.
+
+À la fin de la migration, vérifiez avec l'agence que la carte « Accompagnement » ne liste plus personne.
 
 ## Procédure par projet
 

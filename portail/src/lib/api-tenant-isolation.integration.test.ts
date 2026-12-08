@@ -90,6 +90,8 @@ const ROUTE_MANIFEST: Record<string, RouteClass> = {
   '/notifications': 'user',
   '/notifications/preferences': 'user',
   '/notifications/read': 'user',
+  '/organization/accompaniment': 'org',
+  '/organization/accompaniment/[memberId]': 'org',
   '/projects': 'org',
   '/projects/analyze': 'org', // action authentifiée, limitée au locataire actif (quota/rate-limit org) — #22
   '/projects/[id]': 'org-project',

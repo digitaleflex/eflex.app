@@ -29,6 +29,7 @@ import { fetchRepositoryFile } from '@/lib/repo-file'
 import { isTerminal, planStep, TERMINAL_STATUSES, type DeploymentStatus } from '@/lib/deployment-state'
 import { expireStaleDeployments, WATCHDOG_INTERVAL_MS } from '@/lib/deployment-watchdog'
 import { startBillingMaintenance } from '@/lib/billing-renewal'
+import { startAccompanimentMaintenance } from '@/lib/accompaniment'
 import { startAnalyticsAlertsMaintenance } from '@/lib/analytics-alerts'
 import { startDatabaseBackupMaintenance } from '@/lib/database-backups'
 import { startSiteMonitoringMaintenance } from '@/lib/site-monitoring'
@@ -1074,6 +1075,7 @@ export function startDeploymentWorker(): Worker {
   // les 6 h. Aucun paiement n'est déclenché, seules les échéances sont
   // constatées. Voir `docs/operations/billing.md`.
   startBillingMaintenance()
+  startAccompanimentMaintenance()
   startAnalyticsAlertsMaintenance()
   startDatabaseBackupMaintenance()
   // Surveillance continue des sites clients (#177) : sondes HTTP/DNS/TLS,
