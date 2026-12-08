@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/session'
-import { canManageBilling, canManageProjects, resolveOrganization } from '@/lib/organizations'
+import { canManageBilling, canManageMembers, canManageProjects, resolveOrganization } from '@/lib/organizations'
 import { loadDashboard } from '@/lib/dashboard-data'
 import { prisma } from '@/lib/prisma'
 import { billingSummary } from '@/lib/billing'
@@ -9,6 +9,7 @@ import { LiveRefresh } from '@/components/live-refresh'
 import { ActivityFeed, AttentionList, OverviewStrip, RecentPreviews } from '@/components/dashboard/overview'
 import { DashboardOnboarding } from '@/components/dashboard/onboarding'
 import { NextStepsCard } from '@/components/dashboard/next-steps-card'
+import { TaskShortcuts } from '@/components/dashboard/task-shortcuts'
 import { ProjectsExplorer } from '@/components/dashboard/projects-explorer'
 
 export const metadata = { title: 'Projets' }
@@ -80,6 +81,7 @@ export default async function DashboardPage() {
       {hasProjects ? (
         <>
           <OverviewStrip data={data} />
+          <TaskShortcuts canManage={canManage} canInvite={canManageMembers(org.role)} />
           <AttentionList items={data.attention} canManage={canManage} />
           <RecentPreviews previews={data.previews} />
 

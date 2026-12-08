@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { activeDashboardTab, DASHBOARD_TABS } from '@/lib/dashboard-nav'
+import {
+  activeDashboardTab,
+  DASHBOARD_TABS,
+  splitMobileTabs,
+  visibleDashboardTabs,
+} from '@/lib/dashboard-nav'
 
 describe('activeDashboardTab', () => {
   it('reconnaît chaque destination principale', () => {
     expect(activeDashboardTab('/dashboard')).toBe('projects')
+    expect(activeDashboardTab('/dashboard/donnees')).toBe('data')
+    expect(activeDashboardTab('/dashboard/domains')).toBe('domains')
+    expect(activeDashboardTab('/dashboard/deployments')).toBe('deployments')
     expect(activeDashboardTab('/dashboard/activity')).toBe('activity')
     expect(activeDashboardTab('/dashboard/usage')).toBe('usage')
     expect(activeDashboardTab('/dashboard/organization')).toBe('team')
@@ -42,11 +50,74 @@ describe('DASHBOARD_TABS', () => {
   it('conserve une destination unique par section, dans l’ordre attendu', () => {
     expect(DASHBOARD_TABS.map((tab) => tab.key)).toEqual([
       'projects',
+      'data',
+      'domains',
+      'deployments',
       'activity',
       'usage',
       'team',
       'settings',
     ])
     expect(new Set(DASHBOARD_TABS.map((tab) => tab.href)).size).toBe(DASHBOARD_TABS.length)
+  })
+
+  it('range les pages agrégées dans l’ordre Données > Domaines > Déploiements', () => {
+    const keys = DASHBOARD_TABS.map((tab) => tab.key)
+    expect(keys.indexOf('data')).toBeLessThan(keys.indexOf('domains'))
+    expect(keys.indexOf('domains')).toBeLessThan(keys.indexOf('deployments'))
+  })
+})
+
+describe('visibleDashboardTabs', () => {
+  it('masque la flotte à un compte solo au plan de base', () => {
+    expect(visibleDashboardTabs({ projectCount: 1, planId: 'free' }).map((t) => t.key)).toEqual([
+      'projects',
+      'activity',
+      'usage',
+      'team',
+      'settings',
+    ])
+  })
+
+  it('masque la flotte sans projet quel que soit le plan de base', () => {
+    expect(visibleDashboardTabs({ projectCount: 0, planId: 'starter' }).map((t) => t.key)).toHaveLength(5)
+  })
+
+  it('affiche la flotte dès 2 projets, même au plan gratuit', () => {
+    const keys = visibleDashboardTabs({ projectCount: 2, planId: 'free' }).map((t) => t.key)
+    expect(keys).toEqual(['projects', 'data', 'domains', 'deployments', 'activity', 'usage', 'team', 'settings'])
+  })
+
+  it('affiche la flotte aux plans pro et agency même avec un seul projet', () => {
+    for (const planId of ['pro', 'agency'] as const) {
+      const keys = visibleDashboardTabs({ projectCount: 1, planId }).map((t) => t.key)
+      expect(keys).toContain('data')
+      expect(keys).toContain('domains')
+      expect(keys).toContain('deployments')
+    }
+  })
+
+  it('ne change rien au rôle : l’abonnement reste masqué par canManageBilling, pas par la navigation', () => {
+    // Même liste quel que soit le rôle : les pastilles de plan et la carte de
+    // facturation sont conditionnées par canManageBilling, pas par ces entrées.
+    expect(visibleDashboardTabs({ projectCount: 3, planId: 'free' })).toHaveLength(8)
+  })
+})
+
+describe('splitMobileTabs', () => {
+  it('affiche tout sans « Plus » quand tout tient dans la barre', () => {
+    const tabs = visibleDashboardTabs({ projectCount: 1, planId: 'free' })
+    const { primary, overflow } = splitMobileTabs(tabs)
+    expect(primary.map((t) => t.key)).toEqual(['projects', 'activity', 'usage', 'team', 'settings'])
+    expect(overflow).toEqual([])
+  })
+
+  it('limite la barre à 4 entrées + « Plus » en cas de trop-plein', () => {
+    const tabs = visibleDashboardTabs({ projectCount: 3, planId: 'free' })
+    const { primary, overflow } = splitMobileTabs(tabs)
+    expect(primary.map((t) => t.key)).toEqual(['projects', 'data', 'domains', 'deployments'])
+    expect(overflow.map((t) => t.key)).toEqual(['activity', 'usage', 'team', 'settings'])
+    expect(primary).toHaveLength(4)
+    expect(overflow).toHaveLength(4)
   })
 })

@@ -10,6 +10,7 @@ import { MembershipWatcher } from '@/components/membership-watcher'
 import { DashboardShell } from '@/components/dashboard-shell'
 import { billingSummary, loadBillingState } from '@/lib/billing'
 import { DashboardBanner } from '@/components/dashboard/dashboard-banner'
+import { visibleDashboardTabs } from '@/lib/dashboard-nav'
 
 const SIDEBAR_COOKIE = 'eflex-sidebar'
 
@@ -27,12 +28,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   let billing: Awaited<ReturnType<typeof billingSummary>> | null = null
   let billingBlock: { kind: 'suspension' | 'past_due'; message: string } | null = null
+  let projectCount = 0
+  let planId: 'free' | 'starter' | 'pro' | 'agency' = 'free'
   if (org) {
-    const [billingResult, billingState] = await Promise.all([
+    const [billingResult, billingState, count] = await Promise.all([
       canManageBilling(org.role) ? billingSummary(org.organizationId).catch(() => null) : Promise.resolve(null),
       loadBillingState(org.organizationId).catch(() => null),
+      prisma.project.count({ where: { organizationId: org.organizationId } }).catch(() => 0),
     ])
     billing = billingResult
+    projectCount = count
+    if (billingState) planId = billingState.plan.id
     if (billingState?.blocked && billingState.message) {
       billingBlock = {
         kind: billingState.blockCode === 'organization_suspended' ? 'suspension' : 'past_due',
@@ -55,6 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <DashboardShell
           user={{ name: session.user.name, email: session.user.email }}
           billing={billing}
+          tabs={visibleDashboardTabs({ projectCount, planId })}
           banner={
             <DashboardBanner
               impersonatedUserName={session.session.impersonatedBy ? session.user.name : null}

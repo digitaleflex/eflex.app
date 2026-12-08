@@ -7,6 +7,9 @@ export type PaletteIcon =
   | 'plus'
   | 'projects'
   | 'activity'
+  | 'data'
+  | 'domains'
+  | 'deployments'
   | 'team'
   | 'invite'
   | 'notifications'
@@ -14,6 +17,7 @@ export type PaletteIcon =
   | 'redeploy'
   | 'logs'
   | 'domain'
+  | 'database'
 
 export type PaletteItem = {
   id: string
@@ -37,6 +41,9 @@ export type PaletteProject = {
 export const PALETTE_ACTIONS: readonly PaletteItem[] = [
   { id: 'new', label: 'Nouveau projet', hint: 'Importer un dépôt GitHub', href: '/dashboard/new', group: 'Actions', icon: 'plus' },
   { id: 'projects', label: 'Projets', href: '/dashboard', group: 'Actions', icon: 'projects' },
+  { id: 'data', label: 'Données', hint: 'Bases et sauvegardes de l’organisation', href: '/dashboard/donnees', group: 'Actions', icon: 'data' },
+  { id: 'domains', label: 'Domaines', hint: 'État DNS et certificats', href: '/dashboard/domains', group: 'Actions', icon: 'domains' },
+  { id: 'deployments', label: 'Déploiements', hint: 'État courant par projet', href: '/dashboard/deployments', group: 'Actions', icon: 'deployments' },
   { id: 'activity', label: 'Activité', hint: 'Tous les déploiements', href: '/dashboard/activity', group: 'Actions', icon: 'activity' },
   { id: 'team', label: 'Équipe', hint: 'Membres et invitations', href: '/dashboard/organization', group: 'Actions', icon: 'team' },
   { id: 'invite', label: 'Inviter un membre', hint: 'Depuis la page Équipe', href: '/dashboard/organization', group: 'Actions', icon: 'invite' },
@@ -92,6 +99,14 @@ export function buildProjectItems(projects: readonly PaletteProject[], canManage
       href: `/dashboard/projects/${p.id}/settings#domaines`,
       group: 'Projets',
       icon: 'domain',
+    })
+    items.push({
+      id: `project:${p.id}:backups`,
+      label: `Voir les sauvegardes de ${p.name}`,
+      hint: p.name,
+      href: `/dashboard/projects/${p.id}/settings#bases`,
+      group: 'Projets',
+      icon: 'database',
     })
   }
   return items
