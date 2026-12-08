@@ -18,6 +18,7 @@ import { GitHubPicker } from '@/components/new-project/github-picker'
 import { VercelImport } from '@/components/new-project/vercel-import'
 import { EnvEditor } from '@/components/env/env-editor'
 import { mergeEnvRows, rowsToVars } from '@/lib/env-parse'
+import { creationStep } from '@/lib/creation-steps'
 import { frameworkLabel, runtimeLabel } from '@/lib/frameworks'
 import {
   DOCKER_IMAGE_REF_HINT,
@@ -191,16 +192,11 @@ export default function NewProjectPage() {
 
   const imageReady = imageRef.trim() !== '' && name.trim() !== '' && Number(imagePort) >= 1
   const gitConfigured = Boolean(analysis && selectedPlan && name.trim() !== '')
-  const currentStep: 1 | 2 | 3 | 4 =
-    sourceMode === 'image'
-      ? imageReady
-        ? 4
-        : 2
-      : !analysis
-        ? 2
-        : !selectedPlan
-          ? 2
-          : 3
+  const currentStep = creationStep(sourceMode, {
+    analyzed: analysis !== null,
+    planSelected: selectedPlan !== null,
+    ready: sourceMode === 'image' ? imageReady : gitConfigured,
+  })
 
   const summaryItems = [
     sourceMode === 'git'
