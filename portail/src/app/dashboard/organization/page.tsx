@@ -3,6 +3,8 @@ import { getSession } from '@/lib/session'
 import { resolveOrganization } from '@/lib/organizations'
 import { prisma } from '@/lib/prisma'
 import { OrganizationPanel, type TeamActivity } from '@/components/organization/organization-panel'
+import { MigrationTrackingPanel } from '@/components/organization/migration-tracking-panel'
+import { loadMigrationTracking } from '@/lib/migration-tracking-data'
 
 export const metadata = { title: 'Équipe' }
 export const dynamic = 'force-dynamic'
@@ -65,5 +67,11 @@ export default async function OrganizationPage() {
   if (!session?.user) redirect('/login')
   const org = await resolveOrganization(session)
   const teamActivity = org ? await recentTeamActivity(org.organizationId) : []
-  return <OrganizationPanel currentUserId={session.user.id} teamActivity={teamActivity} />
+  const migration = org ? await loadMigrationTracking(org.organizationId) : []
+  return (
+    <div className="space-y-8">
+      <OrganizationPanel currentUserId={session.user.id} teamActivity={teamActivity} />
+      <MigrationTrackingPanel states={migration} />
+    </div>
+  )
 }
