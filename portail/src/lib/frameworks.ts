@@ -20,6 +20,8 @@ const FRAMEWORK_LABELS: Record<string, string> = {
   docker: 'Dockerfile',
   compose: 'Docker Compose',
   'eflex-config': 'eflex.json',
+  /** Projet conteneur « données uniquement » (aucun dépôt, aucun déploiement). */
+  'data-only': 'Données uniquement',
 }
 
 export function frameworkLabel(framework: string | null | undefined): string {

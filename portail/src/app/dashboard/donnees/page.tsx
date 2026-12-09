@@ -2,11 +2,13 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Database } from 'lucide-react'
 import { getSession } from '@/lib/session'
-import { resolveOrganization } from '@/lib/organizations'
+import { canManageProjects, resolveOrganization } from '@/lib/organizations'
 import { prisma } from '@/lib/prisma'
 import { LiveRefresh } from '@/components/live-refresh'
 import { PageHeader } from '@/components/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
+import { DatabaseQuickCreate } from '@/components/databases/database-quick-create'
+import { listManagedDatabaseCatalog } from '@/lib/project-databases'
 import { formatInteger } from '@/lib/table'
 
 export const metadata = { title: 'Données' }
@@ -30,23 +32,63 @@ export default async function DataPage() {
   const org = await resolveOrganization(session)
   if (!org) redirect('/dashboard/organization')
 
-  const databases = await prisma.projectDatabase.findMany({
-    where: { project: { organizationId: org.organizationId } },
-    orderBy: [{ project: { name: 'asc' } }, { kind: 'asc' }],
-    select: {
-      id: true,
-      kind: true,
-      name: true,
-      status: true,
-      backupId: true,
-      backupScheduledAt: true,
-      lastRestoreStatus: true,
-      lastSuccessfulRestoreAt: true,
-      project: { select: { id: true, name: true } },
-    },
-  })
+  const [databases, projects, catalog] = await Promise.all([
+    prisma.projectDatabase.findMany({
+      where: { project: { organizationId: org.organizationId } },
+      orderBy: [{ project: { name: 'asc' } }, { kind: 'asc' }],
+      select: {
+        id: true,
+        kind: true,
+        name: true,
+        status: true,
+        backupId: true,
+        backupScheduledAt: true,
+        lastRestoreStatus: true,
+        lastSuccessfulRestoreAt: true,
+        project: { select: { id: true, name: true } },
+      },
+    }),
+    prisma.project.findMany({
+      where: { organizationId: org.organizationId },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, databases: { select: { kind: true } } },
+    }),
+    listManagedDatabaseCatalog().catch(() => null),
+  ])
 
   const scheduled = databases.filter((db) => db.backupId ?? db.backupScheduledAt).length
+  const canManage = canManageProjects(org.role)
+  const engines = (catalog?.engines ?? []).map((engine) => ({
+    kind: engine.kind,
+    label: engine.label,
+    description: engine.description ?? null,
+    envKey: engine.envKey ?? null,
+    provisionSupported: engine.provisionSupported && engine.lifecycleSupported,
+    reason: engine.reason ?? null,
+  }))
+  // Repli sans appel hébergement : les deux moteurs stables restent proposés,
+  // l'API refusera proprement si l'instance ne les supporte pas.
+  const fallbackEngines =
+    engines.length > 0
+      ? engines
+      : [
+          {
+            kind: 'postgresql',
+            label: 'PostgreSQL',
+            description: 'Base relationnelle privée pour votre application.',
+            envKey: 'DATABASE_URL',
+            provisionSupported: true,
+            reason: null,
+          },
+          {
+            kind: 'redis',
+            label: 'Redis',
+            description: 'Cache et files de travail privés pour votre application.',
+            envKey: 'REDIS_URL',
+            provisionSupported: true,
+            reason: null,
+          },
+        ]
 
   return (
     <div className="space-y-6">
@@ -55,6 +97,16 @@ export default async function DataPage() {
       <PageHeader
         title="Données"
         description="Bases managées de l’organisation et état de leurs sauvegardes. Les valeurs affichées reprennent la planification et les preuves déjà enregistrées."
+      />
+
+      <DatabaseQuickCreate
+        projects={projects.map((project) => ({
+          id: project.id,
+          name: project.name,
+          existingKinds: project.databases.map((db) => db.kind),
+        }))}
+        engines={fallbackEngines}
+        canManage={canManage}
       />
 
       <p className="text-xs text-muted-foreground">
@@ -67,7 +119,7 @@ export default async function DataPage() {
           <EmptyState
             icon={Database}
             title="Aucune base managée"
-            description="Créez une base PostgreSQL ou Redis depuis les paramètres d’un projet, section « Bases de données ». Les sauvegardes PostgreSQL sont planifiées à la création."
+            description="Utilisez la création en 1 clic ci-dessus — un conteneur dédié est proposé automatiquement si vous n’avez aucun projet — ou ouvrez les paramètres d’un projet, section « Bases de données ». Les sauvegardes PostgreSQL sont planifiées à la création."
           />
         </div>
       ) : (
