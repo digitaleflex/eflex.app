@@ -4,6 +4,7 @@ import {
   deleteManagedDatabase,
   getManagedDatabase,
   managedDatabaseAction,
+  setManagedDatabasePublic,
 } from '@/lib/coolify'
 import {
   getDatabaseEngineCapabilities,
@@ -25,10 +26,19 @@ import {
 
 export interface DatabaseProvider {
   readonly kind: DatabaseProviderKind
-  createManagedDatabase(kind: ManagedDatabaseKind, name: string): Promise<ManagedDatabaseInfo | { error: string }>
+  createManagedDatabase(
+    kind: ManagedDatabaseKind,
+    name: string,
+    options?: { isPublic?: boolean; publicPort?: number },
+  ): Promise<ManagedDatabaseInfo | { error: string }>
   getManagedDatabase(id: string, timeoutMs?: number): Promise<ManagedDatabaseInfo | { error: string }>
   deleteManagedDatabase(id: string): Promise<{ ok: true } | { error: string }>
   managedDatabaseAction(id: string, action: 'start' | 'stop' | 'restart'): Promise<{ ok: true } | { error: string }>
+  /** Exposition publique (opt-in) ; absent si le provider ne le supporte pas. */
+  setManagedDatabasePublic?(
+    id: string,
+    options: { isPublic: boolean; publicPort?: number },
+  ): Promise<{ ok: true } | { error: string }>
 }
 
 const coolifyDatabaseProvider: DatabaseProvider = {
@@ -37,6 +47,7 @@ const coolifyDatabaseProvider: DatabaseProvider = {
   getManagedDatabase,
   deleteManagedDatabase,
   managedDatabaseAction,
+  setManagedDatabasePublic,
 }
 
 function eflexUnavailableReason(label: string, capabilities: DatabaseEngineCapabilities): string {

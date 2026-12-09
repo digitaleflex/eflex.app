@@ -107,6 +107,7 @@ const ROUTE_MANIFEST: Record<string, RouteClass> = {
   '/projects/[id]/databases/[databaseId]/action': 'org-project',
   '/projects/[id]/databases/[databaseId]/backups': 'org-project',
   '/projects/[id]/databases/[databaseId]/backups/restores/[importId]': 'org-project',
+  '/projects/[id]/databases/[databaseId]/public': 'org-project',
   '/projects/[id]/deployments': 'org-project',
   '/projects/[id]/deployments/[deploymentId]/cancel': 'org-project',
   '/projects/[id]/deployments/[deploymentId]/logs': 'org-project',

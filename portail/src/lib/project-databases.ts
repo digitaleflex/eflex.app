@@ -2,7 +2,7 @@ import { inOrganizationNetwork } from '@/lib/org-network'
 import type { Project, ProjectDatabase } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { decrypt, encrypt } from '@/lib/crypto'
-import type { ManagedDatabaseKind } from '@/lib/coolify'
+import type { ManagedDatabaseInfo, ManagedDatabaseKind } from '@/lib/coolify'
 import { backupSupported, ensureDatabaseBackup } from '@/lib/database-backups'
 import {
   DATABASE_ENGINE_CATALOG,
@@ -123,11 +123,33 @@ async function waitUntilReady(
   return { status, internalUrl }
 }
 
+/** Port public libre choisi hors des plages usuelles des applications ; borné et aléatoire. */
+function allocatePublicPort(): number {
+  return 42000 + Math.floor(Math.random() * 7000)
+}
+
+/** Hôte et port d'une URL de connexion, sans jamais conserver le mot de passe. */
+function parsePublicAddress(externalUrl: string | undefined): { host: string; port: number } | null {
+  if (!externalUrl) return null
+  try {
+    const url = new URL(externalUrl)
+    const port = Number.parseInt(url.port, 10)
+    if (!url.hostname || !Number.isFinite(port)) return null
+    return { host: url.hostname, port }
+  } catch {
+    return null
+  }
+}
+
 /** Crée la base, stocke son URL chiffrée et injecte la variable d'environnement (et alias compatibles si libres). */
 export async function createProjectDatabase(
   project: DeployableProject,
   kind: ManagedDatabaseKind,
-): Promise<{ database: ProjectDatabase; deploymentId: string | null; ready: boolean } | { error: string; status: number }> {
+  options: { isPublic?: boolean } = {},
+): Promise<
+  | { database: ProjectDatabase; deploymentId: string | null; ready: boolean; externalUrl?: string }
+  | { error: string; status: number }
+> {
   const selection = await providerForKind(kind)
   if (!selection.ok) return { error: selection.error, status: selection.status }
   const provider = selection.provider
@@ -162,9 +184,20 @@ export async function createProjectDatabase(
     }
   }
 
-  const created = await inOrganizationNetwork(project.organizationId, () =>
-    provider.createManagedDatabase(kind, `eflex-${project.slug}-${kind}`),
-  )
+  const created = await inOrganizationNetwork(project.organizationId, async () => {
+    const name = `eflex-${project.slug}-${kind}`
+    let last: ManagedDatabaseInfo | { error: string } | null = null
+    // Port public : quelques essais car un port choisi peut être déjà pris sur l'hôte.
+    for (let attempt = 0; attempt < (options.isPublic ? 3 : 1); attempt += 1) {
+      last = await provider.createManagedDatabase(
+        kind,
+        name,
+        options.isPublic ? { isPublic: true, publicPort: allocatePublicPort() } : {},
+      )
+      if (!('error' in last)) return last
+    }
+    return last ?? { error: 'Création de la base impossible.' }
+  })
   if ('error' in created) {
     // Apprentissage réactif (#183) : un refus explicite de l'instance invalide le provisionnement en cache.
     if (/H[ée]bergement API (404|405)\b/i.test(created.error) || /not found|not supported|unsupported/i.test(created.error)) {
@@ -183,6 +216,7 @@ export async function createProjectDatabase(
   const started = await waitUntilReady(provider, created.id)
   const internalUrl = started.internalUrl || created.internalUrl
   const ready = started.status.startsWith('running')
+  const publicAddress = parsePublicAddress(created.externalUrl)
 
   try {
     const existingKeys = await prisma.envVar.findMany({
@@ -201,6 +235,9 @@ export async function createProjectDatabase(
           name: created.name,
           status: started.status,
           internalUrl: encrypt(internalUrl, internalAad(project.id, kind)),
+          publicExposed: Boolean(publicAddress),
+          publicPort: publicAddress?.port ?? null,
+          publicHost: publicAddress?.host ?? null,
         },
       })
       for (const key of keysToCreate) {
@@ -227,7 +264,7 @@ export async function createProjectDatabase(
       const queued = await enqueueProjectDeployment(project)
       if (!('error' in queued)) deploymentId = queued.deploymentId
     }
-    return { database, deploymentId, ready }
+    return { database, deploymentId, ready, ...(created.externalUrl ? { externalUrl: created.externalUrl } : {}) }
   } catch (error) {
     await provider.deleteManagedDatabase(created.id).catch(() => undefined)
     console.error('[databases] enregistrement impossible', error)
@@ -351,5 +388,43 @@ export function readInternalUrl(database: Pick<ProjectDatabase, 'projectId' | 'k
     return decrypt(database.internalUrl, internalAad(database.projectId, database.kind))
   } catch {
     return null
+  }
+}
+
+/**
+ * Active/désactive l'exposition publique d'une base (DBaaS).
+ * L'URL externe complète n'est renvoyée qu'ici, une fois : elle n'est jamais stockée.
+ * Limites connues de l'hébergement : pas de TLS ni de filtrage IP sur le port public.
+ */
+export async function setProjectDatabasePublic(
+  database: Pick<ProjectDatabase, 'id' | 'kind' | 'coolifyId' | 'publicPort'>,
+  isPublic: boolean,
+): Promise<
+  | { ok: true; externalUrl?: string; publicHost?: string; publicPort?: number }
+  | { error: string }
+> {
+  const provider = providerForStoredDatabase(database.kind) ?? getProviderForStoredKind('postgresql')
+  if (!provider.setManagedDatabasePublic) return { error: 'Exposition publique non supportée par ce provider.' }
+  const port = isPublic ? (database.publicPort ?? allocatePublicPort()) : undefined
+  const changed = await provider.setManagedDatabasePublic(database.coolifyId, {
+    isPublic,
+    ...(port ? { publicPort: port } : {}),
+  })
+  if ('error' in changed) return changed
+
+  const info = await provider.getManagedDatabase(database.coolifyId)
+  const address = 'error' in info ? null : parsePublicAddress(info.externalUrl)
+  await prisma.projectDatabase.update({
+    where: { id: database.id },
+    data: {
+      publicExposed: isPublic,
+      publicPort: isPublic ? (address?.port ?? port ?? null) : null,
+      publicHost: isPublic ? (address?.host ?? null) : null,
+    },
+  })
+  return {
+    ok: true,
+    ...(!('error' in info) && info.externalUrl ? { externalUrl: info.externalUrl } : {}),
+    ...(address ? { publicHost: address.host, publicPort: address.port } : {}),
   }
 }

@@ -8,6 +8,7 @@ import { LiveRefresh } from '@/components/live-refresh'
 import { PageHeader } from '@/components/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DatabaseQuickCreate } from '@/components/databases/database-quick-create'
+import { DatabaseExposureControl } from '@/components/databases/database-exposure-control'
 import { listManagedDatabaseCatalog } from '@/lib/project-databases'
 import { formatInteger } from '@/lib/table'
 
@@ -45,6 +46,9 @@ export default async function DataPage() {
         backupScheduledAt: true,
         lastRestoreStatus: true,
         lastSuccessfulRestoreAt: true,
+        publicExposed: true,
+        publicHost: true,
+        publicPort: true,
         project: { select: { id: true, name: true } },
       },
     }),
@@ -184,6 +188,15 @@ export default async function DataPage() {
                   </dd>
                 </div>
               </dl>
+              <DatabaseExposureControl
+                projectId={db.project.id}
+                databaseId={db.id}
+                label={db.name}
+                exposed={db.publicExposed}
+                host={db.publicHost}
+                port={db.publicPort}
+                canManage={canManage}
+              />
             </li>
           ))}
         </ul>

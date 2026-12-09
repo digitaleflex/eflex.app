@@ -1073,17 +1073,20 @@ export interface ManagedDatabaseInfo {
   id: string
   status: string
   internalUrl: string
+  /** URL externe (présente seulement si la base est exposée publiquement). Jamais journalisée. */
+  externalUrl?: string
   name: string
 }
 
-/** Crée une base de données managée privée sur l'infrastructure. */
+/** Crée une base de données managée privée sur l'infrastructure (ou publique si demandé). */
 export async function createManagedDatabase(
   kind: ManagedDatabaseKind,
   name: string,
+  options: { isPublic?: boolean; publicPort?: number } = {},
 ): Promise<ManagedDatabaseInfo | { error: string }> {
   try {
     const target = await resolveTarget()
-    const res = await coolifyFetch<{ uuid?: string; internal_db_url?: string; name?: string }>(
+    const res = await coolifyFetch<{ uuid?: string; internal_db_url?: string; external_db_url?: string; name?: string }>(
       `/databases/${kind}`,
       {
         method: 'POST',
@@ -1094,18 +1097,21 @@ export async function createManagedDatabase(
           environment_name: target.environmentName,
           name,
           instant_deploy: true,
+          ...(options.isPublic ? { is_public: true } : {}),
+          ...(options.isPublic && options.publicPort ? { public_port: options.publicPort } : {}),
         }),
       },
     )
     if (res.error) return { error: res.error }
     const id = res.data?.uuid
     if (!id) return { error: "L'hébergement n'a pas renvoyé l'identifiant de la base." }
+    const externalUrl = typeof res.data?.external_db_url === 'string' ? res.data.external_db_url : undefined
     if (res.data?.internal_db_url) {
-      return { id, name: res.data.name ?? name, status: 'creating', internalUrl: res.data.internal_db_url }
+      return { id, name: res.data.name ?? name, status: 'creating', internalUrl: res.data.internal_db_url, ...(externalUrl ? { externalUrl } : {}) }
     }
     const details = await getManagedDatabase(id)
     if ('error' in details) return { error: details.error }
-    return { id, name: details.name || name, status: details.status, internalUrl: details.internalUrl }
+    return { id, name: details.name || name, status: details.status, internalUrl: details.internalUrl, ...(details.externalUrl ? { externalUrl: details.externalUrl } : {}) }
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Création de la base impossible.' }
   }
@@ -1119,6 +1125,7 @@ export async function getManagedDatabase(
   const res = await coolifyFetch<{
     status?: unknown
     internal_db_url?: unknown
+    external_db_url?: unknown
     name?: unknown
   }>(`/databases/${encodeURIComponent(id)}`, {
     signal: AbortSignal.timeout(timeoutMs),
@@ -1130,7 +1137,26 @@ export async function getManagedDatabase(
     name: typeof data.name === 'string' ? data.name : id,
     status: typeof data.status === 'string' ? data.status : 'unknown',
     internalUrl: typeof data.internal_db_url === 'string' ? data.internal_db_url : '',
+    ...(typeof data.external_db_url === 'string' && data.external_db_url ? { externalUrl: data.external_db_url } : {}),
   }
+}
+
+/**
+ * Bascule l'exposition publique d'une base (port public fixe côté hôte).
+ * Avertissement : Coolify n'ajoute ni TLS ni filtrage IP à ce port (vérifié 2026-12-09).
+ */
+export async function setManagedDatabasePublic(
+  id: string,
+  options: { isPublic: boolean; publicPort?: number },
+): Promise<{ ok: true } | { error: string }> {
+  const res = await coolifyFetch(`/databases/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      is_public: options.isPublic,
+      ...(options.isPublic && options.publicPort ? { public_port: options.publicPort } : {}),
+    }),
+  })
+  return res.error ? { error: res.error } : { ok: true }
 }
 
 /** Supprime une base managée (la suppression Coolify est asynchrone : 200 = mise en file). */

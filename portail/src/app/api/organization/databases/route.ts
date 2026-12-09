@@ -40,6 +40,8 @@ const schema = z
     kind: z.string().trim(),
     projectId: z.string().trim().min(1).optional(),
     newProjectName: z.string().trim().min(1, 'Donnez un nom au conteneur.').max(60, 'Le nom du conteneur est trop long (60 caractères maximum).').optional(),
+    /** Exposition publique opt-in (DBaaS) : accès depuis Internet, sans TLS ni filtrage IP. */
+    public: z.boolean().optional(),
   })
   .refine((value) => Boolean(value.projectId) !== Boolean(value.newProjectName), {
     message: 'Choisissez un projet existant ou un nom de conteneur, pas les deux.',
@@ -155,7 +157,7 @@ export async function POST(request: NextRequest) {
     })
   }
 
-  const result = await createProjectDatabase(project, kind)
+  const result = await createProjectDatabase(project, kind, { isPublic: parsed.data.public === true })
   if ('error' in result) {
     // Le conteneur reste en place (vide, sans coût d'hébergement) pour réessayer
     // avec un autre moteur ; il peut être supprimé depuis les paramètres du projet.
@@ -182,7 +184,8 @@ export async function POST(request: NextRequest) {
   const aliases = DATABASE_KINDS[kind].envAliases ?? []
   const varsHint = aliases.length > 0 ? `${primaryKey} (+ alias compatibles si disponibles)` : primaryKey
   // Chaîne affichée une seule fois : les GET ne la renvoient jamais.
-  const connectionUrl = readInternalUrl(result.database)
+  const internalUrl = readInternalUrl(result.database)
+  const connectionUrl = result.externalUrl ?? internalUrl
 
   return NextResponse.json(
     {
@@ -191,11 +194,15 @@ export async function POST(request: NextRequest) {
       deploymentId: result.deploymentId,
       ready: result.ready,
       connection: connectionUrl ? { envKey: primaryKey, url: connectionUrl } : null,
-      message: containerCreated
+      message: `${containerCreated
         ? `Conteneur « ${project.name} » créé et base ${label} en cours de provisionnement. Copiez la chaîne de connexion affichée ci-dessous : elle ne sera plus ré-affichée.`
         : result.ready
           ? `Base ${label} créée. Les variables de connexion (${varsHint}) sont injectées et un déploiement a été lancé.`
-          : `Base ${label} créée. Les variables de connexion (${varsHint}) sont enregistrées : relancez le déploiement quand la base est en ligne.`,
+          : `Base ${label} créée. Les variables de connexion (${varsHint}) sont enregistrées : relancez le déploiement quand la base est en ligne.`}${
+        parsed.data.public
+          ? ' Accès public activé : les connexions depuis Internet ne sont pas chiffrées (pas de TLS) et aucun filtrage IP n’est appliqué. Gardez la chaîne secrète et changez le mot de passe au moindre doute.'
+          : ''
+      }`,
     },
     { status: 201 },
   )

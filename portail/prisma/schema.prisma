@@ -342,6 +342,11 @@ model ProjectDatabase {
   lastRestoreStatus                 String? // running | finished | failed
   lastSuccessfulRestoreAt           DateTime?
   lastSuccessfulRestoreBackupCreatedAt DateTime?
+  /// Exposition publique opt-in (DBaaS) : port publié sur l'hôte et hôte public.
+  /// La chaîne complète (avec mot de passe) n'est jamais stockée : affichée une fois à l'activation.
+  publicExposed     Boolean  @default(false)
+  publicPort        Int?
+  publicHost        String?
   createdAt                         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

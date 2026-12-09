@@ -47,6 +47,7 @@ export function DatabaseQuickCreate({
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
   const [containerName, setContainerName] = useState('')
   const [kind, setKind] = useState(provisionable[0]?.kind ?? engines[0]?.kind ?? 'postgresql')
+  const [publicAccess, setPublicAccess] = useState(false)
   const [creating, setCreating] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null)
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null)
@@ -78,7 +79,9 @@ export function DatabaseQuickCreate({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          useContainer ? { kind, newProjectName: containerName.trim() } : { kind, projectId },
+          useContainer
+            ? { kind, newProjectName: containerName.trim(), ...(publicAccess ? { public: true } : {}) }
+            : { kind, projectId, ...(publicAccess ? { public: true } : {}) },
         ),
       })
       const body = await response.json().catch(() => ({}))
@@ -230,6 +233,29 @@ export function DatabaseQuickCreate({
         >
           Créer la base
         </Button>
+
+        <div className="rounded-lg border border-border bg-muted/20 p-3 sm:col-span-3">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={publicAccess}
+              onChange={(event) => {
+                setPublicAccess(event.target.checked)
+                setFeedback(null)
+                setConnection(null)
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
+            <span className="min-w-0">
+              <span className="font-medium">Accès public depuis Internet (DBaaS)</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                Ouvre un port public pour connecter une application hébergée ailleurs. Limites connues de
+                l’hébergement : <strong>connexions non chiffrées (pas de TLS)</strong> et <strong>aucun filtrage d’adresse IP</strong>.
+                Le mot de passe est fort et l’accès peut être coupé à tout moment depuis la page du projet.
+              </span>
+            </span>
+          </label>
+        </div>
       </form>
 
       {alreadyExists ? (
