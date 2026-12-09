@@ -355,16 +355,22 @@ export function buildApplicationLabels(
  * - sous-dossier autonome : la sortie est déjà relative à son propre dossier.
  */
 export function publishDirectoryForPlan(plan: BuildPlan): string | undefined {
-  if (!STATIC_FRAMEWORKS.has(plan.framework)) return undefined
+  const isStaticLike =
+    STATIC_FRAMEWORKS.has(plan.framework) ||
+    (plan.framework === 'eflex-config' && (plan.runtime ?? '').startsWith('static@'))
+  if (!isStaticLike) return undefined
   const root = appRoot(plan)
+  const publish = (plan.publish ?? '').trim().replace(/^\/+|\/+$/g, '')
   if (root === '') {
     // Coolify valide un chemin absolu (`DIRECTORY_PATH_PATTERN` exige un `/` initial).
+    if (publish !== '') return `/${publish}`
     return plan.build ? '/dist' : '/'
   }
   if (plan.workspace) {
-    const output = plan.publish ?? (plan.build ? 'dist' : '')
+    const output = publish !== '' ? publish : plan.build ? 'dist' : ''
     return `/${[root, output].filter(Boolean).join('/')}`
   }
+  if (publish !== '') return `/${publish}`
   return plan.build ? '/dist' : '/'
 }
 

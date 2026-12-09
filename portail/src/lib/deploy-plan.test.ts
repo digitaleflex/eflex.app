@@ -341,6 +341,26 @@ describe('publishDirectoryForPlan', () => {
     )
     expect(publishDirectoryForPlan(pythonPlan)).toBeUndefined()
   })
+
+  it('respecte le publish personnalisé (ex. docs VitePress) et eflex-config statique', () => {
+    expect(
+      publishDirectoryForPlan({
+        ...pythonPlan,
+        framework: 'static',
+        build: 'pnpm run docs:build',
+        publish: 'docs/.vitepress/dist',
+      }),
+    ).toBe('/docs/.vitepress/dist')
+    expect(
+      publishDirectoryForPlan({
+        ...pythonPlan,
+        framework: 'eflex-config',
+        runtime: 'static@1',
+        build: 'pnpm run docs:build',
+        publish: 'docs/.vitepress/dist',
+      }),
+    ).toBe('/docs/.vitepress/dist')
+  })
 })
 
 describe('buildApplicationLabels', () => {
