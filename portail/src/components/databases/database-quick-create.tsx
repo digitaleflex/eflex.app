@@ -244,7 +244,7 @@ export function DatabaseQuickCreate({
                 setFeedback(null)
                 setConnection(null)
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded-md border-input accent-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />
             <span className="min-w-0">
               <span className="font-medium">Accès public depuis Internet (DBaaS)</span>
