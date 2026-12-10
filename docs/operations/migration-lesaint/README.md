@@ -1,5 +1,11 @@
 # Migration vers lesaint — Coolify-first (dossier local)
 
+> **STATUT : MIGRATION TERMINÉE (10/12/2026).** L'ancien VPS `72.61.90.216`
+> est décommissionné : tous les enregistrements DNS de `eflex.app` pointent
+> vers `lesaint` (`169.58.240.214`). Ne jamais re-créer d'enregistrement vers
+> l'ancienne IP ; le wildcard `*.eflex.app` suffit. Audit : `scripts/audit-sites.sh`.
+> Les documents ci-dessous sont historiques.
+>
 > Objectif : simplifier la vie. Tout ce qui tourne encore sur l'ancien VPS est migré **une app à la fois vers Coolify sur lesaint**. Plus de gestion manuelle Traefik/compose à la main après migration.
 >
 > Serveurs :

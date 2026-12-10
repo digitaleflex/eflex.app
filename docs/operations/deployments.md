@@ -173,3 +173,19 @@ un redémarrage du portail laisserait cet épinglage en place. L'endpoint
   `sourceCommitSha`, `currentDeploymentId` et `currentCommitSha`.
 - Journaux : le build de retour arrière apparaît comme un déploiement normal
   dans l'onglet « Déploiements » (journaux en direct Coolify).
+
+## DNS et domaines : une seule source de vérité
+
+- **Le wildcard `*.EFLEX_ROOT_DOMAIN` suffit.** Ne jamais créer d'enregistrement
+  A pour un sous-domaine (`norifit`, `portfolio`…). Un A explicite survit aux
+  migrations et pointe silencieusement vers un ancien serveur : le site devient
+  injoignable et Let's Encrypt ne peut plus renouveler son certificat.
+- L'apex `EFLEX_ROOT_DOMAIN` est la référence de l'IP du serveur actuel ; les
+  domaines publics sont définis dans `config/domains.sh` (aucune IP ni domaine
+  codé en dur ailleurs).
+- Après une migration de serveur : mettre à jour l'apex et le wildcard, puis
+  vérifier qu'aucun sous-domaine ne garde l'ancienne IP.
+- **Audit** : `bash scripts/audit-sites.sh` vérifie les A de la zone, l'état des
+  applications Coolify et le HTTPS/certificat de chaque site. Il sort en erreur
+  au premier écart. `scripts/audit-sites-alert.sh` l'enveloppe (journal +
+  alerte e-mail Resend) et tourne chaque lundi via une automation.
