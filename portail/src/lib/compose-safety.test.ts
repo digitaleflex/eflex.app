@@ -14,7 +14,13 @@ services:
     ports:
       - "80:80"
     labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.demo.rule=Host(\`demo.eflex.app\`)"
       - "traefik.http.routers.demo.entrypoints=websecure"
+      - "traefik.http.routers.demo.tls=true"
+      - "traefik.http.routers.demo.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.demo.service=demo"
+      - "traefik.http.services.demo.loadbalancer.server.port=80"
   queue:
     build: .
     command: php artisan queue:work
@@ -38,6 +44,45 @@ describe('inspectCompose', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.warnings.join(' ')).toContain('websecure')
+  })
+
+
+  it('avertit quand un routeur Traefik manque de service et de certresolver (standard EFLEX)', () => {
+    const content = `services:
+  web:
+    image: node:20
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.tripmateasy-web.rule=Host(\`tripmateasy.eflex.app\`)
+      - traefik.http.routers.tripmateasy-web.entrypoints=websecure
+      - traefik.http.routers.tripmateasy-web.tls=true
+      - traefik.http.services.tripmateasy-web.loadbalancer.server.port=3000
+`
+    const res = inspectCompose(content)
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.warnings.some((w) => w.includes('service') && w.includes('tripmateasy-web'))).toBe(true)
+    expect(res.warnings.some((w) => w.includes('tls.certresolver') && w.includes('letsencrypt'))).toBe(true)
+  })
+
+  it('n’avertit pas quand le routeur Traefik est complet', () => {
+    const content = `services:
+  web:
+    image: node:20
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.tripmateasy-web.rule=Host(\`tripmateasy.eflex.app\`)
+      - traefik.http.routers.tripmateasy-web.entrypoints=websecure
+      - traefik.http.routers.tripmateasy-web.tls=true
+      - traefik.http.routers.tripmateasy-web.tls.certresolver=letsencrypt
+      - traefik.http.routers.tripmateasy-web.service=tripmateasy-web
+      - traefik.http.services.tripmateasy-web.loadbalancer.server.port=3000
+`
+    const res = inspectCompose(content)
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.warnings.some((w) => w.includes('sans `traefik.http.routers.tripmateasy-web.service`'))).toBe(false)
+    expect(res.warnings.some((w) => w.includes('sans `tls.certresolver`'))).toBe(false)
   })
 
   it('refuse privileged: true', () => {
@@ -203,5 +248,26 @@ volumes:
     expect(refused(compose('traefik.tcp.routers.x.rule: "HostSNI(`*`)"'), [])).toContain('TCP/UDP')
     expect(refused(compose('traefik.http.middlewares.x.plugin.evil.a: "1"'), [])).toContain('plugin')
     expect(refused(compose('coolify.applicationId: "42"'), [])).toContain('réservé')
+  })
+})
+
+describe('garde-fous réseau et ressources (audit Coolify)', () => {
+  it('refuse extra_hosts et sysctls', () => {
+    const extra = inspectCompose('services:\n  web:\n    image: nginx\n    extra_hosts:\n      - "interne:10.0.0.9"\n')
+    expect(extra.ok).toBe(false)
+    if (!extra.ok) expect(extra.error).toContain('extra_hosts')
+    const sys = inspectCompose('services:\n  web:\n    image: nginx\n    sysctls:\n      net.core.somaxconn: 1024\n')
+    expect(sys.ok).toBe(false)
+    if (!sys.ok) expect(sys.error).toContain('sysctls')
+  })
+
+  it('avertit sans bloquer sur ulimits et shm_size', () => {
+    const result = inspectCompose(
+      'services:\n  web:\n    image: nginx\n    ulimits:\n      nofile: 65536\n    shm_size: 128mb\n',
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.warnings.join(' ')).toContain('ulimits')
+    expect(result.warnings.join(' ')).toContain('shm_size')
   })
 })

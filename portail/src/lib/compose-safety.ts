@@ -4,8 +4,9 @@
  *
  * Coolify valide déjà l'injection shell (`validateDockerComposeForInjection`),
  * mais il accepte `privileged`, `network_mode: host`, les montages de l'hôte,
- * les capacités noyau, les espaces de noms de l'hôte, les volumes « bind » par
- * pilote, les réseaux et volumes externes et des labels Traefik arbitraires.
+ * les capacités noyau, les `extra_hosts`/`sysctls`, les espaces de noms de
+ * l'hôte, les volumes « bind » par pilote, les réseaux et volumes externes et
+ * des labels Traefik arbitraires.
  * Ces clauses donneraient au conteneur un accès à l'infrastructure, aux autres
  * clients ou au trafic d'autres domaines : le portail les refuse explicitement,
  * avec un message actionnable (audit de sécurité 2026-11).
@@ -146,7 +147,9 @@ export const COMPOSE_PROXY_NETWORK = 'proxy'
 /** Espaces de noms : `host` ou rattachement à un autre conteneur donnent accès à l'hôte ou à un voisin. */
 const NAMESPACE_KEYS = ['pid', 'ipc', 'uts', 'userns_mode', 'cgroup'] as const
 /** Clés qui relâchent l'isolement du conteneur : refusées quelle que soit leur valeur. */
-const FORBIDDEN_SERVICE_KEYS = ['cap_add', 'devices', 'device_cgroup_rules', 'security_opt', 'volumes_from', 'cgroup_parent', 'runtime', 'isolation'] as const
+const FORBIDDEN_SERVICE_KEYS = ['cap_add', 'devices', 'device_cgroup_rules', 'security_opt', 'volumes_from', 'cgroup_parent', 'runtime', 'isolation', 'extra_hosts', 'sysctls'] as const
+/** Clés sensibles mais parfois légitimes : avertissement sans blocage. */
+const WARNED_SERVICE_KEYS = ['ulimits', 'shm_size'] as const
 
 function joinsOtherNamespace(value: string): boolean {
   const normalized = value.trim().toLowerCase()
@@ -176,6 +179,51 @@ function ruleHosts(rule: string): string[] {
     for (const host of (match[1] ?? '').matchAll(/[`"']([^`"']+)[`"']/g)) hosts.push((host[1] ?? '').trim().toLowerCase())
   }
   return hosts
+}
+
+/**
+ * Avertissements sur les labels Traefik d'un service.
+ * Cible les pièges qui cassent le routage sur le proxy EFLEX (entrypoints web/websecure, certresolver letsencrypt).
+ */
+function traefikRouterWarnings(serviceName: string, labels: Array<[string, string]>): string[] {
+  const warnings: string[] = []
+  const byRouter = new Map<string, Map<string, string>>()
+  for (const [key, value] of labels) {
+    const m = key.toLowerCase().match(/^traefik\.http\.routers\.([^.]+)\.(.+)$/)
+    if (!m) continue
+    const router = m[1]!
+    const prop = m[2]!
+    if (!byRouter.has(router)) byRouter.set(router, new Map())
+    byRouter.get(router)!.set(prop, value)
+  }
+
+  for (const [router, props] of byRouter) {
+    const service = props.get('service')
+    if (!service) {
+      warnings.push(
+        `le service \`${serviceName}\` déclare le routeur Traefik \`${router}\` sans \`traefik.http.routers.${router}.service\` : ajoutez cette liaison explicite (sinon Traefik peut refuser le routeur quand plusieurs services existent sur le conteneur).`,
+      )
+    }
+    const tls = (props.get('tls') ?? '').toLowerCase()
+    const certresolver = props.get('tls.certresolver')
+    if ((tls === 'true' || props.has('tls.certresolver')) && !certresolver) {
+      warnings.push(
+        `le service \`${serviceName}\` active TLS sur le routeur \`${router}\` sans \`tls.certresolver\` : utilisez \`letsencrypt\` pour obtenir un certificat automatique.`,
+      )
+    }
+    const entrypoints = (props.get('entrypoints') ?? props.get('entrypoints'.toLowerCase()) ?? '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+    for (const ep of entrypoints) {
+      if (ep === 'http' || ep === 'https') {
+        warnings.push(
+          `le service \`${serviceName}\` utilise l’entrypoint Traefik \`${ep}\` sur \`${router}\` : sur EFLEX, utilisez \`web\` (HTTP) ou \`websecure\` (HTTPS).`,
+        )
+      }
+    }
+  }
+  return warnings
 }
 
 /**
@@ -269,6 +317,7 @@ export function inspectCompose(content: string, allowedHosts?: readonly string[]
   const services = Object.keys(parsed.services)
   const ports: ComposePortMap = {}
   const errors: string[] = []
+  const serviceWarnings: string[] = []
   let hasBuild = false
 
   for (const [name, rawService] of Object.entries(parsed.services)) {
@@ -302,6 +351,11 @@ export function inspectCompose(content: string, allowedHosts?: readonly string[]
     for (const key of FORBIDDEN_SERVICE_KEYS) {
       if (rawService[key] !== undefined) {
         errors.push(`le service \`${name}\` utilise \`${key}\`, qui relâche l’isolement du conteneur.`)
+      }
+    }
+    for (const key of WARNED_SERVICE_KEYS) {
+      if (rawService[key] !== undefined) {
+        serviceWarnings.push(`le service \`${name}\` déclare \`${key}\` : vérifiez qu’il ne s’agit pas d’une tentative de saturation des ressources de l’hôte.`)
       }
     }
     errors.push(...labelErrors(name, labelsOf(rawService), allowedHosts))
@@ -343,7 +397,7 @@ export function inspectCompose(content: string, allowedHosts?: readonly string[]
     }
   }
 
-  const warnings: string[] = []
+  const warnings: string[] = [...serviceWarnings]
   const primary = primaryOf(ports)
   if (!primary) {
     warnings.push(
@@ -354,6 +408,12 @@ export function inspectCompose(content: string, allowedHosts?: readonly string[]
     warnings.push(
       'Le compose ne déclare pas de label Traefik `websecure` : Coolify génère ses propres labels avec l’entrypoint `https`, absent du Traefik de l’hôte. Ajoutez les labels du routeur au service public.',
     )
+  }
+
+  for (const [name, rawService] of Object.entries(parsed.services)) {
+    if (!isRecord(rawService)) continue
+    const labels = labelsOf(rawService)
+    warnings.push(...traefikRouterWarnings(name, labels))
   }
   if (!hasBuild) {
     warnings.push(
