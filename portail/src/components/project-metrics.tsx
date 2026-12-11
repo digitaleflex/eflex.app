@@ -233,8 +233,12 @@ export function ProjectMetrics({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Sonde de santé</dt>
-                  <dd>{runtime.healthCheckEnabled ? runtime.healthCheckPath || 'Activée' : 'Non configurée'}</dd>
+                  <dt className="text-xs text-muted-foreground">Sonde de santé configurée</dt>
+                  <dd>
+                    {runtime.healthCheckEnabled
+                      ? runtime.healthCheckPath || 'Activée'
+                      : 'Non configurée (le statut peut venir du contrôle de santé du conteneur)'}
+                  </dd>
                 </div>
                 <div>
                   <dt className="flex items-center gap-1 text-xs text-muted-foreground">

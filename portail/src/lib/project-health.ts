@@ -22,7 +22,7 @@ export function applicationHealth(status: string | null | undefined): HealthView
   if (status.startsWith('starting')) return { label: 'Démarrage', detail: 'Le conteneur démarre.', tone: 'warning' }
   if (status.startsWith('running')) {
     return status.includes('unhealthy')
-      ? { label: 'Healthcheck en échec', detail: 'Le conteneur tourne mais le healthcheck échoue.', tone: 'warning' }
+      ? { label: 'Healthcheck en échec', detail: 'Le conteneur tourne mais son contrôle de santé échoue. Vérifiez les journaux du service concerné.', tone: 'warning' }
       : { label: 'En ligne', detail: 'Le conteneur tourne.', tone: 'success' }
   }
   if (status.startsWith('exited') || status.startsWith('stopped')) {
