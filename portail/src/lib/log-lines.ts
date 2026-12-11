@@ -35,10 +35,10 @@ export function parseLogs(logs: string | undefined): LogLine[] {
   return lines
 }
 
-/** Remplace chaque secret connu (≥ 4 caractères) par `***`, les plus longs d'abord. */
+/** Remplace chaque secret connu (≥ 6 caractères) par `***`, les plus longs d'abord. */
 export function maskSecrets(text: string, secrets: readonly string[]): string {
   let out = text
-  for (const secret of [...new Set(secrets)].filter((s) => s.length >= 4).sort((a, b) => b.length - a.length)) {
+  for (const secret of [...new Set(secrets)].filter((s) => s.length >= 6).sort((a, b) => b.length - a.length)) {
     out = out.split(secret).join('***')
   }
   return out
@@ -64,8 +64,8 @@ export function truncateLogLine(
 /** Remplace les mentions de l'infrastructure sous-jacente par un terme neutre côté client. */
 export function neutralizeHostingBrand(text: string): string {
   return text
-    .replace(/\bCoolify\b/g, "L'hébergement")
-    .replace(/\bcoolify\b/g, "l'hébergement")
+    .replace(/(?<![A-Za-z0-9_./-])Coolify(?![A-Za-z0-9_./-])/g, "L'hébergement")
+    .replace(/(?<![A-Za-z0-9_./-])coolify(?![A-Za-z0-9_./-])/g, "l'hébergement")
 }
 
 /** Résumé de journaux sûr pour exposition client : neutralise l’infra et masque les secrets suspects. */

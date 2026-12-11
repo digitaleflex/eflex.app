@@ -26,7 +26,12 @@ describe('log-lines', () => {
   })
 
   it('maskSecrets remplace les secrets les plus longs d’abord', () => {
-    expect(maskSecrets('token=abcd1234 abcd', ['abcd', 'abcd1234'])).toBe('token=*** ***')
+    expect(maskSecrets('token=abcd1234 abcd', ['abcd', 'abcd1234'])).toBe('token=*** abcd')
+  })
+
+  it('maskSecrets ignore les secrets trop courts pour éviter les faux positifs', () => {
+    expect(maskSecrets('localhost Caddyfile', ['local', 'file', 'host'])).toBe('localhost Caddyfile')
+    expect(maskSecrets('secret=topsecret', ['topsecret'])).toBe('secret=***')
   })
 
   it('hasPossibleSecret détecte des motifs courants sans fuite', () => {
@@ -90,5 +95,12 @@ describe('log-lines', () => {
     expect(out).toContain("L'hébergement")
     expect(out).not.toContain('Coolify')
     expect(out).not.toContain(syntheticBlob)
+  })
+
+  it('neutralise la marque sans casser les noms d’images ou identifiants', () => {
+    const out = sanitizeLogText('docker.io/coollabsio/coolify-helper:1.0.19', [], 4000)
+    expect(out.text).toBe('docker.io/coollabsio/coolify-helper:1.0.19')
+    const sentence = sanitizeLogText('Coolify a démarré le déploiement', [], 4000)
+    expect(sentence.text).toBe("L'hébergement a démarré le déploiement")
   })
 })
