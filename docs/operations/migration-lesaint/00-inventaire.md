@@ -28,7 +28,7 @@ Date : 2026-12-01. Source : `docker ps`, `docker compose ls`, `docker volume ls`
 - Build fleet : `eflex-build-fleet-postgres`
 - Ops : `beszel`, `beszel-agent`, `dozzle`, `uptime-kuma`, `coming-soon` sous `/home/lesaint/ops`
 - Volumes : `eflex_eflex_postgres_data`, `eflex_eflex_redis_data`, `coolify-db`, `coolify-redis`, etc. Réseaux : `proxy`, `eflex_eflex-internal`, `coolify`.
-- DNS : `eflex.app`, `coolify.eflex.app`, `docs.eflex.app`, `uptime.eflex.app`, `logs.eflex.app` -> `169.58.240.214`. Wildcard `*.eflex.app` encore -> ancien `72.61.90.216`.
+- DNS : `eflex.app`, `coolify.eflex.app`, `docs.eflex.app`, `uptime.eflex.app`, `logs.eflex.app` et le wildcard `*.eflex.app` -> `169.58.240.214` (ancien `72.61.90.216` retiré ; vérifié le 2026-12-11, aucun enregistrement ne pointe vers l'ancienne IP).
 
 ## A vérifier avant chaque migration
 - Repo + branche exacte déployée (`git rev-parse HEAD`, `git status`)
