@@ -165,6 +165,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     image?: string
     port?: number
     compose?: { services?: unknown }
+    deployability?: string
+    services?: Record<string, unknown>
   } | null
   const primaryImage =
     primaryPlan?.source === 'docker-image' && typeof primaryPlan.image === 'string'
@@ -220,6 +222,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           Projets
         </Link>
       </div>
+
+      {primaryPlan?.deployability === 'generated-multiservice-unsupported' && (
+        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+          <p className="font-medium text-foreground">Déploiement automatique non supporté pour cette forme de plan</p>
+          <p className="mt-1 text-muted-foreground">
+            Ce plan détecte plusieurs services{primaryPlan.services ? ` (${Object.keys(primaryPlan.services).join(', ')})` : ''}. Ajoutez un fichier <code className="rounded bg-muted px-1 py-0.5 text-xs">docker-compose.yml</code> (ou <code className="rounded bg-muted px-1 py-0.5 text-xs">compose.yaml</code>) à la racine de l’application pour le déployer. Sans cela, le déploiement sera refusé.
+          </p>
+        </div>
+      )}
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 items-start gap-4">
