@@ -73,9 +73,34 @@ Chaque base, volume ou service doit avoir une politique explicite :
 
 Identifier la ressource → produire un dump/snapshot cohérent → (chiffrer/copier hors site si configuré) → vérifier l'intégrité → enregistrer le résultat → appliquer la rétention → alerter en cas d'échec.
 
+```mermaid
+flowchart LR
+    R[Ressource] --> D[Dump/snapshot cohérent]
+    D --> E[Chiffrement]
+    E --> O[Copie hors site S3/équivalent]
+    O --> V[Vérification intégrité]
+    V --> S[Statut historisé]
+    V -->|échec| A[Alerte]
+```
+
 ## Flux de restauration
 
 Sélectionner la sauvegarde → vérifier sa compatibilité/intégrité → restaurer (assisté en production via Coolify, ou en environnement isolé pour vérification) → valider les données et l'application → obtenir l'approbation opérateur/client si nécessaire → contrôler le service → consigner le résultat.
+
+```mermaid
+sequenceDiagram
+    participant O as Opérateur
+    participant CP as Control Plane
+    participant B as Stockage backup
+    participant T as Cible (isolée/prod)
+
+    O->>CP: Demande restauration
+    CP->>B: Sélectionne sauvegarde + vérifie intégrité
+    CP->>T: Restaure (assistée/isolée)
+    CP->>T: Valide données + service
+    CP-->>O: Résultat (preuve de restauration)
+    Note over O,T: Production: approbation explicite avant bascule
+```
 
 Une tâche réussie ou un fichier présent ne constitue pas une preuve de restauration.
 

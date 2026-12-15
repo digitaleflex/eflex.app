@@ -39,6 +39,32 @@ Le Control Plane actuel est le portail et son worker, pas le Go Engine Axiom.
 
 Le portail valide le tenant/projet → crée l'enregistrement Deployment → met un job BullMQ en file → répond sans attendre le build → le worker traite le job → l'état persiste en PostgreSQL → le portail diffuse événements et notifications.
 
+## Schéma (flux actuel)
+
+```mermaid
+flowchart LR
+    U[Utilisateur] --> UI[Portail Next.js]
+    UI --> API[Route API]
+    API --> AUTH[Better Auth + resolveOrganization]
+    AUTH --> DB[(PostgreSQL Prisma)]
+    API --> Q[BullMQ / Redis]
+    Q --> W[Worker portail]
+    W --> C[Connecteur Coolify]
+    W --> GH[Connecteur GitHub]
+    W --> DB
+    DB --> SSE[SSE / polling]
+    SSE --> UI
+```
+
+Exemple de garde d'entrée (conceptuel) :
+
+```ts
+const session = await getSession();
+const org = await resolveOrganization(session); // tenant explicite
+if (!canManageProjects(org.role)) throw forbidden();
+// puis lecture/écriture limitée à org/projet
+```
+
 ## Évolutions
 
 - Renforcer les frontières entre API HTTP et worker.

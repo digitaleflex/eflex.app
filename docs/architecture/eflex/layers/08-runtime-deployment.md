@@ -15,6 +15,27 @@ Coolify détient l'exécution technique actuelle : création/paramétrage des re
 
 Ne pas exposer les identifiants Coolify aux développeurs.
 
+```mermaid
+flowchart TD
+    W[Worker E-FLEX] -->|API serveur-à-serveur| C[Coolify]
+    C --> A[Application Dockerfile/Nixpacks]
+    C --> S[Stack Compose]
+    A --> R[Runtime / conteneurs]
+    S --> R
+    R --> T[Traefik / TLS / domaine]
+    R --> H[Health check]
+    H --> W
+```
+
+Exemple (conceptuel) de décision de chemin :
+
+```text
+Compose fourni par le dépôt  -> application Coolify type dockercompose
+Dockerfile présent           -> build_pack=dockerfile
+Sinon                        -> build_pack=nixpacks (commandes du BuildPlan)
+Plan multi-services généré sans compose -> refus explicite
+```
+
 ## Modèle de déploiement réel
 
 - Un BuildPlan généré simple correspond à un service applicatif.

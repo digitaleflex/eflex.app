@@ -23,6 +23,29 @@ Bases de données managées, fichiers, médias, volumes Docker, données applica
 - **Bases clientes (PostgreSQL)** : planification de sauvegardes, suivi, restauration assistée et alertes sont intégrés (voir [Layer 11](11-backup-recovery.md) et [client-database-backups.md](../../operations/client-database-backups.md)). La copie hors site dépend de `COOLIFY_BACKUP_S3_STORAGE_UUID` et Redis n'est pas sauvegardé.
 - **Volumes/fichiers clients** : pas de stratégie de sauvegarde intégrée.
 
+## Schéma (séparation des données)
+
+```mermaid
+flowchart LR
+    subgraph PLATFORM[Platform Data - EFLEX]
+        P[(PostgreSQL EFLEX\nusers/orgs/projets/deployments/audit)]
+        R[(Redis/BullMQ)]
+    end
+
+    subgraph CUSTOMER[Customer Data - par projet]
+        DB[(Bases managées\nPostgres/MySQL/MariaDB/Mongo...)]
+        V[(Volumes / fichiers)]
+        C[(Redis/cache applicatif)]
+    end
+
+    CP[Control Plane] --> PLATFORM
+    CP -->|provisionne/pilote| CUSTOMER
+    BK[Backup & Recovery] -. politique distincte .-> PLATFORM
+    BK -. politique distincte .-> CUSTOMER
+```
+
+> Les volumes/bases clients ne partagent pas le stockage plateforme. Un volume persistant n'est pas une sauvegarde.
+
 ## Règles de persistance
 
 - Chaque volume doit être rattaché à une ressource et un projet.

@@ -10,6 +10,24 @@ La règle directrice est **Build once, deploy the immutable artifact**.
 
 Le portail déclenche actuellement le build via Coolify. L'intégration du portail ne configure pas encore un serveur de build dédié ni un pipeline de registre séparé pour toutes les voies. L'isolation complète Build Plane / Runtime Plane est donc **à construire**.
 
+## Schéma (état actuel vs cible)
+
+```mermaid
+flowchart TD
+    subgraph ACTUEL[État actuel]
+        W1[Worker portail] --> C1[Coolify]
+        C1 --> B1[Build sur chemin Coolify]
+        B1 --> R1[Runtime]
+    end
+
+    subgraph CIBLE[Cible Build once, deploy immutable artifact]
+        W2[Worker / pipeline] --> BS[Build worker isolé]
+        BS --> REG[Registre d'images]
+        REG --> RT[Runtime / Coolify]
+        BS -. limites CPU/RAM/disque/durée .- BS
+    end
+```
+
 ## Chemins de build cibles
 
 ### A. Applications simples compatibles

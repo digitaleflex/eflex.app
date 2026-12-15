@@ -13,6 +13,28 @@ Coordonner les tâches de déploiement, de build, de vérification, de sauvegard
 L'état actuel du portail utilise notamment :
 `queued → analyzing → provisioning → building → deploying → live | failed | cancelled`.
 
+```mermaid
+stateDiagram-v2
+    [*] --> queued
+    queued --> analyzing
+    analyzing --> provisioning
+    provisioning --> building
+    building --> deploying
+    deploying --> live
+    queued --> cancelled
+    analyzing --> failed
+    provisioning --> failed
+    building --> failed
+    deploying --> failed
+    analyzing --> cancelled
+    provisioning --> cancelled
+    building --> cancelled
+    deploying --> cancelled
+    live --> [*]
+    failed --> [*]
+    cancelled --> [*]
+```
+
 Toute extension de cette machine doit rester compatible avec les données historiques, les événements, l'interface et les tests.
 
 ## Responsabilités
