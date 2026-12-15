@@ -1,8 +1,27 @@
 # Contrat `BuildPlan` ↔ déployabilité (EPRO-01)
 
-> **Statut :** proposition (documentation uniquement, aucun changement de code).  
+> **Statut :** implémenté partiellement (contrat EPRO-01 en code ; reste UX/migration legacy).  
 > **Issue :** `EPRO-01` — [docs/roadmap/engine-pro-issues.md](../../../roadmap/engine-pro-issues.md).  
 > **Portée :** chemin produit actuel portail Next.js → API/Prisma → BullMQ/Redis → worker → Coolify. Axiom est gelé ([ADR-0012](../../../adr/0012-eflex-production-coolify-axiom-paused.md)) et hors périmètre.
+
+## Implémentation (état)
+
+**Implémenté (code) :**
+
+- Types détecteur : `BuildPlanDeployability` + champ `deployability` sur `BuildPlan`.
+- Schéma : `schema/v1.json` (`deployability` enum + contraintes de cohérence).
+- Détecteurs : renseignement de `deployability` (dont `detect` inline/static).
+- Décision portail : `deploy-plan` branche la décision sur le contrat (source unique) avec garde-fou legacy.
+- Worker : garde-fou sur plan non déployable automatiquement.
+- API : gardes sur création et redéploiement (refus avant mise en file quand le plan l'exige).
+- UI : avertissement sur la page projet pour les plans nécessitant une action.
+- Tests : couverture détecteur/schéma/deploy-plan/worker/API (mapping), dont le smoke mapping EPRO-02 dans `portail/src/lib/deploy-plan.test.ts`.
+
+**Reste à faire :**
+
+- UI flux création/analyse : afficher l'état de déployabilité de façon explicite avant lancement.
+- Stratégie plans legacy en base : migration ou normalisation/validation en lecture pour les plans sans `deployability`.
+- Renderer : métadonnées/alignement si nécessaire (sans devenir source de vérité).
 
 ## Contexte / problème actuel
 
@@ -262,10 +281,9 @@ Les messages doivent rester en français, actionnables, sans fuite de secret.
 
 ## Limites / hors périmètre
 
-- **Pas d'implémentation dans cette issue** : ce document ne modifie aucun code.
-- **Pas de support multi-services généré** : le contrat rend le refus explicite ; il ne crée pas une voie de génération/déploiement compose. La stratégie produit fait l'objet d'EPRO-05 / ADR-0013.
+- **Support multi-services généré** : non ouvert. Le contrat rend le refus explicite ; il ne crée pas une voie de génération/déploiement compose. La stratégie produit fait l'objet d'EPRO-05 / ADR-0020.
 - **Pas de reprise Axiom** : aucun rapprochement avec `services/engine`, `services/agent`, `services/orchestrator`.
-- **Pas de migration automatique des données legacy** : les plans déjà stockés en base peuvent ne pas avoir `deployability`. La stratégie de compatibilité doit être définie à l'implémentation (valeur dérivée en lecture ou migration de données contrôlée), sans casser les projets existants.
+- **Plans legacy en base** : des plans déjà stockés peuvent ne pas avoir `deployability`. La compatibilité legacy est gardée en lecture/décision (garde-fou), mais la migration/normalisation explicite reste à traiter.
 - **`docker-image` source plans** : le worker gère aujourd'hui des plans `source: "docker-image"` (`isDockerImageSourcePlan` / `isDockerImagePlan`) qui ne font pas partie du contrat `BuildPlan` détecteur. L'implémentation devra décider soit d'étendre explicitement le contrat, soit de conserver un chemin séparé documenté. Ne pas mélanger implicitement.
 - **eflex-config multi-services** : une config explicite peut décrire plusieurs services. Sans compose fourni, elle doit être considérée comme non déployable automatiquement dans l'état actuel du portail, sauf décision contraire documentée.
 - **Pas de promesse de support Laravel complet** : la détection Laravel reste utile, mais la déployabilité automatique multi-services n'est pas ouverte par EPRO-01.

@@ -57,6 +57,8 @@
 
 ## EPRO-02 (P0) — Matrice de support certifiée + preuves automatiques
 
+**Statut : partiel (matrice + smoke test mapping ; reste fixtures réelles/smoke déploiement).**
+
 **Problème.** La couverture réelle n’est pas exprimée comme matrice certifiée. “Détecté” est confondu avec “déployable correctement”.
 
 **Résultat attendu.**
@@ -146,6 +148,8 @@
 ---
 
 ## EPRO-05 (P1) — Voie multi-services / Laravel / workers
+
+**Statut : partiel (ADR-0020 proposé ; garde-fous multi-services déjà en place via EPRO-01).**
 
 **Problème.** Laravel détecte app/web/queue/scheduler, mais le portail refuse les plans générés multi-services sans compose. Les utilisateurs ont une détection “positive” puis un blocage.
 

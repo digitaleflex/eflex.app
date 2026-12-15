@@ -22,6 +22,12 @@ Niveaux observés dans la matrice :
 - **Rendu artefacts** : `@eflex/renderer` (`render.ts`, `dockerfile.ts`, `deploy.ts`) produit des artefacts cohérents.
 - **Déploiement portail/Coolify** : décision réelle du worker (`portail/src/worker.ts`) et de `lib/deploy-plan.ts` (build pack, domaines, volumes, compose, refus).
 
+## État de preuve (2026-12-15)
+
+- **EPRO-01 (contrat de déployabilité) — implémenté dans le code** : champ `deployability` présent dans les types détecteur, le schéma (`schema/v1.json`, enum + contraintes), les détecteurs (dont `static-inline`), la décision `deploy-plan`, le garde-fou worker, les gardes API (création / redéploiement) et l'avertissement sur la page projet. Tests associés présents.
+- **EPRO-02 (smoke mapping) — preuve automatique partielle** : un test de mapping existe dans `portail/src/lib/deploy-plan.test.ts` (`"support matrix (EPRO-02 smoke)"`). Il valide la décision `plan → deployability / build pack` sur des cas représentatifs, **sans déploiement réel**.
+- **Non prouvé à ce stade** : smoke de déploiement Coolify réel, fixtures `realworld/` anonymisées, ni script de smoke bout en bout.
+
 ## Matrice
 
 | Stack / signal | Détection | Plan généré | Rendu artefacts | Déploiement portail/Coolify | Statut | Limites / prérequis | Preuve à ajouter |
