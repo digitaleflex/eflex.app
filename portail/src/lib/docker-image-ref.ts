@@ -23,7 +23,42 @@ export function isPublicRegistryHost(hostWithPort: string): boolean {
  * Accepte `nom[:tag][@digest]`, avec registre/hôte optionnel.
  * Refuse les espaces, caractères shell, et formes manifestement ambiguës.
  */
-export function isValidDockerImageRef(value: string): boolean {
+const DEFAULT_REGISTRY_HOSTS = ['docker.io', 'index.docker.io', 'ghcr.io', 'quay.io', 'registry.gitlab.com', 'gcr.io', 'public.ecr.aws']
+
+export function normalizeRegistryHost(input: string): string | null {
+  const raw = input.trim().toLowerCase()
+  if (!raw) return null
+  const noScheme = raw.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+  const host = noScheme.replace(/:\d{2,5}$/, '')
+  // reuse public host rule
+  if (!isPublicRegistryHost(host.includes(':') ? host : host)) return null
+  // must look like hostname
+  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(host) || !host.includes('.')) {
+    // allow docker.io style? docker.io has dot
+    return null
+  }
+  return host
+}
+
+export function normalizeRegistryHosts(values: readonly unknown[]): string[] {
+  const out: string[] = []
+  for (const v of values) {
+    if (typeof v !== 'string') continue
+    const n = normalizeRegistryHost(v)
+    if (n && !out.includes(n)) out.push(n)
+  }
+  return out
+}
+
+export function allowedRegistryHosts(env: Record<string, string | undefined> = process.env): string[] {
+  const extra = (env.EFLEX_ALLOWED_REGISTRIES ?? '')
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return normalizeRegistryHosts([...DEFAULT_REGISTRY_HOSTS, ...extra])
+}
+
+export function isValidDockerImageRef(value: string, allowlist?: ReadonlySet<string> | readonly string[]): boolean {
   const ref = value.trim()
   if (ref.length === 0 || ref.length > 255) return false
   if (/[\s"'`$\\<>|;&]/.test(ref)) return false
@@ -48,16 +83,20 @@ export function isValidDockerImageRef(value: string): boolean {
 
   if (remainder.length === 0) return false
 
+  const allow = allowlist ? new Set(Array.isArray(allowlist) ? allowlist : [...allowlist]) : null
   const firstSlash = remainder.indexOf('/')
   if (firstSlash !== -1) {
     const first = remainder.slice(0, firstSlash)
     if (first === 'localhost' || first.includes('.') || first.includes(':')) {
       if (!HOST_RE.test(first)) return false
       if (!isPublicRegistryHost(first)) return false
+      const host = first.replace(/:\d{2,5}$/, '').toLowerCase()
+      if (allow && !allow.has(host)) return false
       const path = remainder.slice(firstSlash + 1)
       return path.length > 0 && NAME_RE.test(path)
     }
   }
+  if (allow && !allow.has('docker.io') && !allow.has('index.docker.io')) return false
   return NAME_RE.test(remainder)
 }
 

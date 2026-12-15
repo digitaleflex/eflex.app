@@ -9,6 +9,11 @@ import { diagnoseFailure, type Diagnosis } from '@/lib/deployment-diagnosis'
  * (cause + action + noms des variables manquantes, jamais leurs valeurs) est transmis.
  * Les journaux lisibles passent par la route dédiée, qui masque les secrets.
  */
+export type DeploymentStage = {
+  status: string
+  at: string
+}
+
 export type DeploymentItemData = {
   id: string
   status: string

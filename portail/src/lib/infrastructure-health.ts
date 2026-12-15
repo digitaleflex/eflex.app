@@ -602,3 +602,101 @@ export function formatLatency(ms: number | null | undefined): string {
   if (ms < 1000) return `${Math.round(ms)} ms`
   return `${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s`
 }
+
+
+/* ------------------------------------------------------------------ */
+/* Capacity (disk/db/events) — used by retention + admin UI           */
+/* ------------------------------------------------------------------ */
+
+export type CapacityUnit = 'percent' | 'bytes'
+
+export interface CapacityMetric {
+  key: string
+  label: string
+  value: number | null
+  unit: CapacityUnit
+  level: HealthLevel
+  warning: number
+  danger: number
+}
+
+export interface CapacityMetrics {
+  diskPercent: number | null
+  inodesPercent: number | null
+  databaseBytes: number | null
+  events: number | null
+}
+
+export interface CapacityThresholds {
+  diskWarningPercent: number
+  diskDangerPercent: number
+  inodesWarningPercent: number
+  inodesDangerPercent: number
+  databaseWarningBytes: number
+  databaseDangerBytes: number
+}
+
+export interface CapacityEvaluation {
+  level: HealthLevel
+  disk: CapacityMetric
+  inodes: CapacityMetric
+  database: CapacityMetric
+  events: number | null
+  exceeded: CapacityMetric[]
+}
+
+function clampPercentThreshold(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback
+  return Math.min(100, Math.max(1, Math.round(value)))
+}
+
+function bytesFromMbEnv(env: Record<string, string | undefined>, name: string, fallbackMb: number): number {
+  const raw = Number(env[name])
+  const mb = Number.isFinite(raw) && raw > 0 ? raw : fallbackMb
+  return Math.round(mb * 1024 * 1024)
+}
+
+export function readCapacityThresholds(env: Record<string, string | undefined> = process.env): CapacityThresholds {
+  return {
+    diskWarningPercent: clampPercentThreshold(Number(env.CAPACITY_DISK_WARNING_PERCENT ?? 80), 80),
+    diskDangerPercent: clampPercentThreshold(Number(env.CAPACITY_DISK_DANGER_PERCENT ?? 90), 90),
+    inodesWarningPercent: clampPercentThreshold(Number(env.CAPACITY_INODES_WARNING_PERCENT ?? 80), 80),
+    inodesDangerPercent: clampPercentThreshold(Number(env.CAPACITY_INODES_DANGER_PERCENT ?? 90), 90),
+    databaseWarningBytes: bytesFromMbEnv(env, 'CAPACITY_DB_WARNING_MB', 1024),
+    databaseDangerBytes: bytesFromMbEnv(env, 'CAPACITY_DB_DANGER_MB', 2048),
+  }
+}
+
+function levelFromValue(value: number | null, warning: number, danger: number): HealthLevel {
+  if (value === null || !Number.isFinite(value)) return 'unknown'
+  if (value >= danger) return 'danger'
+  if (value >= warning) return 'warning'
+  return 'ok'
+}
+
+function metric(
+  key: string,
+  label: string,
+  value: number | null,
+  unit: CapacityUnit,
+  warning: number,
+  danger: number,
+): CapacityMetric {
+  return { key, label, value, unit, level: levelFromValue(value, warning, danger), warning, danger }
+}
+
+export function evaluateCapacity(metrics: CapacityMetrics, thresholds: CapacityThresholds): CapacityEvaluation {
+  const disk = metric('disk', 'Disque', metrics.diskPercent, 'percent', thresholds.diskWarningPercent, thresholds.diskDangerPercent)
+  const inodes = metric('inodes', 'Inodes', metrics.inodesPercent, 'percent', thresholds.inodesWarningPercent, thresholds.inodesDangerPercent)
+  const database = metric('database', 'Base PostgreSQL', metrics.databaseBytes, 'bytes', thresholds.databaseWarningBytes, thresholds.databaseDangerBytes)
+  const exceeded = [disk, inodes, database].filter((m) => m.level === 'warning' || m.level === 'danger')
+  return {
+    level: worstLevel([disk.level, inodes.level, database.level]),
+    disk,
+    inodes,
+    database,
+    events: metrics.events,
+    exceeded,
+  }
+}
+
