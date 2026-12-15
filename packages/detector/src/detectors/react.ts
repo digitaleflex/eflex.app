@@ -18,6 +18,7 @@ export function detectReact(ctx: DetectionContext): Candidate | null {
   const pm = ctx.packageManager();
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'react',
     runtime: 'static@1',
     root: '',

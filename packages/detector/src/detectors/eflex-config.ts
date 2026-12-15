@@ -227,12 +227,22 @@ export function detectEflexConfig(ctx: DetectionContext): EflexConfigOutcome | n
     integerInRange(config.port, 1, 65535) ??
     (services ? firstServicePort(services) ?? 80 : 3000);
 
+  const deployability =
+    framework === 'compose'
+      ? 'compose-provided'
+      : framework === 'docker'
+        ? 'dockerfile-provided'
+        : services && Object.keys(services).length > 1
+          ? 'generated-multiservice-unsupported'
+          : 'single-service-generated';
+
   const plan: BuildPlan = {
     version: 1,
     framework,
     runtime,
     root,
     port,
+    deployability,
   };
 
   if (root !== '') plan.repoRoot = repoRootFromApp(root);
@@ -290,6 +300,16 @@ export function detectEflexConfig(ctx: DetectionContext): EflexConfigOutcome | n
 
   const buildArgs = sanitizeStringMap(config.buildArgs, 100);
   if (buildArgs) plan.buildArgs = buildArgs;
+
+  if (framework === 'compose') {
+    plan.deployability = 'compose-provided';
+  } else if (framework === 'docker') {
+    plan.deployability = 'dockerfile-provided';
+  } else if (services && Object.keys(services).length > 1) {
+    plan.deployability = 'generated-multiservice-unsupported';
+  } else {
+    plan.deployability = 'single-service-generated';
+  }
 
   return {
     candidate: {

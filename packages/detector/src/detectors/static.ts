@@ -73,6 +73,7 @@ export function detectStaticBuild(ctx: DetectionContext): Candidate | null {
   const pm = ctx.packageManager();
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'static',
     runtime: 'static@1',
     root: '',
@@ -103,6 +104,7 @@ export function detectStaticIndex(ctx: DetectionContext): Candidate | null {
   if (rootIndex) {
     const plan: BuildPlan = {
       version: 1,
+      deployability: 'single-service-generated',
       framework: 'static',
       runtime: 'static@1',
       root: '',
@@ -135,6 +137,7 @@ export function detectStaticIndex(ctx: DetectionContext): Candidate | null {
   if (nested) {
     const plan: BuildPlan = {
       version: 1,
+      deployability: 'single-service-generated',
       framework: 'static',
       runtime: 'static@1',
       root: '',

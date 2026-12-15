@@ -524,6 +524,7 @@ export function detectAt(view: RepoView, root: string, allowMonorepo: boolean): 
             runtime: 'static@1',
             root: '',
             port: 80,
+            deployability: 'single-service-generated',
           },
           confidence: 0.7,
           framework: 'static',

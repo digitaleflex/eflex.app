@@ -210,6 +210,7 @@ export function detectNest(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'node',
     runtime: runtime.runtime,
     root: '',
@@ -251,6 +252,7 @@ export function detectServerFramework(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'node',
     runtime: runtime.runtime,
     root: '',
@@ -287,6 +289,7 @@ export function detectNodeFallback(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'node',
     runtime: runtime.runtime,
     root: '',

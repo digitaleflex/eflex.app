@@ -36,6 +36,16 @@ export interface ComposeContext {
   service?: string;
 }
 
+/**
+ * Déployabilité explicite du plan sur le chemin portail/Coolify actuel.
+ * Source unique pour décider si le portail peut déployer automatiquement.
+ */
+export type BuildPlanDeployability =
+  | 'single-service-generated'
+  | 'compose-provided'
+  | 'dockerfile-provided'
+  | 'generated-multiservice-unsupported';
+
 export interface BuildPlan {
   version: 1;
   framework: Framework;
@@ -78,6 +88,8 @@ export interface BuildPlan {
     cpu?: number;
     memoryMb?: number;
   };
+  /** Capacité de déploiement automatique sur le chemin portail/Coolify actuel. */
+  deployability?: BuildPlanDeployability;
 }
 
 export type Framework =

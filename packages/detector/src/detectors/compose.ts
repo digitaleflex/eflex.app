@@ -58,6 +58,7 @@ export function detectCompose(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'compose-provided',
     framework: 'compose',
     runtime: 'docker@1',
     root: '',

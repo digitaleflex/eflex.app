@@ -165,6 +165,7 @@ export function detectDocker(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'dockerfile-provided',
     framework: 'docker',
     runtime: 'docker@1',
     root: '',

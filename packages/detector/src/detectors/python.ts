@@ -106,6 +106,7 @@ export function detectPython(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'python',
     runtime: version.runtime,
     root: '',

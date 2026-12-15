@@ -35,6 +35,7 @@ export function detectNext(ctx: DetectionContext): Candidate | null {
 
   const plan: BuildPlan = {
     version: 1,
+    deployability: 'single-service-generated',
     framework: 'nextjs',
     runtime: runtime.runtime,
     root: '',
