@@ -1,0 +1,13 @@
+[Unit]
+Description=Eflex — sauvegarde chiffrée d'acme.json (04:15 quotidien)
+Documentation=file:///home/fantome/eflex/docs/operations/sequestre-cles.md
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=15min
+AccuracySec=1min
+Persistent=true
+Unit=eflex-acme-backup.service
+
+[Install]
+WantedBy=timers.target

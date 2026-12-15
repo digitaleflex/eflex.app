@@ -1,0 +1,25 @@
+[Unit]
+Description=Eflex — sauvegarde chiffrée d'acme.json (certificats Traefik)
+Documentation=file:///home/fantome/eflex/docs/operations/sequestre-cles.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Lecture de /traefik/acme.json (root) : privilèges minimaux + durcissement.
+User=root
+Group=root
+WorkingDirectory=/home/fantome/eflex
+Environment=EFLEX_BACKUP_DIR=/home/fantome/backups/eflex
+ExecStart=/bin/bash /home/fantome/eflex/scripts/backup-traefik-acme.sh
+SyslogIdentifier=eflex-acme-backup
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=10min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/fantome/backups/eflex
