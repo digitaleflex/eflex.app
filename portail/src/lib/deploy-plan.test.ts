@@ -285,7 +285,7 @@ describe('deploymentKind (EPRO-01 deployability)', () => {
 
   it('falls back to legacy heuristic when deployability is missing', async () => {
     const { deploymentKind } = await import('./deploy-plan')
-    const legacyMulti = { version: 1, framework: 'laravel', runtime: 'php@8.3', root: '', port: 9000 } as any
+    const legacyMulti = { version: 1, framework: 'laravel', runtime: 'php@8.3', root: '', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } } } as any
     const artifacts = { services: ['app', 'web'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
     expect(deploymentKind(legacyMulti, artifacts)).toBe('multiple-without-compose')
   })

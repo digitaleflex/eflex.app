@@ -292,22 +292,28 @@ export type DeploymentKind =
  * Garde-fou legacy : si `deployability` est absent (ancien plan stocké),
  * on retombe sur l'heuristique historique pour ne pas casser les projets existants.
  */
-export function deploymentKind(plan: BuildPlan, artifacts: DeploymentArtifacts): DeploymentKind {
+/**
+ * Normalise la déployabilité d'un plan (compat legacy : anciens plans sans champ).
+ * Source unique pour l'inférence legacy.
+ */
+export function planDeployability(plan: BuildPlan): NonNullable<BuildPlan['deployability']> {
   const d = (plan as BuildPlan & { deployability?: string }).deployability
+  if (d === 'single-service-generated' || d === 'compose-provided' || d === 'dockerfile-provided' || d === 'generated-multiservice-unsupported') return d
+  if (plan.framework === 'compose') return 'compose-provided'
+  if (plan.framework === 'docker') return 'dockerfile-provided'
+  if (plan.services && Object.keys(plan.services).length > 1) return 'generated-multiservice-unsupported'
+  return 'single-service-generated'
+}
+
+export function deploymentKind(plan: BuildPlan, artifacts: DeploymentArtifacts): DeploymentKind {
+  const d = planDeployability(plan)
   if (d === 'compose-provided') {
     return artifacts.repositoryCompose ? 'compose' : 'invalid-compose'
-  }
-  if (d === 'dockerfile-provided' || d === 'single-service-generated') {
-    return 'single'
   }
   if (d === 'generated-multiservice-unsupported') {
     return 'multiple-without-compose'
   }
-  // Legacy fallback (plans persistés avant EPRO-01).
-  if (plan.framework === 'compose') {
-    return artifacts.repositoryCompose ? 'compose' : 'invalid-compose'
-  }
-  return artifacts.services.length > 1 ? 'multiple-without-compose' : 'single'
+  return 'single'
 }
 
 export function isDockerImageSourcePlan(plan: unknown): boolean {
