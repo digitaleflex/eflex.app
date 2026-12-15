@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/session'
-import { hasAdminPermission, normalizeAdminRole, type AdminPermission } from '@/lib/admin-rbac'
+import { ADMIN_ROLES, hasAdminPermission, normalizeAdminRole, type AdminPermission } from '@/lib/admin-rbac'
 
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>
 
@@ -19,6 +19,33 @@ export function adminTwoFactorRequired(now = Date.now()): boolean {
 }
 
 /** Date limite de grâce 2FA admin : null = enforcement immédiat, 'never' = désactivé. */
+
+/** Valeurs de rôle considérées comme admin en base (inclut l'ancien rôle `admin`). */
+export const ADMIN_ROLE_VALUES = ['admin', ...ADMIN_ROLES] as const
+
+export type OffboardBlockReason = 'self' | 'last_admin' | 'not_admin'
+
+/** Bloque un offboarding dangereux (soi-même, cible non admin, dernier admin actif). */
+export function offboardBlock(input: {
+  actorId: string
+  targetId: string
+  targetRole: string | null
+  targetBanned: boolean
+  activeAdminCount: number
+}): { reason: OffboardBlockReason; message: string } | null {
+  if (input.actorId === input.targetId) {
+    return { reason: 'self', message: "Vous ne pouvez pas retirer votre propre accès administrateur." }
+  }
+  const targetIsAdmin = normalizeAdminRole(input.targetRole) !== null
+  if (!targetIsAdmin) {
+    return { reason: 'not_admin', message: "Ce compte n'est pas un administrateur actif." }
+  }
+  // `activeAdminCount` compte les admins non suspendus ; si la cible en fait partie et que c'est le dernier, on bloque.
+  if (!input.targetBanned && input.activeAdminCount <= 1) {
+    return { reason: 'last_admin', message: "Impossible de retirer le dernier administrateur actif." }
+  }
+  return null
+}
 export function adminTwoFactorDeadline(): Date | 'never' | null {
   const raw = process.env.ADMIN_2FA_ENFORCE_AFTER?.trim() || ''
   if (raw.toLowerCase() === 'never') return 'never'
