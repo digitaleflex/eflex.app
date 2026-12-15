@@ -21,7 +21,7 @@
 
 ## EPRO-01 (P0) — Contrat `BuildPlan` ↔ capacité de déploiement explicite
 
-**Statut : partiel (implémenté : contrat type/schéma/détecteurs + décision deploy-plan/worker + garde API création/redéploiement + tests). Reste : affichage UI explicite, migration/validation legacy des plans stockés.**
+**Statut : implémenté (MVP).** Contrat type/schéma/détecteurs, décision `deploy-plan` (source unique + normalisation legacy), garde worker, gardes API création/redéploiement, avertissement UI analyse/projet, tests. Reste : migration explicite des anciens plans stockés en base si validation stricte nécessaire.
 
 **Problème.** Le détecteur peut produire un plan valide (ex. Laravel multi-services) alors que le portail refuse son déploiement sans compose fourni (`portail/src/worker.ts` : “plan généré multi-services → refus explicite”). L’écart “détecté” vs “déployable” doit être porté par le contrat, pas découvert à l’exécution.
 
