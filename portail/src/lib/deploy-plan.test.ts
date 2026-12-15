@@ -290,6 +290,30 @@ describe('deploymentKind (EPRO-01 deployability)', () => {
     expect(deploymentKind(legacyMulti, artifacts)).toBe('multiple-without-compose')
   })
 })
+
+describe('support matrix (EPRO-02 smoke)', () => {
+  it('maps representative plans to expected deploy decision', async () => {
+    const { buildProjectArtifacts, deploymentKind, effectiveBuildPack } = await import('./deploy-plan')
+    const base = { version: 1 as const, root: '', port: 3000, runtime: 'node@22' }
+    const cases = [
+      { plan: { ...base, framework: 'nextjs', deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
+      { plan: { ...base, framework: 'nuxt', deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
+      { plan: { ...base, framework: 'python', runtime: 'python@3.12', port: 8000, deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
+      { plan: { ...base, framework: 'go', runtime: 'go@1.22', port: 8080, deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
+      { plan: { ...base, framework: 'static', runtime: 'static@1', port: 80, deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
+      { plan: { ...base, framework: 'docker', runtime: 'docker@1', deployability: 'dockerfile-provided' }, kind: 'single', pack: 'dockerfile' },
+      { plan: { ...base, framework: 'compose', runtime: 'docker@1', port: 80, compose: { location: '/docker-compose.yml', services: ['web'] }, deployability: 'compose-provided' }, kind: 'compose', pack: 'dockercompose' },
+      { plan: { ...base, framework: 'laravel', runtime: 'php@8.3', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } }, deployability: 'generated-multiservice-unsupported' }, kind: 'multiple-without-compose', pack: 'nixpacks' },
+    ] as const
+    for (const c of cases) {
+      const artifacts = c.kind === 'compose'
+        ? ({ services: [], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } } as any)
+        : buildProjectArtifacts(c.plan as any, 'proj', 'proj.eflex.app')
+      expect(deploymentKind(c.plan as any, artifacts)).toBe(c.kind)
+      expect(effectiveBuildPack(c.plan as any)).toBe(c.pack)
+    }
+  })
+})
 describe('normalizeJsCommand', () => {
   const npmPlan = { packageManager: 'npm', port: 3000 } as BuildPlan
   const pnpmPlan = { packageManager: 'pnpm', port: 3000 } as BuildPlan
