@@ -27,6 +27,8 @@ import {
 import { inspectCompose, type ComposeInspection } from '@/lib/compose-safety'
 import { fetchRepositoryFile } from '@/lib/repo-file'
 import { isTerminal, planStep, TERMINAL_STATUSES, type DeploymentStatus } from '@/lib/deployment-state'
+import { parseGitHubUrl } from '@/lib/github-url'
+import { resolveProjectToken } from '@/lib/git-credentials'
 import { expireStaleDeployments, WATCHDOG_INTERVAL_MS } from '@/lib/deployment-watchdog'
 import { startBillingMaintenance } from '@/lib/billing-renewal'
 import { startAccompanimentMaintenance } from '@/lib/accompaniment'
@@ -38,13 +40,10 @@ import { reconcileDeploymentQueue, RECONCILE_INTERVAL_MS } from '@/lib/queue-rec
 import { COOLIFY_FAILED, COOLIFY_LIVE } from '@/lib/coolify-status'
 import { announceDeploymentStatus } from '@/lib/deployment-events'
 import { diagnoseFailure } from '@/lib/deployment-diagnosis'
-import { resolveProjectToken } from '@/lib/git-credentials'
 import { createDeployKey, deleteDeployKey } from '@/lib/github-app'
-import { parseGitHubUrl } from '@/lib/github-url'
 import { persistCreatedAppId } from '@/lib/coolify-app-id'
 import { generateDeployKeyPair } from '@/lib/ssh-key'
 import { waitForTls } from '@/lib/tls'
-import { smokeCheckUrl } from '@/lib/http-smoke'
 import { pushEnvironmentVariables } from '@/lib/env-sync'
 import { isCommitSha } from '@/lib/deployment-rollback'
 import { collectProjectSecretValues, maskAndRedactSecrets } from '@/lib/log-lines'
@@ -946,19 +945,6 @@ async function monitorDeployment(
         }
         if (!tls.ok) console.warn(`[eflex/worker] ${line}`)
       }
-    }
-
-    // Contrôle HTTP léger : détecte une page en erreur (5xx ou erreur serveur
-    // Next.js rendue en 200) que le statut « live » de l'hébergeur ne voit pas.
-    // Avertissement uniquement : ne rétrograde jamais un déploiement live.
-    if (context.domain) {
-      const smokeUrl = `https://${context.domain}/`
-      const smoke = await smokeCheckUrl(smokeUrl)
-      const smokeLine = smoke.ok
-        ? `[HTTP] Page d'accueil accessible sur ${smokeUrl} (HTTP ${smoke.status ?? 'ok'}).`
-        : `[HTTP] Avertissement sur ${smokeUrl} : ${smoke.reason ?? 'réponse invalide'}. L'application est déployée, mais la page d'accueil semble en erreur — consultez les logs de l'application.`
-      await appendLogs(deploymentId, smokeLine)
-      if (!smoke.ok) console.warn(`[eflex/worker] ${smokeLine}`)
     }
   } else {
     // Toujours en cours : on garde `deploying`, l'interface interroge l'API.
