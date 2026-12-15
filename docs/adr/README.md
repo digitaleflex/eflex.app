@@ -39,5 +39,6 @@ Context · Decision · Consequences · Alternatives considered (when relevant) �
 | [0017](0017-semver-release-please.md) | SemVer strict, release-please et version globale du monorepo | Accepted |
 | [0018](0018-eflex-build-fleet-integration-contract.md) | Contrat d’intégration E-FLEX App ↔ Build Fleet (phase 6) | Accepted |
 | [0019](0019-portail-ui-composition-primitives.md) | Composition UI du portail : primitives, conventions et garde-fous | Accepted |
+| [0020](0020-generated-multiservice-strategy.md) | Stratégie de déploiement pour les plans multi-services générés (Laravel / workers) | Proposed |
 
 Note: the initial plan named "OpenTelemetry-based observability" for ADR-0006. The accepted ADR-0006 records structured logs + Prometheus-compatible metrics for V0.1, with OpenTelemetry tracing deferred (see ADR text).
