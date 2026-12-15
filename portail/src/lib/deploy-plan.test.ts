@@ -266,6 +266,30 @@ describe('coolifyApplicationSettings', () => {
   })
 })
 
+
+describe('deploymentKind (EPRO-01 deployability)', () => {
+  it('uses deployability as source of truth', async () => {
+    const { buildProjectArtifacts, deploymentKind } = await import('./deploy-plan')
+    const base = { version: 1 as const, runtime: 'node@22', root: '', port: 3000 }
+    const single = buildProjectArtifacts({ ...base, framework: 'nextjs', deployability: 'single-service-generated' } as any, 'p', 'p.eflex.app')
+    expect(deploymentKind({ ...base, framework: 'nextjs', deployability: 'single-service-generated' } as any, single)).toBe('single')
+
+    const composePlan = { ...base, framework: 'compose' as const, runtime: 'docker@1', port: 80, compose: { location: '/docker-compose.yml', services: ['web'] }, deployability: 'compose-provided' as const }
+    const composeArtifacts = { services: [], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } } as any
+    expect(deploymentKind(composePlan as any, composeArtifacts)).toBe('compose')
+
+    const laravel = { ...base, framework: 'laravel' as const, runtime: 'php@8.3', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } }, deployability: 'generated-multiservice-unsupported' as const }
+    const laravelArtifacts = { services: ['app', 'web'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
+    expect(deploymentKind(laravel as any, laravelArtifacts)).toBe('multiple-without-compose')
+  })
+
+  it('falls back to legacy heuristic when deployability is missing', async () => {
+    const { deploymentKind } = await import('./deploy-plan')
+    const legacyMulti = { version: 1, framework: 'laravel', runtime: 'php@8.3', root: '', port: 9000 } as any
+    const artifacts = { services: ['app', 'web'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
+    expect(deploymentKind(legacyMulti, artifacts)).toBe('multiple-without-compose')
+  })
+})
 describe('normalizeJsCommand', () => {
   const npmPlan = { packageManager: 'npm', port: 3000 } as BuildPlan
   const pnpmPlan = { packageManager: 'pnpm', port: 3000 } as BuildPlan

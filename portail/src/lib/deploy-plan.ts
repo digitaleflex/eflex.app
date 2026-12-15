@@ -287,7 +287,23 @@ export type DeploymentKind =
   | 'multiple-without-compose'
   | 'invalid-compose'
 
+/**
+ * Déployabilité portée par le contrat BuildPlan (source unique).
+ * Garde-fou legacy : si `deployability` est absent (ancien plan stocké),
+ * on retombe sur l'heuristique historique pour ne pas casser les projets existants.
+ */
 export function deploymentKind(plan: BuildPlan, artifacts: DeploymentArtifacts): DeploymentKind {
+  const d = (plan as BuildPlan & { deployability?: string }).deployability
+  if (d === 'compose-provided') {
+    return artifacts.repositoryCompose ? 'compose' : 'invalid-compose'
+  }
+  if (d === 'dockerfile-provided' || d === 'single-service-generated') {
+    return 'single'
+  }
+  if (d === 'generated-multiservice-unsupported') {
+    return 'multiple-without-compose'
+  }
+  // Legacy fallback (plans persistés avant EPRO-01).
   if (plan.framework === 'compose') {
     return artifacts.repositoryCompose ? 'compose' : 'invalid-compose'
   }
