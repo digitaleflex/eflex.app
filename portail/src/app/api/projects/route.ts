@@ -9,7 +9,7 @@ import { analyzeGitHubRepo, type RepoAnalysis } from '@/lib/repo-analysis'
 import { errorResponse, normalizeRoot, repoFields, resolveRepo } from '@/lib/analysis-request'
 import { resolveUserRepoToken } from '@/lib/git-credentials'
 import { assertCryptoConfig, encrypt } from '@/lib/crypto'
-import { buildProjectArtifacts, effectiveBuildPack } from '@/lib/deploy-plan'
+import { buildProjectArtifacts, deploymentKind, effectiveBuildPack } from '@/lib/deploy-plan'
 import { enqueueProjectDeployment } from '@/lib/project-deployments'
 import { projectDomain, uniqueSlug } from '@/lib/project-slug'
 import {
@@ -349,6 +349,30 @@ export async function POST(request: NextRequest) {
       { error: error instanceof Error ? error.message : 'Impossible de préparer le déploiement.' },
       { status: 422 },
     )
+  }
+
+  for (const app of selected) {
+    const appArtifacts = app === primaryApp ? artifacts : buildProjectArtifacts(app.plan, slug)
+    const kind = deploymentKind(app.plan, appArtifacts)
+    if (kind === 'multiple-without-compose') {
+      return NextResponse.json(
+        {
+          error:
+            `L’application « ${app.name} » nécessite plusieurs services (${appArtifacts.services.join(', ')}) mais aucun compose fourni n’est déployable automatiquement. ` +
+            'Ajoutez un fichier docker-compose.yml (ou compose.yaml) à la racine de l’application, puis relancez.',
+        },
+        { status: 422 },
+      )
+    }
+    if (kind === 'invalid-compose') {
+      return NextResponse.json(
+        {
+          error:
+            `L’application « ${app.name} » déclare un compose mais aucun fichier docker-compose.yml/compose.yaml exploitable n’a été trouvé.`,
+        },
+        { status: 422 },
+      )
+    }
   }
 
   // 4. Le projet, ses applications et ses variables, ensemble ou pas du tout.

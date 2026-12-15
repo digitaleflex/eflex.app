@@ -61,6 +61,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   // Pré-vérifications (#164) : on s'arrête avant la file si le déploiement échouerait à coup sûr.
   const envKeys = (await prisma.envVar.findMany({ where: { projectId: project.id }, select: { key: true } })).map((v) => v.key)
+  const plan = project.plan as { deployability?: string; framework?: string; services?: Record<string, unknown>; compose?: { services?: string[] } } | null
+  if (plan?.deployability === 'generated-multiservice-unsupported' || (plan?.framework !== 'compose' && plan?.services && Object.keys(plan.services).length > 1 && plan?.deployability !== 'single-service-generated' && plan?.deployability !== 'dockerfile-provided')) {
+    // Compat legacy : si deployability absent, on ne bloque pas ici (le worker garde-fou).
+    if (plan?.deployability === 'generated-multiservice-unsupported') {
+      return NextResponse.json(
+        { error: 'Ce projet nécessite plusieurs services mais aucun compose fourni n’est déployable automatiquement. Ajoutez un docker-compose.yml (ou compose.yaml) puis relancez.', code: 'deployability_unsupported' },
+        { status: 422 },
+      )
+    }
+  }
+
   const planVolumes = (project.plan as { volumes?: unknown } | null)?.volumes
   const issues = preflightChecks({
     repoUrl: project.repoUrl,
