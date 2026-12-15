@@ -271,23 +271,23 @@ describe('deploymentKind (EPRO-01 deployability)', () => {
   it('uses deployability as source of truth', async () => {
     const { buildProjectArtifacts, deploymentKind } = await import('./deploy-plan')
     const base = { version: 1 as const, runtime: 'node@22', root: '', port: 3000 }
-    const single = buildProjectArtifacts({ ...base, framework: 'nextjs', deployability: 'single-service-generated' } as any, 'p', 'p.eflex.app')
-    expect(deploymentKind({ ...base, framework: 'nextjs', deployability: 'single-service-generated' } as any, single)).toBe('single')
+    const single = buildProjectArtifacts({ ...base, framework: 'nextjs', deployability: 'single-service-generated' } as unknown as import('@eflex/detector').BuildPlan, 'p', 'p.eflex.app')
+    expect(deploymentKind({ ...base, framework: 'nextjs', deployability: 'single-service-generated' } as unknown as import('@eflex/detector').BuildPlan, single)).toBe('single')
 
     const composePlan = { ...base, framework: 'compose' as const, runtime: 'docker@1', port: 80, compose: { location: '/docker-compose.yml', services: ['web'] }, deployability: 'compose-provided' as const }
-    const composeArtifacts = { services: [], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } } as any
-    expect(deploymentKind(composePlan as any, composeArtifacts)).toBe('compose')
+    const composeArtifacts = { services: [] as string[], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } }
+    expect(deploymentKind(composePlan as unknown as import('@eflex/detector').BuildPlan, composeArtifacts as unknown as ReturnType<typeof buildProjectArtifacts>)).toBe('compose')
 
     const laravel = { ...base, framework: 'laravel' as const, runtime: 'php@8.3', port: 8000, deployability: 'single-service-generated' as const }
-    const laravelArtifacts = { services: ['app'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
-    expect(deploymentKind(laravel as any, laravelArtifacts)).toBe('single')
+    const laravelArtifacts = { services: ['app'], persistentVolumes: [], postDeploy: [], repositoryCompose: null }
+    expect(deploymentKind(laravel as unknown as import('@eflex/detector').BuildPlan, laravelArtifacts as unknown as ReturnType<typeof buildProjectArtifacts>)).toBe('single')
   })
 
   it('falls back to legacy heuristic when deployability is missing', async () => {
     const { deploymentKind } = await import('./deploy-plan')
-    const legacyMulti = { version: 1, framework: 'laravel', runtime: 'php@8.3', root: '', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } } } as any
-    const artifacts = { services: ['app', 'web'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
-    expect(deploymentKind(legacyMulti, artifacts)).toBe('multiple-without-compose')
+    const legacyMulti = { version: 1, framework: 'laravel', runtime: 'php@8.3', root: '', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } } } as unknown as import('@eflex/detector').BuildPlan
+    const artifacts = { services: ['app', 'web'], persistentVolumes: [], postDeploy: [], repositoryCompose: null }
+    expect(deploymentKind(legacyMulti, artifacts as unknown as ReturnType<typeof buildProjectArtifacts>)).toBe('multiple-without-compose')
   })
 })
 
@@ -307,10 +307,10 @@ describe('support matrix (EPRO-02 smoke)', () => {
     ] as const
     for (const c of cases) {
       const artifacts = c.kind === 'compose'
-        ? ({ services: [], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } } as any)
-        : buildProjectArtifacts(c.plan as any, 'proj', 'proj.eflex.app')
-      expect(deploymentKind(c.plan as any, artifacts)).toBe(c.kind)
-      expect(effectiveBuildPack(c.plan as any)).toBe(c.pack)
+        ? ({ services: [] as string[], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } } as unknown as ReturnType<typeof buildProjectArtifacts>)
+        : buildProjectArtifacts(c.plan as unknown as import('@eflex/detector').BuildPlan, 'proj', 'proj.eflex.app')
+      expect(deploymentKind(c.plan as unknown as import('@eflex/detector').BuildPlan, artifacts)).toBe(c.kind)
+      expect(effectiveBuildPack(c.plan as unknown as import('@eflex/detector').BuildPlan)).toBe(c.pack)
     }
   })
 })
