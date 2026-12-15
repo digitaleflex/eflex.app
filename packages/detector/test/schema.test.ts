@@ -38,13 +38,13 @@ describe('schema v1', () => {
 
   it('accepts a string map in buildEnv', () => {
     expect(
-      validate({ version: 1, buildEnv: { PUBLIC_URL: 'https://example.com', FLAG: 'true' } }),
+      validate({ version: 1, deployability: 'single-service-generated', buildEnv: { PUBLIC_URL: 'https://example.com', FLAG: 'true' } }),
     ).toBe(true);
-    expect(validate({ version: 1, buildEnv: { RETRIES: 3 } })).toBe(false);
+    expect(validate({ version: 1, deployability: 'single-service-generated', buildEnv: { RETRIES: 3 } })).toBe(false);
   });
 
   it('exige un fichier compose quand le framework vaut compose', () => {
-    const base = { version: 1, framework: 'compose', runtime: 'docker@1', root: '', port: 80 };
+    const base = { version: 1, framework: 'compose', runtime: 'docker@1', root: '', port: 80, deployability: 'compose-provided' };
     expect(validate(base)).toBe(false);
     expect(validate({ ...base, compose: { location: '/compose.yaml' } })).toBe(true);
     expect(validate({ ...base, compose: { location: '../compose.yaml' } })).toBe(false);
@@ -58,10 +58,10 @@ describe('schema v1', () => {
 
   it('accepte les runtimes Go et le framework react/go', () => {
     expect(
-      validate({ version: 1, framework: 'go', runtime: 'go@1.22', root: '', port: 8080 }),
+      validate({ version: 1, framework: 'go', runtime: 'go@1.22', root: '', port: 8080, deployability: 'single-service-generated' }),
     ).toBe(true);
     expect(
-      validate({ version: 1, framework: 'react', runtime: 'static@1', root: '', port: 80 }),
+      validate({ version: 1, framework: 'react', runtime: 'static@1', root: '', port: 80, deployability: 'single-service-generated' }),
     ).toBe(true);
   });
 });
