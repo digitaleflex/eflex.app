@@ -278,9 +278,9 @@ describe('deploymentKind (EPRO-01 deployability)', () => {
     const composeArtifacts = { services: [], persistentVolumes: [], postDeploy: [], repositoryCompose: { location: '/docker-compose.yml', services: ['web'] } } as any
     expect(deploymentKind(composePlan as any, composeArtifacts)).toBe('compose')
 
-    const laravel = { ...base, framework: 'laravel' as const, runtime: 'php@8.3', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } }, deployability: 'generated-multiservice-unsupported' as const }
-    const laravelArtifacts = { services: ['app', 'web'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
-    expect(deploymentKind(laravel as any, laravelArtifacts)).toBe('multiple-without-compose')
+    const laravel = { ...base, framework: 'laravel' as const, runtime: 'php@8.3', port: 8000, deployability: 'single-service-generated' as const }
+    const laravelArtifacts = { services: ['app'], persistentVolumes: [], postDeploy: [], repositoryCompose: null } as any
+    expect(deploymentKind(laravel as any, laravelArtifacts)).toBe('single')
   })
 
   it('falls back to legacy heuristic when deployability is missing', async () => {
@@ -303,7 +303,7 @@ describe('support matrix (EPRO-02 smoke)', () => {
       { plan: { ...base, framework: 'static', runtime: 'static@1', port: 80, deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
       { plan: { ...base, framework: 'docker', runtime: 'docker@1', deployability: 'dockerfile-provided' }, kind: 'single', pack: 'dockerfile' },
       { plan: { ...base, framework: 'compose', runtime: 'docker@1', port: 80, compose: { location: '/docker-compose.yml', services: ['web'] }, deployability: 'compose-provided' }, kind: 'compose', pack: 'dockercompose' },
-      { plan: { ...base, framework: 'laravel', runtime: 'php@8.3', port: 9000, services: { app: { command: 'php-fpm' }, web: { command: 'nginx', port: 80 } }, deployability: 'generated-multiservice-unsupported' }, kind: 'multiple-without-compose', pack: 'nixpacks' },
+      { plan: { ...base, framework: 'laravel', runtime: 'php@8.3', port: 8000, deployability: 'single-service-generated' }, kind: 'single', pack: 'nixpacks' },
     ] as const
     for (const c of cases) {
       const artifacts = c.kind === 'compose'

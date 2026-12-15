@@ -85,7 +85,7 @@ Niveaux observés dans la matrice :
 Priorité P0 (bloque la qualification « pro ») :
 
 1. **Contrat de déployabilité** (EPRO-01) : ajouter un champ/contrat portant la shape (`single-service-generated`, `compose-provided`, `dockerfile-provided`, `unsupported-generated-multiservice`) et tester le mapping `plan -> décision worker/deploy-plan`.
-2. **Matrice automatisée deploy-plan** : `portail/src/lib/deploy-plan.matrix.test.ts` couvrant au minimum compose fourni, Dockerfile repo, Next/Nuxt, Vite/static, Node générique, Python, Go, Laravel multi-services refusé.
+2. **Matrice automatisée deploy-plan** : `portail/src/lib/deploy-plan.matrix.test.ts` couvrant au minimum compose fourni, Dockerfile repo, Next/Nuxt, Vite/static, Node générique, Python, Go, Laravel (plan mono-service Option A; multi-services via compose) refusé.
 3. **Fixtures réelles anonymisées** : `packages/detector/test/fixtures/realworld/` pour Next, Vite, FastAPI, Django, Go `cmd/`, Laravel, monorepo pnpm.
 4. **Smoke reproductible** : script `scripts/smoke-stack.sh` (detect + render + checks de pré-déploiement) puis smoke Coolify ciblé sur stacks prioritaires.
 

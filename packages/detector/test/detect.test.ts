@@ -194,16 +194,20 @@ describe('detect', () => {
     expect(result.plan?.start).toBe('npm run start');
   });
 
-  it('detects a full Laravel application with queue and scheduler services', () => {
+  it('detects a full Laravel application as single-service (Option A) with queue/scheduler signals', () => {
     const result = detect(laravelFull);
 
     expect(result.framework).toBe('laravel');
     expect(result.plan?.runtime).toBe('php@8.3');
-    expect(Object.keys(result.plan?.services ?? {})).toEqual(['app', 'web', 'queue', 'scheduler']);
-    expect(result.plan?.services?.queue?.replicas).toBe(1);
-    expect(result.plan?.volumes).toEqual(['storage']);
-    expect(result.plan?.postDeploy).toContain('php artisan migrate --force');
+    expect(result.plan?.deployability).toBe('single-service-generated');
+    expect(result.plan?.services).toBeUndefined();
+    expect(result.plan?.volumes).toBeUndefined();
+    expect(result.plan?.postDeploy).toBeUndefined();
+    expect(result.plan?.port).toBe(8000);
+    expect(result.plan?.start).toContain('php artisan serve');
     expect(result.plan?.build).toBe('npm install && npm run build');
+    expect(result.warnings.join(' ')).toContain('queue/worker');
+    expect(result.warnings.join(' ')).toContain('scheduler');
   });
 
   it('detects Laravel (not static Vite) when Vite compiles the front-end assets', () => {
@@ -212,15 +216,18 @@ describe('detect', () => {
     expect(result.framework).toBe('laravel');
     expect(result.plan?.runtime).toBe('php@8.3');
     expect(result.plan?.build).toBe('npm ci && npm run build');
-    expect(result.plan?.services?.web).toBeDefined();
+    expect(result.plan?.deployability).toBe('single-service-generated');
+    expect(result.plan?.services).toBeUndefined();
   });
 
-  it('detects a minimal Laravel application with only app and web services', () => {
+  it('detects a minimal Laravel application as single-service (Option A)', () => {
     const result = detect(laravelMinimal);
 
     expect(result.framework).toBe('laravel');
-    expect(Object.keys(result.plan?.services ?? {})).toEqual(['app', 'web']);
-    expect(result.plan?.volumes).toEqual(['storage']);
+    expect(result.plan?.deployability).toBe('single-service-generated');
+    expect(result.plan?.services).toBeUndefined();
+    expect(result.plan?.volumes).toBeUndefined();
+    expect(result.plan?.port).toBe(8000);
   });
 
   it('detects generic PHP with confidence at most 0.75', () => {

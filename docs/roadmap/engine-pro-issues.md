@@ -149,7 +149,7 @@
 
 ## EPRO-05 (P1) — Voie multi-services / Laravel / workers
 
-**Statut : partiel (ADR-0020 proposé ; garde-fous multi-services déjà en place via EPRO-01).**
+**Statut : partiel (Option A implémentée).** ADR-0020 accepté (Option A) : Laravel détecté en plan mono-service déployable automatiquement (`php artisan serve`), avec avertissements/signaux queue/scheduler ; workers/scheduler/stockage partagé via compose fourni (D1). Reste : preuve smoke Laravel réel + chemin compose D1 guidé bout en bout.
 
 **Problème.** Laravel détecte app/web/queue/scheduler, mais le portail refuse les plans générés multi-services sans compose. Les utilisateurs ont une détection “positive” puis un blocage.
 

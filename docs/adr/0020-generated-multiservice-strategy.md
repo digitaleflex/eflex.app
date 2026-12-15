@@ -1,6 +1,6 @@
 # ADR-0020 — Stratégie de déploiement pour les plans multi-services générés (Laravel / workers)
 
-- **Statut :** Proposé
+- **Statut :** Accepté (Option A)
 - **Date :** 2026-12-15
 - **Issue :** EPRO-05 (`docs/roadmap/engine-pro-issues.md`) ; à lier à EPRO-01
 - **Remplace :** —
@@ -71,7 +71,9 @@ Comportement concret :
 
 ## Décision
 
-*À valider par l'équipe.* Recommandation de rédaction : **Option A à court terme, Option C comme mécanisme de contrat immédiat (EPRO-01), Option B différée**.
+**Option A retenue** (décision produit, 2026-12-15) : plan Laravel mono-service généré par défaut, déployable automatiquement ; queue/worker/scheduler/stockage partagé/migrations orchestrées via compose fourni (D1) ou configuration explicite.
+
+Le mécanisme de contrat EPRO-01 (déployabilité explicite) reste en place pour tout futur plan multi-services généré.
 
 Justification technique :
 

@@ -1,4 +1,4 @@
-import type { BuildPlan, Candidate, DetectionContext, ServiceSpec } from '../types.js';
+import type { BuildPlan, Candidate, DetectionContext } from '../types.js';
 import { BASE_CONFIDENCE, scoreConfidence } from '../confidence.js';
 import { phpRuntime } from '../versions.js';
 import { installCommand, runScriptCommand, withJsTooling } from './node.js';
@@ -21,58 +21,46 @@ export function detectLaravel(ctx: DetectionContext): Candidate | null {
   const hasPublicIndex = ctx.has('public/index.php');
   const hasComposerLock = ctx.has('composer.lock') || ctx.hasRepo('composer.lock');
 
-  const services: Record<string, ServiceSpec> = {
-    app: { command: 'php-fpm', port: 9000 },
-    web: { command: "nginx -g 'daemon off;'", port: 80, healthcheck: '/' },
-  };
+  const hasQueue = hasJobs || hasHorizon;
 
-  if (hasJobs || hasHorizon) {
-    services.queue = {
-      command: 'php artisan queue:work --tries=3 --sleep=1',
-      replicas: 1,
-    };
-  }
-
-  if (hasScheduler) {
-    services.scheduler = { command: 'php artisan schedule:work' };
-  }
-
+  // Option A (ADR-0020): plan mono-service déployable automatiquement.
+  // Les workers/scheduler/stockage partagé restent à traiter via compose fourni (D1).
   const plan: BuildPlan = {
     version: 1,
-    deployability: 'generated-multiservice-unsupported',
+    deployability: 'single-service-generated',
     framework: 'laravel',
     runtime: php.runtime,
     root: '',
     install: 'composer install --no-dev --optimize-autoloader',
     ...(hasBuildScript ? { build: `${installCommand(ctx)} && ${runScriptCommand(ctx, 'build')}` } : {}),
-    port: 80,
-    services,
-    volumes: ['storage'],
-    postDeploy: [
-      'php artisan migrate --force',
-      'php artisan config:cache',
-      'php artisan route:cache',
-      'php artisan view:cache',
-      'php artisan queue:restart',
-    ],
+    start: 'php artisan serve --host=0.0.0.0 --port=${PORT:-8000}',
+    port: 8000,
+    healthcheck: '/',
   };
 
   const reasons = [
     '`laravel/framework` trouvé dans `composer.json`.',
     'Fichier `artisan` présent à la racine.',
     `Version PHP retenue : ${php.version}.`,
+    'Plan mono-service généré (serveur web Laravel) pour un déploiement automatique.',
   ];
   if (hasBuildScript) reasons.push('Script `build` présent : les assets front sont compilés.');
-  if (services.queue) reasons.push('File d\'attente détectée (`app/Jobs/**` ou Laravel Horizon).');
-  if (services.scheduler) reasons.push('Planificateur Laravel détecté.');
+  if (hasQueue) reasons.push('Signal file d\'attente détecté (`app/Jobs/**` ou Laravel Horizon) : worker non déployé automatiquement.');
+  if (hasScheduler) reasons.push('Signal planificateur Laravel détecté : scheduler non déployé automatiquement.');
 
   const warnings: string[] = [];
   if (!hasPublicIndex) {
     warnings.push('`public/index.php` est absent : la configuration du serveur web doit être vérifiée.');
   }
   warnings.push(
-    'Ce plan Laravel inclut plusieurs services (web/app et éventuellement queue/scheduler). Le déploiement automatique multi-services sans compose fourni n’est pas supporté : ajoutez un docker-compose.yml (ou compose.yaml) pour déployer cette stack.',
-  )
+    'Plan Laravel mono-service par défaut. Pour queue/worker, scheduler, stockage partagé ou migrations orchestrées, ajoutez un docker-compose.yml (ou compose.yaml) : le compose fourni sera déployé tel quel (voie D1).',
+  );
+  if (hasQueue) {
+    warnings.push('File d\'attente détectée : ajoutez un service worker dédié dans un compose fourni (ex. `php artisan queue:work`).');
+  }
+  if (hasScheduler) {
+    warnings.push('Planificateur détecté : ajoutez un service scheduler dédié dans un compose fourni (ex. `php artisan schedule:work`).');
+  }
 
   const candidate: Candidate = {
     framework: 'laravel',

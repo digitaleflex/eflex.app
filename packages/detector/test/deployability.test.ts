@@ -23,10 +23,11 @@ describe('deployability (EPRO-01)', () => {
     expect(result.plan?.deployability).toBe('compose-provided');
   });
 
-  it('marks Laravel multi-service generated plan as generated-multiservice-unsupported', () => {
+  it('marks Laravel generated plan as single-service-generated (Option A)', () => {
     const result = detect(laravelFull);
     expect(result.plan?.framework).toBe('laravel');
-    expect(result.plan?.deployability).toBe('generated-multiservice-unsupported');
-    expect((result.plan?.services ? Object.keys(result.plan.services).length : 0)).toBeGreaterThan(1);
+    expect(result.plan?.deployability).toBe('single-service-generated');
+    expect(result.plan?.services).toBeUndefined();
+    expect(result.plan?.start).toContain('php artisan serve');
   });
 });
