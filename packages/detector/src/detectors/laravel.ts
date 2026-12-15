@@ -70,6 +70,9 @@ export function detectLaravel(ctx: DetectionContext): Candidate | null {
   if (!hasPublicIndex) {
     warnings.push('`public/index.php` est absent : la configuration du serveur web doit être vérifiée.');
   }
+  warnings.push(
+    'Ce plan Laravel inclut plusieurs services (web/app et éventuellement queue/scheduler). Le déploiement automatique multi-services sans compose fourni n’est pas supporté : ajoutez un docker-compose.yml (ou compose.yaml) pour déployer cette stack.',
+  )
 
   const candidate: Candidate = {
     framework: 'laravel',
