@@ -82,22 +82,18 @@ describe('generateDockerfile — toutes les fixtures', () => {
 });
 
 describe('buildDeploymentArtifacts', () => {
-  it('Laravel : app, web, queue, scheduler + service one-shot migrate', () => {
+  it('Laravel (Option A) : service unique auto-déployable, sans worker/scheduler/migrate', () => {
     const plan = planOf(laravelFull)!;
     const artifacts = buildDeploymentArtifacts(plan, { projectId: 'test-proj' });
     const doc = YAML.parse(artifacts.compose) as Record<string, Record<string, Record<string, unknown>>>;
     const services = Object.keys(doc.services);
 
-    expect(services).toContain('app');
-    expect(services).toContain('web');
-    expect(services).toContain('queue');
-    expect(services).toContain('scheduler');
-    expect(services).toContain('migrate');
-    expect(String(doc.services.migrate.command)).toContain('php artisan migrate --force');
-    expect(doc.services.migrate.restart).toBe('no');
+    expect(services).toEqual(['app']);
+    expect(String(doc.services.app.command)).toContain('php artisan serve');
     expect(artifacts.buildPack).toBe('dockercompose');
+    expect(artifacts.portsExposes).toBe(8000);
     expect(artifacts.files['Dockerfile']).toBeTruthy();
-    expect(artifacts.files['nginx/default.conf']).toBeTruthy();
+    expect(artifacts.files['nginx/default.conf']).toBeUndefined();
   });
 
   it('Python : exposé sur le port réel 8000', () => {
@@ -162,12 +158,9 @@ describe('buildDeploymentArtifacts', () => {
     ]);
   });
 
-  it('Laravel déclare le stockage `storage` comme volume persistant', () => {
+  it('Laravel (Option A) : pas de volume persistant implicite (shared storage nécessite un compose)', () => {
     const artifacts = buildDeploymentArtifacts(planOf(laravelFull)!, { projectId: 'test-proj' });
-    expect(artifacts.persistentVolumes).toContainEqual({
-      name: 'eflex-storage',
-      mountPath: '/app/storage',
-    });
+    expect(artifacts.persistentVolumes).toEqual([]);
   });
 
   it('aucun artefact ne contient nixpacks', () => {

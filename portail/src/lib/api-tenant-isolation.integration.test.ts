@@ -59,6 +59,7 @@ const ROUTE_MANIFEST: Record<string, RouteClass> = {
   '/admin/support/tickets/[id]': 'admin',
   '/admin/users/[id]/ban': 'admin',
   '/admin/users/[id]/impersonate': 'admin',
+  '/admin/users/[id]/offboard': 'admin',
   '/admin/users/[id]/role': 'admin',
   '/auth/[...all]': 'auth',
   '/auth/config': 'auth',
@@ -69,6 +70,7 @@ const ROUTE_MANIFEST: Record<string, RouteClass> = {
   '/billing/request': 'org',
   '/billing/summary': 'org',
   '/collect': 'public', // ingestion analytique publique, identifiée par clé d'écriture (sans session) — #109/#22
+  '/csp-report': 'public', // rapports de violation CSP envoyés par le navigateur (sans session) — #22
   '/deployments/[id]': 'org-project',
   '/events': 'org',
   '/github/app-manifest/callback': 'admin',
@@ -96,6 +98,7 @@ const ROUTE_MANIFEST: Record<string, RouteClass> = {
   '/projects': 'org',
   '/projects/analyze': 'org', // action authentifiée, limitée au locataire actif (quota/rate-limit org) — #22
   '/projects/[id]': 'org-project',
+  '/projects/[id]/analyze': 'org-project',
   '/projects/[id]/analytics': 'org-project',
   '/projects/[id]/analytics/alerts': 'org-project',
   '/projects/[id]/analytics/export': 'org-project',

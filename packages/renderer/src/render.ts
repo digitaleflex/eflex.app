@@ -75,6 +75,31 @@ export function renderStack(plan: BuildPlan, ctx: RenderContext): RenderedStack 
 
     case 'laravel': {
       const svcs = plan.services ?? {};
+      const hasWeb = !!svcs.web;
+      const hasQueue = !!svcs.queue;
+      const hasScheduler = !!svcs.scheduler;
+      const isMultiService = hasWeb || hasQueue || hasScheduler;
+
+      if (!isMultiService) {
+        // Option A (ADR-0020): single-service Laravel (artisan serve).
+        // Multi-services (queue/scheduler/shared storage) require a repo-provided compose.
+        const svc = appService(ctx.projectId, ctx.image, plan.port, opts, {
+          command: svcs.app?.command ?? plan.start ?? 'php artisan serve --host=0.0.0.0 --port=${PORT:-8000}',
+          healthcheck: plan.healthcheck,
+        });
+        if (plan.volumes?.length) {
+          svc.volumes = plan.volumes.map((v) => `${ctx.projectId}_${v.replace(/^\//, '').replace(/\//g, '_')}:${v}`);
+          for (const v of plan.volumes) {
+            const name = `${ctx.projectId}_${v.replace(/^\//, '').replace(/\//g, '_')}`;
+            doc.volumes = doc.volumes ?? {};
+            doc.volumes[name] = {};
+          }
+        }
+        doc.services.app = svc;
+        ports.app = plan.port;
+        break;
+      }
+
       const storageVol = `${ctx.projectId}_storage`;
 
       doc.services.app = {
@@ -90,17 +115,17 @@ export function renderStack(plan: BuildPlan, ctx: RenderContext): RenderedStack 
       files['nginx/default.conf'] = generateNginxConfig();
       ports.web = 80;
 
-      if (svcs.queue) {
+      if (hasQueue) {
         doc.services.queue = workerService(
           svcs.queue.command,
           opts,
-          { replicas: svcs.queue.replicas, volumes: [`${storageVol}:/var/www/html/storage`] },
+          { replicas: svcs.queue!.replicas, volumes: [`${storageVol}:/var/www/html/storage`] },
         );
       }
 
-      if (plan.services?.scheduler) {
+      if (hasScheduler) {
         doc.services.scheduler = workerService(
-          plan.services.scheduler.command,
+          svcs.scheduler!.command,
           opts,
           { volumes: [`${storageVol}:/var/www/html/storage`] },
         );

@@ -150,7 +150,11 @@ describe('analyzeGitHubRepo', () => {
     const { detection } = await analyzeGitHubRepo(ref(), { fetchImpl: gh.fetch })
 
     expect(detection.framework).toBe('laravel')
-    expect(Object.keys(detection.plan?.services ?? {})).toEqual(expect.arrayContaining(['app', 'web']))
+    // Option A (ADR-0020) : plan Laravel mono-service auto-déployable par défaut.
+    expect(detection.plan?.deployability).toBe('single-service-generated')
+    expect(detection.plan?.services).toBeUndefined()
+    expect(detection.plan?.port).toBe(8000)
+    expect(detection.plan?.start).toContain('php artisan serve')
     expect(detection.alternatives.map((p) => p.framework)).toContain('vite')
   })
 

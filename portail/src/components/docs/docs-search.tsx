@@ -138,7 +138,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
       >
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">Rechercher un guide, une erreur, un sujet…</span>
-        <kbd className="hidden shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+        <kbd className="hidden shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline-flex">
           Ctrl K
         </kbd>
       </button>
@@ -213,7 +213,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-2">
                               <span className="text-sm font-medium text-foreground">{item.title}</span>
-                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                                 {item.group}
                               </span>
                             </span>
@@ -229,7 +229,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
                 </ul>
               )}
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
               <span>Parcourez avec ↑ ↓, ouvrez avec Entrée.</span>
               <span className="hidden sm:inline">{docsNavFlat.length} articles</span>
             </div>
