@@ -135,22 +135,36 @@ export default function DeploiementPage() {
             <DocSection
         id="docker-compose"
         title="Projet Docker Compose (standard EFLEX)"
-        lead="Quand le dépôt contient un docker-compose.yml, EFLEX le déploie tel quel. Le routage HTTPS doit suivre le standard du proxy EFLEX."
+        lead="Quand le dépôt fournit un compose, EFLEX le déploie tel quel (aucune réécriture). Le fichier doit respecter les standards du proxy EFLEX pour que le domaine et le HTTPS fonctionnent."
       >
         <p>
-          EFLEX détecte <Code>docker-compose.yml</Code> / <Code>compose.yml</Code> à la racine (ou dans
-          le dossier choisi). Le fichier du dépôt fait foi : EFLEX ne génère pas de compose à la place.
-          Le mapping de domaine est configuré côté plateforme, mais le routage effectif dépend des labels
-          Traefik déclarés sur le service exposé.
+          Fichiers reconnus (à la racine du projet analysé) : <Code>docker-compose.yml</Code>,{" "}
+          <Code>docker-compose.yaml</Code>, <Code>compose.yml</Code>, <Code>compose.yaml</Code>. Un
+          compose détecté a priorité sur un Dockerfile au même endroit ; seul un <Code>eflex.json</Code>{" "}
+          valide le dépasse.
         </p>
-        <Callout variant="warning" title="Labels obligatoires pour éviter les pannes de routage">
-          Sur le proxy EFLEX, les entrypoints sont <Code>web</Code> (HTTP) et <Code>websecure</Code> (HTTPS),
-          le résolveur de certificat est <Code>letsencrypt</Code> et le réseau Docker partagé est{" "}
-          <Code>proxy</Code>. Déclarez toujours une liaison explicite{" "}
-          <Code>traefik.http.routers.&lt;nom&gt;.service=&lt;nom&gt;</Code> : sans elle, Traefik peut
-          refuser le routeur quand plusieurs services sont présents sur le conteneur.
+        <Callout variant="warning" title="Compose de dev/test ≠ compose de prod">
+          Si un compose de test (ex. base Postgres locale seule) est à la racine, EFLEX le déploiera
+          comme application. Aucun service HTTP détecté = aucun domaine attaché = pas de SSL. Renommez
+          le compose de test (ex. <Code>docker-compose.test.yml</Code>) ou forcez la bonne config avec
+          un <Code>eflex.json</Code>. Après correction sur un projet existant, recréez le projet (le
+          redeploy ne relance pas la détection).
         </Callout>
-        <CodeBlock label="docker-compose.yml">{`services:
+
+        <h3 className="mt-6 text-base font-semibold text-foreground">Standards de routage (obligatoires)</h3>
+        <p>
+          Le mapping de domaine est configuré côté plateforme, mais le routage effectif dépend des
+          labels Traefik déclarés sur le service exposé dans votre compose.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Entrypoints proxy EFLEX : <Code>web</Code> (HTTP) et <Code>websecure</Code> (HTTPS).</li>
+          <li>Résolveur de certificat : <Code>letsencrypt</Code>.</li>
+          <li>Réseau Docker partagé : <Code>proxy</Code> (externe).</li>
+          <li>Déclarez une liaison explicite <Code>traefik.http.routers.&lt;nom&gt;.service=&lt;nom&gt;</Code> (sans elle, Traefik peut refuser le routeur quand plusieurs services sont présents).</li>
+          <li>Le service exposé doit écouter sur un port interne réel et être déclaré via <Code>loadbalancer.server.port</Code>.</li>
+        </ul>
+
+        <CodeBlock label="docker-compose.yml (modèle EFLEX)">{`services:
   web:
     image: mon-image:latest
     labels:
@@ -171,9 +185,16 @@ networks:
     external: true`}</CodeBlock>
         <ul className="list-disc space-y-2 pl-5">
           <li>Remplacez <Code>mon-app</Code> par un nom de routeur/service unique, le domaine par le vôtre, et <Code>3000</Code> par le port interne réel.</li>
-          <li>Le service exposé doit être connecté au réseau externe <Code>proxy</Code> (et garder son réseau <Code>default</Code> si d’autres services du compose doivent le joindre).</li>
-          <li>Pour plusieurs domaines sur le même service, utilisez <Code>Host(`a.example.com`) || Host(`b.example.com`)</Code>.</li>
-          <li>Les montages de l’hôte, <Code>privileged</Code>, <Code>network_mode: host</Code> et les labels <Code>coolify.*</Code> sont refusés par sécurité.</li>
+          <li>Le service exposé doit être connecté au réseau externe <Code>proxy</Code> (et garder <Code>default</Code> si d’autres services du compose doivent le joindre).</li>
+          <li>Pour plusieurs domaines : <Code>Host(`a.example.com`) || Host(`b.example.com`)</Code>.</li>
+        </ul>
+
+        <h3 className="mt-6 text-base font-semibold text-foreground">Règles et limites (sécurité / plateforme)</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Refusés : <Code>privileged</Code>, <Code>network_mode: host/container</Code>, montages de l’hôte, <Code>cap_add</Code>, <Code>devices</Code>, <Code>security_opt</Code>, <Code>volumes_from</Code>, pilotes/options de volume, volumes/réseaux externes ou nommés (sauf le réseau <Code>proxy</Code>), <Code>include</Code>/<Code>extends.file</Code>, labels <Code>coolify.*</Code>, routeurs Traefik TCP/UDP et règles HTTP hors des domaines du projet.</li>
+          <li>EFLEX ne réécrit pas le compose : volumes, ordre de démarrage, migrations et commandes de démarrage restent sous votre responsabilité (déclarez les migrations dans le compose, ex. service one-shot <Code>restart: &quot;no&quot;</Code>).</li>
+          <li>Le domaine/HTTPS ne peut être rattaché automatiquement que si un service HTTP est identifiable. Sinon, corrigez le compose ou utilisez un <Code>eflex.json</Code>.</li>
+          <li>Le plan/détection est stocké au projet : après modification du compose ou ajout d’un <Code>eflex.json</Code>, recréez le projet (ou refaites l’analyse) pour prendre en compte le changement.</li>
         </ul>
       </DocSection>
 

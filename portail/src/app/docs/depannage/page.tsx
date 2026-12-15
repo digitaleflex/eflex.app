@@ -104,6 +104,11 @@ export default function DepannagePage() {
               <span key="k">Vérifiez <Code>DATABASE_URL</Code> / <Code>REDIS_URL</Code>, adaptez le nom attendu par le code, puis redéployez.</span>,
             ],
             [
+              'Mauvais compose détecté (ex. compose de test) / domaine non rattaché, SSL auto-signé',
+              'Un docker-compose.yml/compose.yml de dev ou de test est présent à la racine : EFLEX le déploie tel quel (prioritaire sur le Dockerfile) et n’attache pas de domaine si aucun service HTTP n’est identifié.',
+              <span key="compose-test">Vérifiez le plan détecté. Si le compose racine n’est pas le compose de prod, renommez-le (ex. <Code>docker-compose.test.yml</Code>) et fournissez le vrai compose/Dockerfile, ou ajoutez un <Code>eflex.json</Code> qui force le bon framework (<Code>docker</Code>/<Code>nextjs</Code>/…) et le bon <Code>root</Code>. Attention : un redéploiement ne relance pas la détection sur un projet existant (le plan stocké est réutilisé) — après correction du repo, recréez le projet (ou refaites une analyse via la création) pour appliquer le nouveau plan.</span>,
+            ],
+            [
               'Compose refusé',
               'Configuration jugée dangereuse : privileged, montage hôte, réseau externe, label réservé, routeur hors domaine…',
               <span key="l">Lisez le motif du refus. Simplifiez le compose. Ne demandez pas un assouplissement sans revue de sécurité.</span>,
