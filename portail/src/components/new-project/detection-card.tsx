@@ -82,6 +82,16 @@ export function DetectionCard({
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {plan.deployability === 'generated-multiservice-unsupported' && (
+          <p className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="font-medium">Déploiement automatique non supporté pour cette forme de plan.</span>{' '}
+              Plusieurs services sont détectés{services.length > 0 ? ` (${services.map(([name]) => name).join(', ')})` : ''}. Ajoutez un <code className="rounded bg-amber-500/10 px-1 py-0.5 text-xs">docker-compose.yml</code> (ou <code className="rounded bg-amber-500/10 px-1 py-0.5 text-xs">compose.yaml</code>) à la racine de l’application pour déployer cette stack.
+            </span>
+          </p>
+        )}
+
         <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span>
