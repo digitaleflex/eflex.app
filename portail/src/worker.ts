@@ -44,6 +44,7 @@ import { createDeployKey, deleteDeployKey } from '@/lib/github-app'
 import { persistCreatedAppId } from '@/lib/coolify-app-id'
 import { generateDeployKeyPair } from '@/lib/ssh-key'
 import { waitForTls } from '@/lib/tls'
+import { checkProjectHealth } from '@/lib/healthcheck'
 import { pushEnvironmentVariables } from '@/lib/env-sync'
 import { isCommitSha } from '@/lib/deployment-rollback'
 import { collectProjectSecretValues, maskAndRedactSecrets } from '@/lib/log-lines'
@@ -945,6 +946,17 @@ async function monitorDeployment(
         }
         if (!tls.ok) console.warn(`[eflex/worker] ${line}`)
       }
+    }
+
+    // EPRO-06 : sonde HTTP post-déploiement (non bloquante). On ne rétrograde
+    // pas un déploiement déjà live côté Coolify, on consigne le résultat.
+    if (context.domain) {
+      const probe = await checkProjectHealth(context.domain)
+      const probeLine = probe.ok
+        ? `[HTTP] Sonde OK sur https://${context.domain}/ (${probe.status ?? '2xx/3xx'}).`
+        : `[HTTP] Sonde en échec sur https://${context.domain}/ : ${probe.reason ?? 'cause inconnue'}. L’application peut encore démarrer ou nécessiter une vérification.`
+      await appendLogs(deploymentId, probeLine)
+      if (!probe.ok) console.warn(`[eflex/worker] ${probeLine}`)
     }
   } else {
     // Toujours en cours : on garde `deploying`, l'interface interroge l'API.
