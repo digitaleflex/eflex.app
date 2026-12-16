@@ -81,11 +81,17 @@ export function RollbackDeploymentButton({
         open={open}
         title="Redéployer cette version ?"
         description={
-          <>
-            La version <code className="font-mono">{shortSha}</code> du {createdAtLabel} sera
-            reconstruite et remise en ligne. Les variables d’environnement actuelles seront
-            utilisées et les migrations de base de données ne sont pas annulées.
-          </>
+          <div className="space-y-2">
+            <p>
+              La version <code className="font-mono">{shortSha}</code> du {createdAtLabel} sera
+              reconstruite et remise en ligne.
+            </p>
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Les variables d’environnement <strong>actuelles</strong> seront utilisées.</li>
+              <li>La base de données <strong>ne sera pas restaurée</strong> (migrations non annulées).</li>
+              <li>Les volumes et le compose/réseau <strong>restent inchangés</strong>.</li>
+            </ul>
+          </div>
         }
         confirmLabel="Redéployer cette version"
         cancelLabel="Annuler"

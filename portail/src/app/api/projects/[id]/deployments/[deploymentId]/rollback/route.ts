@@ -11,6 +11,7 @@ import {
   isCommitSha,
   rollbackRefusal,
 } from '@/lib/deployment-rollback'
+import { rollbackWarnings } from '@/lib/rollback-guard'
 import { requireDeployment, requireOrg, tenantNotFound } from '@/lib/tenant'
 
 export const dynamic = 'force-dynamic'
@@ -224,6 +225,7 @@ export async function POST(
     {
       deployment: { id: queued.deploymentId, status: 'queued' },
       rollback: { commitSha: target.commitSha, targetDeploymentId: target.id },
+      warnings: rollbackWarnings(),
       ...(groupScope
         ? { scope: 'group', groupId: queued.groupId, deployments: queued.deployments }
         : {}),
