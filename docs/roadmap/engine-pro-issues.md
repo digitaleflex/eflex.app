@@ -184,6 +184,8 @@
 
 ## EPRO-06 (P1) — Vérification post-déploiement et rollback honnête
 
+**Statut : partiel (MVP).** Sonde HTTP post-déploiement non bloquante branchée dans le worker (`portail/src/lib/healthcheck.ts`, log `[HTTP]`). Avertissements de rollback explicites (env actuelles, DB non restaurée, volumes/compose inchangés) dans l’UI et la réponse API (`portail/src/lib/rollback-guard.ts`). Reste : rapport de déploiement structuré, règle « degraded/échec » selon probe, garde rollback plus riche.
+
 **Problème.** Le déploiement peut être “live” côté Coolify sans garantie applicative complète. Le rollback ne restaure pas env/DB/volumes/compose.
 
 **Résultat attendu.**
