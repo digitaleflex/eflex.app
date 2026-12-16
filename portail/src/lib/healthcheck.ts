@@ -65,3 +65,19 @@ export async function checkProjectHealth(
   if (!host) return { ok: false, status: null, url: domain, reason: 'domaine manquant' }
   return checkHttpHealth(`https://${host}/`, timeoutMs, fetcher)
 }
+
+/** Sonde avec quelques tentatives pour absorber un démarrage à froid. */
+export async function waitForProjectHealth(
+  domain: string,
+  opts?: { attempts?: number; delayMs?: number; timeoutMs?: number; fetcher?: typeof fetch },
+): Promise<HttpHealthCheck> {
+  const attempts = opts?.attempts ?? 3
+  const delayMs = opts?.delayMs ?? 5_000
+  let last: HttpHealthCheck = { ok: false, status: null, url: domain, reason: 'non sondé' }
+  for (let i = 0; i < attempts; i++) {
+    last = await checkProjectHealth(domain, opts?.timeoutMs, opts?.fetcher)
+    if (last.ok) return last
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs))
+  }
+  return last
+}
