@@ -41,7 +41,15 @@ function resolveDjangoProject(files: readonly string[]): string | null {
   const settings = files.find((file) => /^[^/]+\/settings\.py$/.test(file));
   if (settings) return firstSegment(settings);
 
+  const asgi = files.find((file) => /^[^/]+\/asgi\.py$/.test(file));
+  if (asgi) return firstSegment(asgi);
+
   return null;
+}
+
+function hasDjangoAsgi(files: readonly string[], project: string | null): boolean {
+  if (!project) return false;
+  return files.includes(`${project}/asgi.py`);
 }
 
 /** Python: FastAPI/uvicorn, Flask, Django, or an unknown WSGI app. */
@@ -52,9 +60,10 @@ export function detectPython(ctx: DetectionContext): Candidate | null {
 
   const texts = manifests.map((file) => ctx.read(file) ?? '').join('\n').toLowerCase();
   const files = ctx.list();
-  const hasFastApi = /\bfastapi\b/.test(texts) || /\buvicorn\b/.test(texts);
   const hasFlask = /\bflask\b/.test(texts);
   const hasDjango = /\bdjango\b/.test(texts) || hasManage;
+  // `uvicorn` seul peut aussi servir Django ASGI ; FastAPI explicite garde la priorité.
+  const hasFastApi = /\bfastapi\b/.test(texts) || (/\buvicorn\b/.test(texts) && !hasDjango);
 
   const version = pythonRuntime({
     pythonVersionFile: ctx.has('.python-version') ? ctx.read('.python-version') : null,
@@ -97,7 +106,10 @@ export function detectPython(ctx: DetectionContext): Candidate | null {
   } else if (hasDjango) {
     label = 'Django';
     const project = resolveDjangoProject(files);
-    start = `gunicorn ${project ?? 'config'}.wsgi:application`;
+    const wantsAsgi = /\b(uvicorn|daphne|hypercorn)\b/.test(texts) && hasDjangoAsgi(files, project);
+    start = wantsAsgi
+      ? `uvicorn ${project ?? 'config'}.asgi:application --host 0.0.0.0 --port 8000`
+      : `gunicorn ${project ?? 'config'}.wsgi:application`;
     base = BASE_CONFIDENCE.python;
     missingEntrypoint = project === null;
   } else {

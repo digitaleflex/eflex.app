@@ -29,4 +29,18 @@ describe('python realworld', () => {
     expect(result.plan?.deployability).toBe('single-service-generated');
     expect(result.plan?.port).toBe(8000);
   });
+  it('Django ASGI (uvicorn + asgi.py) utilise uvicorn', () => {
+    const result = detect(makeSnapshot({
+      'manage.py': '#!/usr/bin/env python\n',
+      'requirements.txt': 'Django==5.0.6\nuvicorn==0.30.0\n',
+      'myproject/settings.py': 'SECRET_KEY = "x"\n',
+      'myproject/asgi.py': 'application = None\n',
+      'myproject/wsgi.py': 'application = None\n',
+    }));
+
+    expect(result.plan?.framework).toBe('python');
+    expect(result.plan?.start).toContain('uvicorn');
+    expect(result.plan?.start).toContain('asgi:application');
+    expect(result.plan?.deployability).toBe('single-service-generated');
+  });
 });
