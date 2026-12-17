@@ -79,4 +79,16 @@ describe('python realworld', () => {
     expect(result.plan?.start).toContain('asgi:application');
     expect(result.plan?.deployability).toBe('single-service-generated');
   });
+
+  it('FastAPI via pyproject (sans requirements.txt) détecté avec uvicorn', () => {
+    const result = detect(makeSnapshot({
+      'pyproject.toml': '[project]\nname="demo"\ndependencies=["fastapi","uvicorn"]\nrequires-python=">=3.12"\n',
+      'app/main.py': 'from fastapi import FastAPI\napp = FastAPI()\n',
+    }));
+
+    expect(result.framework).toBe('python');
+    expect(result.plan?.runtime).toBe('python@3.12');
+    expect(result.plan?.install).toBe('pip install .');
+    expect(result.plan?.start).toBe('uvicorn app.main:app --host 0.0.0.0 --port 8000');
+  });
 });
