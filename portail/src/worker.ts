@@ -888,6 +888,7 @@ async function monitorDeployment(
     // ne garantit pas que Let's Encrypt a émis le certificat ni que le DNS
     // pointe encore vers le serveur. On l'ajoute au journal, sans rétrograder
     // un déploiement qui fonctionne déjà.
+    let primaryTlsOk: boolean | null = null
     if (context.hosts.length > 0) {
       // Premier passage au valide par domaine (#337, essai E1) : une seule
       // lecture groupée, puis horodatage à la première validation réussie.
@@ -919,6 +920,7 @@ async function monitorDeployment(
         // `Project.*` pour l'application principale. Les alias restent des
         // `ProjectDomain`, rattachés à l'application quand `appId` est renseigné.
         if (host === context.domain) {
+          primaryTlsOk = tls.ok
           if (context.app) {
             await prisma.projectApp.update({ where: { id: context.app.id }, data })
             if (context.primary) {
@@ -958,6 +960,13 @@ async function monitorDeployment(
         : `[HTTP] Sonde en échec sur https://${context.domain}/ après 3 tentatives : ${probe.reason ?? 'cause inconnue'}. Déploiement live côté hébergement mais endpoint non confirmé (degraded).`
       await appendLogs(deploymentId, probeLine)
       if (!probe.ok) console.warn(`[eflex/worker] ${probeLine}`)
+
+      const tlsState = primaryTlsOk === null ? 'inconnu' : primaryTlsOk ? 'ok' : 'invalide'
+      const httpState = probe.ok ? 'ok' : 'degraded'
+      await appendLogs(
+        deploymentId,
+        `[RAPPORT] domaine=${context.domain} tls=${tlsState} http=${httpState}${probe.status ? ` http_status=${probe.status}` : ''}`,
+      )
     }
   } else {
     // Toujours en cours : on garde `deploying`, l'interface interroge l'API.
