@@ -16,6 +16,42 @@ describe('python realworld', () => {
     expect(result.plan?.deployability).toBe('single-service-generated');
   });
 
+  it('FastAPI dans app/main.py (layout package) utilise app.main:app', () => {
+    const result = detect(makeSnapshot({
+      'requirements.txt': 'fastapi==0.115.0\nuvicorn==0.30.0\n',
+      'app/main.py': 'from fastapi import FastAPI\napp = FastAPI()\n',
+      'app/__init__.py': '',
+    }));
+
+    expect(result.framework).toBe('python');
+    expect(result.plan?.start).toBe('uvicorn app.main:app --host 0.0.0.0 --port 8000');
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('FastAPI dans app/main.py sans __init__.py (namespace package) utilise app.main:app', () => {
+    const result = detect(makeSnapshot({
+      'requirements.txt': 'fastapi==0.115.0\nuvicorn==0.30.0\n',
+      'app/main.py': 'from fastapi import FastAPI\napp = FastAPI()\n',
+    }));
+
+    expect(result.framework).toBe('python');
+    expect(result.plan?.start).toBe('uvicorn app.main:app --host 0.0.0.0 --port 8000');
+    expect(result.warnings).not.toContain(
+      "Point d'entrée Python introuvable : la commande de démarrage doit être confirmée.",
+    );
+  });
+
+  it('uvicorn seul (sans fastapi explicite) est détecté comme app ASGI', () => {
+    const result = detect(makeSnapshot({
+      'requirements.txt': 'uvicorn==0.30.0\n',
+      'main.py': 'app = None\n',
+    }));
+
+    expect(result.framework).toBe('python');
+    expect(result.plan?.start).toBe('uvicorn main:app --host 0.0.0.0 --port 8000');
+    expect(result.warnings).toEqual([]);
+  });
+
   it('Django (manage.py + gunicorn) produit une commande gunicorn', () => {
     const result = detect(makeSnapshot({
       'manage.py': '#!/usr/bin/env python\n',

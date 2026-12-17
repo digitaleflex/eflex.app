@@ -20,7 +20,7 @@ function resolveAsgiModule(ctx: DetectionContext, files: readonly string[]): { m
   for (const file of files) {
     if (!/^[^/]+\/main\.py$/.test(file)) continue;
     const directory = firstSegment(file);
-    if (directory && ctx.has(`${directory}/__init__.py`)) {
+    if (directory) {
       return { module: `${directory}.main:app`, found: true };
     }
   }
