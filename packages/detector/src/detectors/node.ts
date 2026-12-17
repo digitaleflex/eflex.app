@@ -208,8 +208,20 @@ export function withJsTooling<T extends { framework: BuildPlan['framework']; pla
   return candidate;
 }
 
+const NODE_ENTRYPOINTS = ['index.js', 'server.js', 'app.js', 'src/index.js', 'src/server.js', 'src/app.js'] as const;
+
 function hasNodeEntrypoint(ctx: DetectionContext): boolean {
-  return ['index.js', 'server.js', 'src/index.js', 'src/server.js'].some((file) => ctx.has(file));
+  return NODE_ENTRYPOINTS.some((file) => ctx.has(file));
+}
+
+function resolveNodeEntrypoint(ctx: DetectionContext): string {
+  const pkg = ctx.packageJson();
+  const main = typeof pkg?.main === 'string' ? pkg.main.trim().replace(/^\.\//, '') : '';
+  if (main && ctx.has(main)) return main;
+  for (const file of NODE_ENTRYPOINTS) {
+    if (ctx.has(file)) return file;
+  }
+  return 'index.js';
 }
 
 /** NestJS: @nestjs/core in dependencies. */
@@ -275,7 +287,7 @@ export function detectServerFramework(ctx: DetectionContext): Candidate | null {
     root: '',
     ...(pkg ? { install: installCommand(ctx) } : {}),
     ...(hasBuildScript ? { build: runScriptCommand(ctx, 'build') } : {}),
-    start: hasStartScript ? runScriptCommand(ctx, 'start') : 'node index.js',
+    start: hasStartScript ? runScriptCommand(ctx, 'start') : `node ${resolveNodeEntrypoint(ctx)}`,
     port: 3000,
   };
 
@@ -312,7 +324,7 @@ export function detectNodeFallback(ctx: DetectionContext): Candidate | null {
     root: '',
     install: installCommand(ctx),
     ...(hasBuildScript ? { build: runScriptCommand(ctx, 'build') } : {}),
-    start: hasStartScript ? runScriptCommand(ctx, 'start') : 'node index.js',
+    start: hasStartScript ? runScriptCommand(ctx, 'start') : `node ${resolveNodeEntrypoint(ctx)}`,
     port: 3000,
   };
 

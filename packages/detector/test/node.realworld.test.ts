@@ -27,11 +27,22 @@ describe('node realworld', () => {
         dependencies: { express: '^4.19.0' },
       }),
       'package-lock.json': '{"lockfileVersion":3}',
-      'server.js': 'require("express")();\n',
+      'server.js': 'console.log("api")\n',
     }));
 
     expect(result.plan?.framework).toBe('node');
     expect(result.plan?.start).toContain('start');
     expect(result.plan?.deployability).toBe('single-service-generated');
+  });
+
+  it('Node express sans script start utilise server.js', () => {
+    const result = detect(makeSnapshot({
+      'package.json': JSON.stringify({ dependencies: { express: '^4.19.0' } }),
+      'package-lock.json': '{"lockfileVersion":3}',
+      'server.js': 'const app = require("express")();\n',
+    }));
+
+    expect(result.plan?.framework).toBe('node');
+    expect(result.plan?.start).toBe('node server.js');
   });
 });
