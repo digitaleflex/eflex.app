@@ -10,6 +10,12 @@ export function detectGo(ctx: DetectionContext): Candidate | null {
   const version = goRuntime(goMod);
   const hasRootMain = ctx.has('main.go');
   const hasGoSum = ctx.has('go.sum');
+  const cmdMains = ctx
+    .list()
+    .filter((f) => /^cmd\/[^/]+\/main\.go$/.test(f))
+    .map((f) => f.slice(0, -'/main.go'.length));
+
+  const buildTarget = hasRootMain ? '.' : cmdMains.length === 1 ? `./${cmdMains[0]}` : '.';
 
   const plan: BuildPlan = {
     version: 1,
@@ -18,16 +24,28 @@ export function detectGo(ctx: DetectionContext): Candidate | null {
     runtime: version.runtime,
     root: '',
     install: 'go mod download',
-    build: 'go build -o app .',
+    build: `go build -o app ${buildTarget}`,
     start: './app',
     port: 8080,
   };
 
   const warnings: string[] = [];
-  if (!hasRootMain) {
+  if (!hasRootMain && cmdMains.length === 0) {
     warnings.push(
       'Aucun `main.go` trouvé à la racine : vérifiez la commande de build et le point d’entrée.',
     );
+  } else if (!hasRootMain && cmdMains.length > 1) {
+    warnings.push(
+      `Plusieurs points d’entrée Go détectés (${cmdMains.join(', ')}) : vérifiez la commande de build.`,
+    );
+  }
+
+  const reasons = [
+    'Fichier `go.mod` détecté : projet Go.',
+    `Version Go retenue : ${version.version}.`,
+  ];
+  if (!hasRootMain && cmdMains.length === 1) {
+    reasons.push(`Point d’entrée détecté dans \`${cmdMains[0]}/main.go\`.`);
   }
 
   return {
@@ -36,12 +54,9 @@ export function detectGo(ctx: DetectionContext): Candidate | null {
     confidence: scoreConfidence(BASE_CONFIDENCE.go, {
       lockfile: hasGoSum,
       pinnedRuntime: version.pinned,
-      missingEntrypoint: !hasRootMain,
+      missingEntrypoint: !hasRootMain && cmdMains.length !== 1,
     }),
-    reasons: [
-      'Fichier `go.mod` détecté : projet Go.',
-      `Version Go retenue : ${version.version}.`,
-    ],
+    reasons,
     warnings,
   };
 }

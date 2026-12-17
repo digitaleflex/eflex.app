@@ -588,12 +588,14 @@ describe('detect', () => {
     expect(result.plan?.start).toBe('./app');
   });
 
-  it('détecte Go sans main.go racine avec avertissement', () => {
+  it('détecte Go sans main.go racine mais avec cmd/<app>/main.go', () => {
     const result = detect(goAppNoMain);
 
     expect(result.framework).toBe('go');
     expect(result.plan?.runtime).toBe('go@1.21');
-    expect(result.warnings.join(' ')).toContain('main.go');
+    expect(result.plan?.build).toBe('go build -o app ./cmd/server');
+    expect(result.warnings).toEqual([]);
+    expect(result.reasons.join(' ')).toContain('cmd/server/main.go');
   });
 
   it('parse les versions Go depuis go.mod', () => {
