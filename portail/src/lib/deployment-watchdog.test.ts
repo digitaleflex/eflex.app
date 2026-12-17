@@ -10,7 +10,7 @@ import {
 const MINUTE = 60_000
 
 describe('délai maximal d’un déploiement', () => {
-  it('utilise 60 minutes par défaut', () => {
+  it('utilise 90 minutes par défaut', () => {
     expect(deploymentTimeoutMs({} as NodeJS.ProcessEnv)).toBe(
       DEFAULT_DEPLOYMENT_TIMEOUT_MINUTES * MINUTE,
     )

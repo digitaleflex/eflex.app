@@ -10,8 +10,8 @@
  */
 import { isTerminal } from './deployment-state'
 
-/** Délai maximal par défaut d'un déploiement (60 minutes). */
-export const DEFAULT_DEPLOYMENT_TIMEOUT_MINUTES = 60
+/** Délai maximal par défaut d'un déploiement (90 minutes). */
+export const DEFAULT_DEPLOYMENT_TIMEOUT_MINUTES = 90
 
 /** Fréquence d'exécution du watchdog dans le worker (une minute). */
 export const WATCHDOG_INTERVAL_MS = 60_000
