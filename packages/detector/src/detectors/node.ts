@@ -10,10 +10,21 @@ function pnpmWorkspaceWithoutPackages(ctx: DetectionContext): boolean {
 }
 
 /** Install command matching the declared/lockfile-derived package manager. */
+function rootPackageManagerDeclared(ctx: DetectionContext): boolean {
+  const raw = ctx.readRepo('package.json');
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as { packageManager?: unknown };
+    return typeof parsed?.packageManager === 'string';
+  } catch {
+    return false;
+  }
+}
+
 export function installCommand(ctx: DetectionContext): string {
   const pm = ctx.packageManager();
   const hasLockfile = ctx.hasJsLockfile();
-  const declaresManager = typeof ctx.packageJson()?.packageManager === 'string';
+  const declaresManager = typeof ctx.packageJson()?.packageManager === 'string' || rootPackageManagerDeclared(ctx);
   // Corepack active la version exacte demandée par `packageManager` (pnpm, yarn,
   // npm). Bun n'est pas géré par Corepack.
   const corepack = declaresManager && pm !== 'bun' ? 'corepack enable && ' : '';
@@ -89,7 +100,13 @@ function normalizeVersion(value: string | null | undefined): string | null {
 }
 
 function declaredPackageManagerVersion(ctx: DetectionContext): string | null {
-  const declared = ctx.packageJson()?.packageManager;
+  const local = ctx.packageJson()?.packageManager;
+  let rootDeclared: unknown = null;
+  const raw = ctx.readRepo('package.json');
+  if (raw) {
+    try { rootDeclared = (JSON.parse(raw) as { packageManager?: unknown })?.packageManager; } catch { rootDeclared = null; }
+  }
+  const declared = typeof local === 'string' ? local : rootDeclared;
   if (typeof declared !== 'string') return null;
   const at = declared.indexOf('@');
   if (at === -1) return null;

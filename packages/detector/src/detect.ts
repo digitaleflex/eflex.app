@@ -168,7 +168,20 @@ export function createContext(view: RepoView, root: string): DetectionContext {
   const packageManager = (): PackageManager => {
     // Champ `packageManager` (Corepack) prioritaire : il décrit l'outil que le
     // dépôt attend, même sans lockfile ou avec plusieurs lockfiles résiduels.
-    const declared = packageJson()?.packageManager;
+    // On regarde d'abord le manifeste de l'app, puis celui de la racine du dépôt
+    // (cas monorepo : la version de l'outil est souvent déclarée à la racine).
+    const declaredLocal = packageJson()?.packageManager;
+    const declaredRootRaw = readRepo('package.json');
+    let declaredRoot: unknown = null;
+    if (declaredRootRaw) {
+      try {
+        const parsed = JSON.parse(declaredRootRaw) as { packageManager?: unknown };
+        declaredRoot = parsed?.packageManager;
+      } catch {
+        declaredRoot = null;
+      }
+    }
+    const declared = typeof declaredLocal === 'string' ? declaredLocal : declaredRoot;
     if (typeof declared === 'string') {
       const name = declared.split('@')[0]?.trim().toLowerCase();
       if (name === 'pnpm' || name === 'yarn' || name === 'bun' || name === 'npm') return name;

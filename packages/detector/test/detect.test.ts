@@ -472,6 +472,8 @@ describe('detect', () => {
       name: '@acme/web',
       buildScript: 'build',
     });
+    // packageManager déclaré à la racine du monorepo => corepack activé.
+    expect(result.plan?.install).toBe('corepack enable && pnpm install --frozen-lockfile');
     // Le paquet partagé n'est pas déployable seul, mais reste une alternative.
     expect(detect(monorepoWorkspace).questions[0]?.options).toContain('packages/ui');
   });
