@@ -1,4 +1,5 @@
 import { diagnoseFailure, type Diagnosis } from '@/lib/deployment-diagnosis'
+import { extractDeploymentHealthReport, type DeploymentHealthReport } from '@/lib/deployment-health-report'
 
 /**
  * Données d'un déploiement transmises au composant client `DeploymentItem`.
@@ -7,7 +8,9 @@ import { diagnoseFailure, type Diagnosis } from '@/lib/deployment-diagnosis'
  * et tout ce qui est passé à un composant client part dans la charge utile envoyée au
  * navigateur. Le diagnostic est donc calculé ici, côté serveur, et seul son résultat
  * (cause + action + noms des variables manquantes, jamais leurs valeurs) est transmis.
- * Les journaux lisibles passent par la route dédiée, qui masque les secrets.
+ * Le rapport de santé post-déploiement est extrait de la même façon (champs structurés,
+ * jamais le journal brut). Les journaux lisibles passent par la route dédiée, qui masque
+ * les secrets.
  */
 export type DeploymentStage = {
   status: string
@@ -21,6 +24,8 @@ export type DeploymentItemData = {
   createdAt: Date
   app: { id: string; name: string } | null
   diagnosis: Diagnosis | null
+  /** Rapport post-déploiement (sonde HTTP/TLS) quand le worker l'a consigné. */
+  healthReport: DeploymentHealthReport | null
 }
 
 export type DeploymentWithLogs = {
@@ -44,5 +49,6 @@ export function toDeploymentItemData(deployment: DeploymentWithLogs, projectId: 
       deployment.status === 'failed'
         ? diagnoseFailure({ status: deployment.status, logs: deployment.logsSummary, projectId })
         : null,
+    healthReport: extractDeploymentHealthReport(deployment.logsSummary),
   }
 }

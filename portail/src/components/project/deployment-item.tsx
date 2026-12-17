@@ -14,6 +14,14 @@ import { statusInfo } from '@/lib/project-status'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 
+function healthLabel(value: 'ok' | 'degraded' | 'invalide' | 'inconnu' | null, kind: 'http' | 'tls'): string {
+  if (value === 'ok') return 'OK'
+  if (value === 'degraded') return 'Dégradé'
+  if (value === 'invalide') return 'Invalide'
+  if (value === 'inconnu') return 'Inconnu'
+  return kind === 'http' ? 'Non vérifié' : 'Non vérifié'
+}
+
 // Le diagnostic est calculé côté serveur : ce composant client ne reçoit jamais le journal brut.
 export type { DeploymentItemData }
 
@@ -131,6 +139,44 @@ export function DeploymentItem({
                     <p className="mt-2 text-muted-foreground">
                       Ouvrez les détails techniques ci-dessous pour identifier la cause. Les secrets connus sont masqués.
                     </p>
+                  )}
+                </div>
+              )}
+
+              {deployment.healthReport && (
+                <div
+                  className={`rounded-lg border p-3 text-sm ${
+                    deployment.healthReport.http === 'degraded' || deployment.healthReport.tls === 'invalide'
+                      ? 'border-warning/30 bg-warning/10'
+                      : 'border-border bg-muted/20'
+                  }`}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Vérification post-déploiement
+                  </p>
+                  <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-muted-foreground">Sonde HTTP</dt>
+                      <dd className="font-medium text-foreground">
+                        {healthLabel(deployment.healthReport.http, 'http')}
+                        {deployment.healthReport.httpStatus ? ` (${deployment.healthReport.httpStatus})` : ''}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Certificat TLS</dt>
+                      <dd className="font-medium text-foreground">{healthLabel(deployment.healthReport.tls, 'tls')}</dd>
+                    </div>
+                    <div className="sm:col-span-1">
+                      <dt className="text-muted-foreground">Domaine</dt>
+                      <dd className="font-medium text-foreground break-all">{deployment.healthReport.domain ?? '—'}</dd>
+                    </div>
+                  </dl>
+                  {deployment.healthReport.warnings.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                      {deployment.healthReport.warnings.map((warning) => (
+                        <li key={warning}>{warning}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               )}
