@@ -12,6 +12,8 @@ export interface Plan {
   maxMemoryMb: number
   /** Processeurs maximum par application (vCPU). */
   maxCpus: number
+  /** Déploiements (builds) par mois et par organisation (quota souple, alerte à 80 %). */
+  maxBuildsPerMonth: number
   highlighted?: boolean
 }
 
@@ -26,6 +28,7 @@ export const PLANS: Record<PlanId, Plan> = {
     customDomainLimit: 5,
     maxMemoryMb: 512,
     maxCpus: 0.5,
+    maxBuildsPerMonth: 100,
   },
   starter: {
     id: 'starter',
@@ -37,6 +40,7 @@ export const PLANS: Record<PlanId, Plan> = {
     customDomainLimit: 10,
     maxMemoryMb: 1024,
     maxCpus: 1,
+    maxBuildsPerMonth: 300,
   },
   pro: {
     id: 'pro',
@@ -48,6 +52,7 @@ export const PLANS: Record<PlanId, Plan> = {
     customDomainLimit: 25,
     maxMemoryMb: 2048,
     maxCpus: 2,
+    maxBuildsPerMonth: 1000,
     highlighted: true,
   },
   agency: {
@@ -60,6 +65,7 @@ export const PLANS: Record<PlanId, Plan> = {
     customDomainLimit: 50,
     maxMemoryMb: 4096,
     maxCpus: 4,
+    maxBuildsPerMonth: 3000,
   },
 }
 

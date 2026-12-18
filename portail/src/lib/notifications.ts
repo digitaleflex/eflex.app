@@ -26,6 +26,7 @@ export const NOTIFICATION_TYPES = {
   'security.impersonation': { label: 'Accès support au compte', description: 'Quand un administrateur EFLEX ouvre une session d’assistance sur un compte de votre organisation (propriétaires).' },
   'infrastructure.capacity': { label: 'Capacité infrastructure', description: 'Quand le disque, les inodes ou la base atteignent un seuil d’alerte ou critique (administrateurs).' },
   'security.abuse_spike': { label: 'Pic d’activité bloqué', description: 'Quand un trafic anormalement élevé est détecté sur une application et temporairement limité (propriétaires et administrateurs).' },
+  'quota.builds_warning': { label: 'Quota de déploiements', description: 'Quand l’organisation approche ou atteint son quota mensuel de déploiements (propriétaires et administrateurs).' },
 } as const
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES

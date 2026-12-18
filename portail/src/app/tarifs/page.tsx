@@ -41,6 +41,7 @@ export default function TarifsPage() {
               const plan = PLANS[id]
               const features = [
                 `${formatMemory(plan.maxMemoryMb)} / ${formatCpu(plan.maxCpus)} par application`,
+                `${plan.maxBuildsPerMonth} déploiements / mois`,
                 `${plan.memberLimit} membres maximum`,
                 `${plan.customDomainLimit} domaines personnalisés`,
                 'Déploiements depuis GitHub',

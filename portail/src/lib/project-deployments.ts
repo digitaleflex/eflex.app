@@ -5,6 +5,7 @@ import { publish } from '@/lib/event-bus'
 import { isDeploymentStatus, STATUS_LABELS, ACTIVE_DEPLOYMENT_STATUSES } from '@/lib/deployment-state'
 import { CANCEL_NOTE } from '@/lib/deployment-cancel'
 import { assertDeploymentAllowed, type BillingBlockCode } from '@/lib/billing'
+import { assertBuildQuota } from '@/lib/build-quota'
 import { multiAppEnabled } from '@/lib/multi-app'
 import {
   MAINTENANCE_DEPLOYMENT_CODE,
@@ -76,7 +77,12 @@ export type EnqueueResult =
     }
   | {
       error: string
-      code?: 'deployment_in_progress' | BillingBlockCode | typeof MAINTENANCE_DEPLOYMENT_CODE
+      code?:
+        | 'deployment_in_progress'
+        | 'build_quota_exceeded'
+        | 'disk_quota_exceeded'
+        | BillingBlockCode
+        | typeof MAINTENANCE_DEPLOYMENT_CODE
       status?: number
       activeDeploymentId?: string
       /** Renseigné quand les lignes ont bien été créées mais pas enfilées. */
@@ -120,6 +126,27 @@ export async function enqueueProjectDeployment(
   const billing = await assertDeploymentAllowed(project.organizationId)
   if (!billing.ok) {
     return { error: billing.error, code: billing.code, status: billing.status }
+  }
+
+  // Quota mensuel de builds (#346) : alerte à 80 %, blocage explicite à 100 %.
+  const buildQuota = await assertBuildQuota(project.organizationId)
+  if (!buildQuota.ok) {
+    return { error: buildQuota.error, code: buildQuota.code, status: buildQuota.statusCode }
+  }
+
+  // Protection disque serveur (#346) : blocage explicite en saturation critique.
+  try {
+    const { checkCapacity } = await import('@/lib/retention')
+    const capacity = await checkCapacity()
+    if (capacity.disk.level === 'danger') {
+      return {
+        error: `Déploiement temporairement bloqué : l’espace disque du serveur est saturé (${capacity.disk.value ?? '?'} %). Les applications en ligne restent actives. Réessayez après nettoyage.`,
+        code: 'disk_quota_exceeded',
+        status: 503,
+      }
+    }
+  } catch {
+    /* garde-fou best effort */
   }
 
   const requestedApps = options.apps
