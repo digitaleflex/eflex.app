@@ -546,6 +546,24 @@ model WebhookDelivery {
   createdAt DateTime @default(now())
 }
 
+/**
+ * Événements de délivrabilité e-mail (Resend webhooks). Permet le tableau de bord admin (#351).
+ * Pas de corps de message ni de secret ; le destinataire est conservé pour traiter les bounces.
+ */
+model EmailDeliveryEvent {
+  id        String   @id @default(cuid())
+  provider  String   @default("resend")
+  eventType String
+  emailId   String?
+  recipient String?
+  subject   String?
+  createdAt DateTime @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([emailId])
+  @@index([createdAt])
+}
+
 // ─── Statut public / supervision ────────────────────────────────────────────
 // Un relevé par composant, écrit au plus une fois par minute (voir lib/status.ts).
 model StatusCheck {
