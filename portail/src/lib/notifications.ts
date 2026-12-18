@@ -25,6 +25,7 @@ export const NOTIFICATION_TYPES = {
   'accompaniment.expired': { label: 'Fin d’accompagnement', description: 'Quand un accès d’accompagnement EFLEX expire et est retiré automatiquement (propriétaires et personne concernée).' },
   'security.impersonation': { label: 'Accès support au compte', description: 'Quand un administrateur EFLEX ouvre une session d’assistance sur un compte de votre organisation (propriétaires).' },
   'infrastructure.capacity': { label: 'Capacité infrastructure', description: 'Quand le disque, les inodes ou la base atteignent un seuil d’alerte ou critique (administrateurs).' },
+  'security.abuse_spike': { label: 'Pic d’activité bloqué', description: 'Quand un trafic anormalement élevé est détecté sur une application et temporairement limité (propriétaires et administrateurs).' },
 } as const
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES

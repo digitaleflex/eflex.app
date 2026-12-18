@@ -96,6 +96,12 @@ export default function LimitesPage() {
           <li>Les configurations fournies sont validées, mais votre code et vos dépendances restent votre responsabilité.</li>
           <li>Les secrets chiffrés restent exposés si un compte autorisé est compromis : protégez les comptes.</li>
           <li>Une suppression de projet ou de base est réelle et peut être irréversible.</li>
+          <li>
+            <strong className="text-foreground">Protection anti-abus :</strong> un trafic anormalement élevé
+            depuis une même source peut être temporairement limité pour protéger la plateforme et les autres
+            applications. Si un usage légitime est bloqué, contactez{" "}
+            <InlineLink href="/contact">le support</InlineLink>.
+          </li>
         </ul>
       </DocSection>
 

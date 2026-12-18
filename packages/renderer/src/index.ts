@@ -1,7 +1,8 @@
 export { RenderError } from './errors.js';
 export { renderStack, renderStackDeterministic } from './render.js';
 export { generateDockerfile } from './dockerfile.js';
-export { traefikLabels } from './routing.js';
+export { traefikLabels, DEFAULT_RATE_LIMIT, DEFAULT_IN_FLIGHT } from './routing.js';
+export type { TraefikLabelOptions, TraefikRateLimit, TraefikInFlightReq } from './routing.js';
 export { buildDeploymentArtifacts, persistentVolumesForPlan, repositoryComposeForPlan } from './deploy.js';
 export type {
   DeploymentArtifacts,

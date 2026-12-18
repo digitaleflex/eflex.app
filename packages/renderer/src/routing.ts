@@ -6,6 +6,24 @@ function safeMiddlewareId(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'host';
 }
 
+/** Valeurs par défaut de protection anti-abus (issue #345). */
+export const DEFAULT_RATE_LIMIT = { average: 100, burst: 200 } as const;
+/** Limite de requêtes simultanées par routeur (anti-saturation). */
+export const DEFAULT_IN_FLIGHT = { amount: 100 } as const;
+
+export type TraefikRateLimit = { average?: number; burst?: number; period?: string } | false;
+export type TraefikInFlightReq = { amount?: number } | false;
+
+export type TraefikLabelOptions = {
+  entrypoint?: string;
+  certResolver?: string;
+  middlewares?: string[];
+  /** Limite de débit (désactivable avec `false`). Activée par défaut. */
+  rateLimit?: TraefikRateLimit;
+  /** Limite de requêtes simultanées (désactivable avec `false`). Activée par défaut. */
+  inFlightReq?: TraefikInFlightReq;
+};
+
 /** Quand les deux variantes sont présentes, redirige `www.hôte` vers `hôte` (HTTPS). */
 function apexRedirectMiddlewares(routerId: string, hosts: readonly string[]): { names: string[]; labels: string[] } {
   const set = new Set(hosts.map((h) => h.toLowerCase()));
@@ -27,13 +45,42 @@ function apexRedirectMiddlewares(routerId: string, hosts: readonly string[]): { 
   return { names, labels };
 }
 
+function abuseProtectionMiddlewares(routerId: string, traefik?: TraefikLabelOptions): { names: string[]; labels: string[] } {
+  const names: string[] = [];
+  const labels: string[] = [];
+
+  const rateLimit = traefik?.rateLimit;
+  if (rateLimit !== false) {
+    const average = Math.max(1, Math.floor(rateLimit?.average ?? DEFAULT_RATE_LIMIT.average));
+    const burst = Math.max(1, Math.floor(rateLimit?.burst ?? DEFAULT_RATE_LIMIT.burst));
+    const period = rateLimit?.period ?? '1s';
+    const name = `${routerId}-ratelimit`;
+    names.push(name);
+    labels.push(
+      `traefik.http.middlewares.${name}.ratelimit.average=${average}`,
+      `traefik.http.middlewares.${name}.ratelimit.burst=${burst}`,
+      `traefik.http.middlewares.${name}.ratelimit.period=${period}`,
+    );
+  }
+
+  const inFlight = traefik?.inFlightReq;
+  if (inFlight !== false) {
+    const amount = Math.max(1, Math.floor(inFlight?.amount ?? DEFAULT_IN_FLIGHT.amount));
+    const name = `${routerId}-inflight`;
+    names.push(name);
+    labels.push(`traefik.http.middlewares.${name}.inflightreq.amount=${amount}`);
+  }
+
+  return { names, labels };
+}
+
 export function traefikLabels(
   projectId: string,
   serviceName: string,
   domain: string | readonly string[],
   port: number,
   network: string,
-  traefik?: { entrypoint?: string; certResolver?: string; middlewares?: string[] },
+  traefik?: TraefikLabelOptions,
 ): string[] {
   const entrypoint = traefik?.entrypoint ?? 'websecure';
   const certResolver = traefik?.certResolver ?? 'letsencrypt';
@@ -42,7 +89,9 @@ export function traefikLabels(
   const hostRule = hosts.map((host) => `Host(\`${host}\`)`).join(' || ');
 
   const redirect = apexRedirectMiddlewares(routerId, hosts);
-  const middlewares = [...redirect.names, ...(traefik?.middlewares ?? [])];
+  const protection = abuseProtectionMiddlewares(routerId, traefik);
+  // Protection d'abord (rejette tôt), puis redirections, puis middlewares appelant (auth/ipallowlist).
+  const middlewares = [...protection.names, ...redirect.names, ...(traefik?.middlewares ?? [])];
 
   const labels = [
     'traefik.enable=true',
@@ -52,6 +101,7 @@ export function traefikLabels(
     `traefik.http.routers.${routerId}.tls=true`,
     `traefik.http.routers.${routerId}.tls.certresolver=${certResolver}`,
     `traefik.http.services.${routerId}.loadbalancer.server.port=${port}`,
+    ...protection.labels,
     ...redirect.labels,
   ];
 

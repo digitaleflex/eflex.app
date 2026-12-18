@@ -24,7 +24,10 @@ describe('outils d’exploitation : fichiers compose', () => {
     expect(labels).toContain(`Host(\`${id}.eflex.app\`)`)
     expect(labels).toContain('entrypoints=websecure')
     expect(labels).toContain('tls.certresolver=letsencrypt')
-    expect(labels).toMatch(new RegExp(`routers\\.eflex-ops-${id}\\.middlewares=eflex-ops-${id}-auth`))
+    const name = `eflex-ops-${id}`
+    expect(labels).toMatch(new RegExp(`routers\\.${name}\\.middlewares=${name}-ratelimit,${name}-inflight,${name}-auth`))
+    expect(labels).toContain(`middlewares.${name}-ratelimit.ratelimit.average=100`)
+    expect(labels).toContain(`middlewares.${name}-inflight.inflightreq.amount=100`)
     expect(labels).toContain(`basicauth.users=admin:{SHA}${createHash('sha1').update('MotDePasse-Test-123456').digest('base64')}`)
     // Aucun « $ » : rien à échapper par Coolify ni par Compose.
     expect(routed.labels!.some((label) => label.includes('basicauth') && label.includes('$'))).toBe(false)
@@ -114,7 +117,10 @@ describe('réglages d’accès', () => {
       opsToolCompose('logs', 'logs.ops.eflex.app', 'x'.repeat(24), { sourceRanges: ['100.64.0.0/10'], certResolver: 'letsencrypt-dns' }),
     ) as Compose
     const labels = compose.services.dozzle!.labels!
-    expect(labels).toContain('traefik.http.routers.eflex-ops-logs.middlewares=eflex-ops-logs-ip,eflex-ops-logs-auth')
+    // La protection anti-abus s'applique en premier, puis le filtre IP, puis l'authentification.
+    expect(labels).toContain(
+      'traefik.http.routers.eflex-ops-logs.middlewares=eflex-ops-logs-ratelimit,eflex-ops-logs-inflight,eflex-ops-logs-ip,eflex-ops-logs-auth',
+    )
     expect(labels).toContain('traefik.http.middlewares.eflex-ops-logs-ip.ipallowlist.sourcerange=100.64.0.0/10')
     expect(labels).toContain('traefik.http.routers.eflex-ops-logs.tls.certresolver=letsencrypt-dns')
   })
