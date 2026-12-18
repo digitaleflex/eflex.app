@@ -1,38 +1,33 @@
 # Rétention des journaux (build, exécution, portail)
 
-> Issue #348. Objectif : pouvoir diagnostiquer un incident de plus de deux semaines, sans jamais exposer un secret au repos ni à l'écran. Ce document fixe la politique et l'état réel tant que la centralisation n'est pas déployée.
+> Issue #348. Objectif : diagnostiquer un incident récent sans exposer de secret au repos ni à l'écran.
 
-## Sources de journaux
+## Politique
 
-| Source | Où ils vivent | Rétention actuelle |
-|---|---|---|
-| Build et déploiement d'une application | Coolify (stockage de l'instance) + `Deployment.logs` du portail pour les étapes E-FLEX | dépend de Coolify, non garantie |
-| Exécution d'un conteneur | Docker/Coolify, consultable en direct via Dozzle (`logs.<racine>`) | temps réel + rotation Docker |
-| Portail (worker, webhooks, CSP) | `docker compose logs portail` (journald/Docker) | rotation Docker par défaut |
-| Événements applicatifs (`Event`) | base PostgreSQL du portail | purge automatique (`event-bus.ts`) |
-| Audit (`AuditLog`) | base PostgreSQL | **jamais purgé automatiquement** |
-| Mesure d'audience | base PostgreSQL | rétention par projet, configurable et purgeable |
+| Source | Contenu | Rétention | Masquage |
+|---|---|---:|---|
+| Journaux de build/déploiement (E-FLEX) | `Deployment.logsSummary` (texte masqué) | **30 jours** consultables, puis purge automatique | `maskAndRedactSecrets` avant écriture ; redaction haute confiance en base (`purge-suspicious-log-summaries.ts`) |
+| Journaux de build Coolify (source brute) | côté Coolify | selon la rétention de l’instance Coolify (non garantie par EFLEX) | masqués à l’affichage par l’API E-FLEX |
+| Journaux d’exécution (runtime) | streamés depuis Coolify / Docker (Dozzle = temps réel) | **temps réel** (pas d’archive EFLEX à ce stade) | masqués à l’affichage (`maskAndRedactSecrets`) |
+| Événements applicatifs (`Event`) | base PostgreSQL | purge automatique (`event-bus.ts`) | données applicatives, pas de secrets |
+| Audit (`AuditLog`) | base PostgreSQL | jamais purgé automatiquement | pas de secret |
+| Webhooks / portail | journald/Docker du VPS | rotation Docker/journald du serveur | ne pas journaliser de secret |
 
-## Politique cible
+## Mécanisme en place (build)
 
-- **30 jours consultables** pour les journaux de build et d'exécution d'un projet.
-- **90 jours** pour les journaux d'audit et de sécurité (Coolify, webhooks, CSP enforce).
-- Suppression ensuite, sauf demande de conservation pour un incident ouvert.
-- **Aucun secret au repos en clair** : les journaux copiés hors de Coolify sont chiffrés côté stockage, et restent masqués en lecture par `maskAndRedactSecrets` (les valeurs d'environnement, jetons et clés ne sont jamais affichés, même à l'admin).
-
-## Mise en oeuvre (quand l'infrastructure le permet)
-
-1. Configurer un **log drain** Coolify (ou un collecteur Loki/S3) vers un stockage chiffré dédié.
-2. Ajouter la consultation depuis la page projet avec la même règle de masquage que les journaux en direct (`/api/projects/[id]/deployments/[deploymentId]/logs`).
-3. Définir la durée, la volumétrie et le coût, puis les consigner ici.
-4. Tester : journaux de plus de 15 jours retrouvés pour un projet, secrets toujours masqués, suppression vérifiée.
+- Le worker persiste les journaux de build masqués dans `Deployment.logsSummary` (taille max configurable : `DEPLOYMENT_LOG_MAX_CHARS`, défaut 262144 caractères).
+- L’endpoint `GET /api/projects/[id]/deployments/[deploymentId]/logs` diffuse les journaux en direct depuis Coolify quand disponibles, sinon retombe sur `logsSummary` stocké (donc consultable après coup).
+- La maintenance `startBuildLogRetentionMaintenance()` (worker, toutes les 6 h) purge le contenu des journaux de déploiements de plus de 30 jours (`[journaux expirés — rétention 30 jours]`), sans supprimer l’enregistrement du déploiement.
+- Toute lecture est soumise à la vérification d’appartenance organisation/projet et au masquage des secrets.
 
 ## Garde-fous
 
-- Toute lecture passe par une vérification d'appartenance (organisation du projet) et un masquage des secrets.
-- Ne jamais archiver les variables d'environnement ni les en-têtes d'authentification.
-- La suppression des journaux est une action d'exploitation tracée, jamais silencieuse.
+- Aucun secret en clair volontairement stocké : les valeurs d’environnement projet sont masquées avant persistance/affichage.
+- `portail/scripts/purge-suspicious-log-summaries.ts` permet un audit/purge ciblé des traces suspectes historiques (dry-run par défaut).
+- La suppression par rétention est automatique et bornée (30 jours) ; pas de suppression silencieuse avant échéance.
 
-## État actuel (honnête)
+## Limites / suite
 
-Dozzle ne donne que le temps réel ; Coolify conserve ses journaux sans politique affichée. La centralisation et la consultation à 30 jours **restent à déployer** : ce document fixe la politique à appliquer et les critères de recette, pas une preuve de fonctionnement.
+- **Runtime non archivé** : les journaux d’exécution ne sont pas centralisés sur 30 jours (Dozzle = temps réel, Coolify = rétention instance). Pour la cible « 30 jours runtime consultables », brancher un log drain Coolify/Loki/S3 chiffré et une vue projet lisant cette source avec le même masquage.
+- **Chiffrement au repos** : dépend du chiffrement disque/DB du VPS (infra). Les secrets restent masqués applicativement ; ne pas stocker de valeur brute.
+- **Volumétrie** : surveiller la taille de la table `Deployment` (logs). Réduire `DEPLOYMENT_LOG_MAX_CHARS` si nécessaire.

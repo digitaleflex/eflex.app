@@ -20,6 +20,7 @@ import {
   formatLatency,
   type HealthLevel,
 } from '@/lib/infrastructure-health'
+import { checkCapacity } from '@/lib/retention'
 import { collectInfrastructure, type SourceInfo, type SourceKey } from './collect'
 
 export const metadata = { title: 'Infrastructure — Administration' }
@@ -61,7 +62,7 @@ function serverLevel(reachable: boolean | null): HealthLevel {
 
 export default async function AdminInfrastructurePage() {
   await requireAdminPage('admin.infrastructure.read')
-  const snapshot = await collectInfrastructure()
+  const [snapshot, capacity] = await Promise.all([collectInfrastructure(), checkCapacity()])
 
   const byKey = new Map(snapshot.sources.map((source) => [source.key, source]))
   const fallbackSource = (key: SourceKey): SourceInfo => ({
@@ -164,6 +165,47 @@ export default async function AdminInfrastructurePage() {
                 : `${number.format(snapshot.projects.orphans.length)} orpheline${snapshot.projects.orphans.length > 1 ? 's' : ''} sur ${number.format(snapshot.projects.total)}`}
             </DataRow>
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card id="capacite">
+        <CardHeader className="flex flex-wrap items-start justify-between gap-3 pb-2">
+          <div>
+            <h2 className="text-lg font-semibold">Capacité</h2>
+            <p className="text-sm text-muted-foreground">
+              Disque, inodes et taille de la base. Une alerte est envoyée aux administrateurs quand un seuil est dépassé.
+            </p>
+          </div>
+          <LevelBadge level={capacity.level} />
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            <DataRow label="Disque (système)">
+              <span className="inline-flex items-center gap-2">
+                <LevelBadge level={capacity.disk.level} />
+                {capacity.disk.value === null ? 'Non exposé' : `${number.format(capacity.disk.value)} %`}
+              </span>
+            </DataRow>
+            <DataRow label="Inodes">
+              <span className="inline-flex items-center gap-2">
+                <LevelBadge level={capacity.inodes.level} />
+                {capacity.inodes.value === null ? 'Non exposé' : `${number.format(capacity.inodes.value)} %`}
+              </span>
+            </DataRow>
+            <DataRow label="Base PostgreSQL">
+              <span className="inline-flex items-center gap-2">
+                <LevelBadge level={capacity.database.level} />
+                {capacity.database.value === null ? '—' : formatBytes(capacity.database.value)}
+              </span>
+            </DataRow>
+            <DataRow label="Événements en base">
+              {capacity.events === null ? '—' : number.format(capacity.events)}
+            </DataRow>
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Seuils : disque {capacity.disk.warning}% / {capacity.disk.danger}% · inodes {capacity.inodes.warning}% / {capacity.inodes.danger}% ·
+            base {formatBytes(capacity.database.warning)} / {formatBytes(capacity.database.danger)}.
+          </p>
         </CardContent>
       </Card>
 

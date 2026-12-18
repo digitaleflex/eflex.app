@@ -31,10 +31,14 @@ import { parseGitHubUrl } from '@/lib/github-url'
 import { resolveProjectToken } from '@/lib/git-credentials'
 import { expireStaleDeployments, WATCHDOG_INTERVAL_MS } from '@/lib/deployment-watchdog'
 import { startBillingMaintenance } from '@/lib/billing-renewal'
+import { effectivePlan } from '@/lib/billing'
+import { resourceCapsForPlan } from '@/lib/app-config-validation'
 import { startAccompanimentMaintenance } from '@/lib/accompaniment'
 import { startAnalyticsAlertsMaintenance } from '@/lib/analytics-alerts'
 import { startDatabaseBackupMaintenance } from '@/lib/database-backups'
 import { startSiteMonitoringMaintenance } from '@/lib/site-monitoring'
+import { startBuildLogRetentionMaintenance } from '@/lib/deployment-log-retention'
+import { startRetentionMaintenance } from '@/lib/retention'
 import { DEPLOYMENT_QUEUE, deploymentsQueue, enqueueDeployment, redisConnection } from '@/lib/queue'
 import { reconcileDeploymentQueue, RECONCILE_INTERVAL_MS } from '@/lib/queue-reconcile'
 import { COOLIFY_FAILED, COOLIFY_LIVE } from '@/lib/coolify-status'
@@ -57,20 +61,50 @@ import {
   deleteApplication,
   deployApplicationCommit,
   ensureApplicationStorages,
+  getApplicationAdvancedConfig,
   getDeploymentLogs,
   getDeploymentStatus,
   setApplicationLabels,
   updateApplication,
+  updateApplicationAdvancedConfig,
   updateDockerImageApplication,
 } from '@/lib/coolify'
 
 const POLL_ATTEMPTS = 200
 const POLL_DELAY_MS = 3_000
-const MAX_LOGS = 4_000
+/** Taille max des journaux de build conservés par déploiement (masqués). Rétention : 30 jours (voir docs/operations/retention-logs.md). */
+const MAX_LOGS = Math.max(4_000, Number.parseInt(process.env.DEPLOYMENT_LOG_MAX_CHARS ?? '262144', 10) || 262_144)
 
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function formatCpuLimit(cpus: number): string {
+  return Number.isInteger(cpus) ? String(cpus) : String(cpus)
+}
+
+async function ensureDefaultResourceLimits(
+  appId: string,
+  organizationId: string,
+): Promise<{ applied: string[]; error?: string }> {
+  const plan = await effectivePlan(organizationId)
+  const caps = resourceCapsForPlan(plan.id)
+  const current = await getApplicationAdvancedConfig(appId)
+  if ('error' in current) return { applied: [], error: current.error }
+
+  const patch: Record<string, string> = {}
+  if (!current.limitsMemory.trim()) patch.limitsMemory = `${caps.maxMemoryMb}m`
+  if (!current.limitsCpus.trim()) patch.limitsCpus = formatCpuLimit(caps.maxCpus)
+  // Sans swap explicite, on borne au même plafond que la mémoire (pas de swap overcommit).
+  if (!current.limitsMemorySwap.trim() && (!current.limitsMemory.trim() || patch.limitsMemory)) {
+    patch.limitsMemorySwap = patch.limitsMemory ?? current.limitsMemory
+  }
+
+  if (Object.keys(patch).length === 0) return { applied: [] }
+  const updated = await updateApplicationAdvancedConfig(appId, patch)
+  if ('error' in updated) return { applied: [], error: updated.error }
+  return { applied: Object.keys(patch) }
 }
 
 /** Temps réel et notifications : prévient les membres de l'organisation (jamais bloquant). */
@@ -687,6 +721,16 @@ export async function processDeployment(
     return
   }
 
+  // Limites CPU/RAM par défaut (issue #346) : on n'écrase jamais une valeur déjà définie.
+  if (!composeSource) {
+    const limits = await ensureDefaultResourceLimits(appId, project.organizationId)
+    if (limits.error) {
+      await appendLogs(deploymentId, `[limites] application des limites par défaut impossible : ${limits.error}`)
+    } else if (limits.applied.length > 0) {
+      await appendLogs(deploymentId, `[limites] limites par défaut appliquées (${limits.applied.join(', ')}) selon le forfait.`)
+    }
+  }
+
   // Volumes persistants : désactivés par défaut, car tous les jetons Coolify ne
   // disposent pas des droits de stockage. Activés, un échec est explicite et
   // bloque le déploiement plutôt que de laisser croire à une persistance.
@@ -1108,6 +1152,10 @@ export function startDeploymentWorker(): Worker {
   startAccompanimentMaintenance()
   startAnalyticsAlertsMaintenance()
   startDatabaseBackupMaintenance()
+  // Rétention des journaux de build (30 jours, #348).
+  startBuildLogRetentionMaintenance()
+  // Purge données éphémères + alerte capacité (disque/inodes/DB) (#353).
+  startRetentionMaintenance()
   // Surveillance continue des sites clients (#177) : sondes HTTP/DNS/TLS,
   // incidents avec confirmation/dédoublonnage et rétablissement.
   startSiteMonitoringMaintenance()
