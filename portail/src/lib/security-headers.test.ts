@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CONTENT_SECURITY_POLICY,
   CONTENT_SECURITY_POLICY_HEADER,
+  buildContentSecurityPolicy,
+  cspReportUri,
   securityHeaders,
   securityHeadersConfig,
 } from './security-headers.mjs'
@@ -48,6 +50,24 @@ describe('en-têtes de sécurité', () => {
     expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'")
     // Le SSE et les webhooks sont same-origin.
     expect(CONTENT_SECURITY_POLICY).toContain("connect-src 'self'")
+  })
+
+  it('inclut report-uri par défaut et le conserve en mode enforce (#344)', () => {
+    const reportOnly = securityHeaders({ production: true, enforce: false })
+    expect(valueOf(reportOnly, CONTENT_SECURITY_POLICY_HEADER)).toContain('report-uri /api/csp-report')
+
+    const enforced = securityHeaders({ production: true, enforce: true })
+    expect(valueOf(enforced, 'Content-Security-Policy')).toContain('report-uri /api/csp-report')
+  })
+
+  it('permet de désactiver ou remplacer la destination des rapports', () => {
+    expect(cspReportUri({})).toBe('/api/csp-report')
+    expect(cspReportUri({ CSP_REPORT_URI: 'off' })).toBeNull()
+    expect(cspReportUri({ CSP_REPORT_URI: 'https://csp.example.test/collect' })).toBe('https://csp.example.test/collect')
+
+    expect(buildContentSecurityPolicy({ reportUri: null })).not.toContain('report-uri')
+    const headers = securityHeaders({ production: true, enforce: false, reportUri: null })
+    expect(valueOf(headers, CONTENT_SECURITY_POLICY_HEADER)).not.toContain('report-uri')
   })
 
   it('couvre toutes les routes, y compris webhooks et SSE', () => {

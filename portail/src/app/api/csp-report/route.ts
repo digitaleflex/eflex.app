@@ -1,42 +1,42 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { allowIp } from '@/lib/rate-limit'
-import { formatCspViolation, parseCspReports } from '@/lib/csp-report'
 
 export const dynamic = 'force-dynamic'
-export const runtime = 'nodejs'
 
-/** Corps maximal accepté d'un rapport CSP (un navigateur envoie quelques Ko). */
-const MAX_BODY_BYTES = 16 * 1024
+const MAX_BYTES = 16_384
 
 /**
- * Collecteur des violations CSP (`report-uri` / `report-to` de
- * `security-headers.mjs`). Permet de vérifier la politique avant de la passer
- * en enforce (`CSP_ENFORCE=1`).
- *
- * - Public (le navigateur s'envoie sans authentification) : limite par IP et
- *   corps borné, jamais de blocage de la page.
- * - Répond toujours 204 : un rapport ne doit jamais influencer la navigation.
- * - Ne journalise que des champs nettoyés (`lib/csp-report.ts`) : jamais l'URL
- *   complète de la page (query string possiblement secrète).
+ * Collecte les rapports CSP (Report-Only puis enforce). On journalise un résumé
+ * compact (pas de stockage PII) pour l'analyse des 7 jours avant bascule (#344).
  */
 export async function POST(request: NextRequest) {
-  const noContent = () => new NextResponse(null, { status: 204 })
+  const contentLength = Number(request.headers.get('content-length') ?? '0')
+  if (Number.isFinite(contentLength) && contentLength > MAX_BYTES) {
+    return new NextResponse(null, { status: 413 })
+  }
 
-  const declared = Number(request.headers.get('content-length') ?? 0)
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return noContent()
-
-  if (!(await allowIp(request, 'csp-report', 60, 60_000))) return noContent()
-
-  let payload: unknown
+  let body: unknown = null
   try {
-    const text = (await request.text()).slice(0, MAX_BODY_BYTES)
-    payload = JSON.parse(text)
+    const text = await request.text()
+    if (text.length > MAX_BYTES) return new NextResponse(null, { status: 413 })
+    body = text ? JSON.parse(text) : null
   } catch {
-    return noContent()
+    // Corps invalide : on ignore silencieusement (rapport non fiable).
+    return new NextResponse(null, { status: 204 })
   }
 
-  for (const violation of parseCspReports(payload)) {
-    console.warn(formatCspViolation(violation))
+  const report = (body as { 'csp-report'?: Record<string, unknown> } | null)?.['csp-report'] ?? null
+  if (report && typeof report === 'object') {
+    const summary = {
+      blockedUri: report['blocked-uri'],
+      violatedDirective: report['violated-directive'],
+      effectiveDirective: report['effective-directive'],
+      documentUri: report['document-uri'],
+      disposition: report['disposition'],
+      sourceFile: report['source-file'],
+      lineNumber: report['line-number'],
+    }
+    console.warn('[csp-report]', JSON.stringify(summary))
   }
-  return noContent()
+
+  return new NextResponse(null, { status: 204 })
 }

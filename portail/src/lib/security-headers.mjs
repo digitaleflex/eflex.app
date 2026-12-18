@@ -8,14 +8,11 @@
  * Choix de la CSP : elle est servie en **Report-Only**
  * (`Content-Security-Policy-Report-Only`). Une CSP appliquée d'emblée casse
  * facilement des scripts tiers (Turnstile, widget Kkiapay) ou les scripts
- * inline de Next ; en Report-Only le navigateur signale les violations dans la
- * console sans rien bloquer. Pour passer en application réelle :
- *   1. relever les violations en préproduction puis en production (console
- *      navigateur, `report-to` si un collecteur est ajouté) ;
- *   2. corriger les sources manquantes ou remplacer `'unsafe-inline'` par des
- *      nonces Next (`experimental.cspNonce` / middleware) ;
- *   3. renommer l'en-tête en `Content-Security-Policy` (voir
- *      `CONTENT_SECURITY_POLICY_HEADER`).
+ * inline de Next ; en Report-Only le navigateur signale les violations (console
+ * + `report-uri` vers `/api/csp-report`) sans rien bloquer. Pour passer en
+ * application réelle : définir `CSP_ENFORCE=1` au build et au lancement (voir
+ * `cspEnforced()`), après 7 jours sans violation légitime. Procédure complète
+ * (ajout de source, validation, rollback) : `docs/operations/csp.md` (#344).
  *
  * Les domaines autorisés correspondent à ce qui est réellement chargé côté
  * client :
@@ -37,6 +34,9 @@ export const CONTENT_SECURITY_POLICY_HEADER = 'Content-Security-Policy-Report-On
 /** En-tête appliqué (bloque) : activé par `CSP_ENFORCE=1` (audit S7, issue #172). */
 export const CONTENT_SECURITY_POLICY_ENFORCED_HEADER = 'Content-Security-Policy'
 
+/** Point de collecte des rapports CSP (même origine). Désactivable avec CSP_REPORT_URI=off. */
+export const DEFAULT_CSP_REPORT_URI = '/api/csp-report'
+
 /**
  * La CSP est évaluée au **démarrage de Next** (`headers()` de next.config) : `CSP_ENFORCE` doit donc être défini
  * à la construction de l'image et au lancement, puis le portail redéployé.
@@ -47,11 +47,23 @@ export function cspEnforced(env = process.env) {
 }
 
 /**
- * Politique CSP (Report-Only).
+ * URI de collecte des violations CSP. `CSP_REPORT_URI=off` désactive le rapport ;
+ * toute autre valeur non vide remplace la destination par défaut.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function cspReportUri(env = process.env) {
+  const raw = env.CSP_REPORT_URI?.trim()
+  if (raw?.toLowerCase() === 'off') return null
+  if (raw) return raw
+  return DEFAULT_CSP_REPORT_URI
+}
+
+/**
+ * Directives CSP de base (sans `report-uri`, ajouté par `buildContentSecurityPolicy`).
  * `'unsafe-inline'` est requis par les scripts inline de Next (bootstrap,
  * script de thème avant peinture) et les styles inline de Next/Tailwind.
  */
-export const CONTENT_SECURITY_POLICY = [
+export const CONTENT_SECURITY_POLICY_DIRECTIVES = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
@@ -65,15 +77,35 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-src 'self' https://challenges.cloudflare.com https://*.kkiapay.me",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-].join('; ')
+]
+
+/**
+ * Construit la politique CSP. Ajoute `report-uri` quand une destination est fournie
+ * (conservé en mode enforce comme en Report-Only, cf. #344).
+ * @param {{ reportUri?: string | null }} [options]
+ */
+export function buildContentSecurityPolicy({ reportUri = DEFAULT_CSP_REPORT_URI } = {}) {
+  const directives = [...CONTENT_SECURITY_POLICY_DIRECTIVES]
+  if (reportUri) directives.push(`report-uri ${reportUri}`)
+  return directives.join('; ')
+}
+
+/**
+ * Politique CSP par défaut (Report-Only), avec collecte vers `/api/csp-report`.
+ */
+export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy()
 
 /**
  * Construit la liste des en-têtes de sécurité.
  *
- * @param {{ production?: boolean, enforce?: boolean }} [options]
+ * @param {{ production?: boolean, enforce?: boolean, reportUri?: string | null }} [options]
  * @returns {{ key: string, value: string }[]}
  */
-export function securityHeaders({ production = process.env.NODE_ENV === 'production', enforce = cspEnforced() } = {}) {
+export function securityHeaders({
+  production = process.env.NODE_ENV === 'production',
+  enforce = cspEnforced(),
+  reportUri = cspReportUri(),
+} = {}) {
   /** @type {{ key: string, value: string }[]} */
   const headers = []
 
@@ -102,7 +134,7 @@ export function securityHeaders({ production = process.env.NODE_ENV === 'product
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
     {
       key: enforce ? CONTENT_SECURITY_POLICY_ENFORCED_HEADER : CONTENT_SECURITY_POLICY_HEADER,
-      value: CONTENT_SECURITY_POLICY,
+      value: buildContentSecurityPolicy({ reportUri }),
     },
   )
 

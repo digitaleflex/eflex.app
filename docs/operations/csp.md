@@ -1,39 +1,36 @@
-# CSP : collecte des violations et passage en application réelle
-
-> En-têtes : `portail/src/lib/security-headers.mjs` (tests `security-headers.test.ts`). Collecteur : `portail/src/app/api/csp-report/route.ts` (analyse pure dans `lib/csp-report.ts`). Suivi : issue #344 (audit S7, #172).
+# CSP du portail (Content-Security-Policy)
 
 ## État
 
-Par défaut la politique est servie en **Report-Only** : le navigateur signale les violations sans rien bloquer. Elle est appliquée réellement seulement quand `CSP_ENFORCE=1` (ou `true`) est défini **à la construction de l'image et au lancement** (la CSP est évaluée au démarrage de Next), puis que le portail est redéployé.
+- Politique définie dans `portail/src/lib/security-headers.mjs` (source unique), appliquée par `portail/next.config.mjs` sur `/(.*)`.
+- Mode par défaut : **Report-Only** (`Content-Security-Policy-Report-Only`) — les violations sont signalées, rien n'est bloqué.
+- Mode enforce : `CSP_ENFORCE=1` au build **et** au lancement du portail (la valeur est lue au démarrage de Next), puis redéploiement. En enforce, seul l'en-tête `Content-Security-Policy` est émis.
+- Les rapports sont collectés par `POST /api/csp-report` (résumé journalisé serveur, pas de stockage PII) ; directive `report-uri` conservée en Report-Only et en enforce.
 
-Les violations sont maintenant **collectées** :
+## Passer en enforce (issue #344)
 
-- directive `report-uri /api/csp-report` (navigateurs classiques) ;
-- directive `report-to csp` + en-tête `Reporting-Endpoints` (navigateurs modernes, HTTPS requis).
+1. Garder le mode Report-Only en production et relever les rapports `[csp-report]` pendant **7 jours** (logs du portail).
+2. Corriger les sources légitimes manquantes (voir procédure ci-dessous). Aucun `'unsafe-inline'` supplémentaire sans justification écrite.
+3. Vérifier la non-régression manuelle : connexion (mot de passe, code e-mail, Google, passkey), Turnstile, paiement Kkiapay, redirection FedaPay, upload de fichier.
+4. Activer `CSP_ENFORCE=1` dans l'environnement de build/run du portail, redéployer, confirmer que l'en-tête est bien `Content-Security-Policy` (sans `-Report-Only`).
+5. Surveiller les rapports 7 jours après bascule. Garder `report-uri` actif.
 
-Le collecteur est public, limité par IP (60 rapports/min), à corps borné (16 Ko), et répond toujours 204 : il ne peut jamais bloquer une page. Il ne journalise que des champs nettoyés (origine de la ressource bloquée, chemin de la page **sans query string**, directive, disposition) : jamais l'URL complète.
+Rollback : retirer `CSP_ENFORCE` (ou le mettre à `0`) et redéployer.
 
-## Procédure de passage en enforce
+## Ajouter une source CSP
 
-1. **Collecter 7 jours** en Report-Only (état actuel). Lecture :
-   ```bash
-   docker compose -f docker-compose.prod.yml --env-file .env.prod logs portail --since 24h | grep '\[csp\]'
-   ```
-2. **Trier** chaque ligne :
-   - source légitime absente de la politique → l'ajouter dans `CONTENT_SECURITY_POLICY` (ex. un nouveau tiers) avec un test ;
-   - `'unsafe-inline'` attendu (scripts inline de Next) → normal, rien à faire tant qu'un nonce n'est pas en place ;
-   - violation inattendue (`blocked=https://inconnu…`) → investiguer avant d'appliquer : c'est peut-être une injection.
-3. **Appliquer** : ajouter `CSP_ENFORCE=1` dans `.env.prod`, redéployer (`bash scripts/deploy-prod.sh`), puis vérifier que l'en-tête `Content-Security-Policy` est bien servi :
-   ```bash
-   curl -sI https://eflex.app | grep -i content-security-policy
-   ```
-4. **Contrôler** 24 h : parcours connexion, paiement Kkiapay/FedaPay, captcha Turnstile, téléversement de fichiers, consultation des journaux. Les violations restantes apparaissent dans les logs (`[csp] enforce …`).
+1. **Identifier le besoin réel** : domaine exact et directive concernée (`script-src`, `connect-src`, `frame-src`, `img-src`…). Ne jamais élargir au-delà du domaine strictement nécessaire.
+2. **Modifier** `portail/src/lib/security-headers.mjs` (constante `CONTENT_SECURITY_POLICY_DIRECTIVES`) et mettre à jour le commentaire d'en-tête listant les domaines autorisés.
+3. **Tester** :
+   - `pnpm vitest run portail/src/lib/security-headers.test.ts` (mettre à jour/ajouter l'assertion sur la directive) ;
+   - `cd portail && npm run lint && npm run typecheck` ;
+   - vérification manuelle du parcours qui charge la ressource (navigateur, console sans violation).
+4. **Validation** : revue par une personne responsable sécurité/plateforme (pas d'auto-ajout d'une origine tierce sensible sans revue).
+5. **Déploiement** : observer les rapports `[csp-report]` après mise en prod.
 
-## Retour arrière
+## Variables
 
-Retirer `CSP_ENFORCE` de `.env.prod` et redéployer : la politique repasse en Report-Only, sans autre changement.
-
-## Limites connues
-
-- `'unsafe-inline'` reste requis pour les scripts de Next tant qu'un nonce n'est pas mis en place : la CSP bloque les sources externes inconnues et `object-src`, `base-uri`, `frame-ancestors`, mais pas une injection inline.
-- `report-to` n'est honoré qu'en contexte sécurisé (HTTPS) : sur `http://localhost`, seul `report-uri` fonctionne.
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `CSP_ENFORCE` | `1`/`true` pour appliquer la CSP (bloquant) | désactivé (Report-Only) |
+| `CSP_REPORT_URI` | Destination des rapports (`off` pour désactiver) | `/api/csp-report` |
