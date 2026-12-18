@@ -104,6 +104,20 @@ sequenceDiagram
 
 Une tâche réussie ou un fichier présent ne constitue pas une preuve de restauration.
 
+## RPO / RTO cibles (portail EFLEX)
+
+Cibles à valider par des tests de restauration archivés (pas des promesses tant que la copie hors site et les drills ne sont pas prouvés) :
+
+| Ressource | RPO cible | RTO cible | Preuve attendue |
+|---|---:|---:|---|
+| Base PostgreSQL du portail | ≤ 24 h (dump quotidien) ; 0 perte au-delà du dernier dump réussi (pas de PITR/WAL) | ≤ 30 min (restauration + redémarrage portail) | `backup.status` local frais, copie hors site `ok`, `restore-test.status` < 35 j |
+| `acme.json` Traefik | ≤ 24 h | ≤ 30 min (restauration fichier + reload Traefik) | archive `traefik-acme-*.json.enc` déchiffrable + `acme-backup.status` frais |
+| `ENV_ENCRYPTION_KEY` (séquestre) | 0 (clé stable, copie scellée) | ≤ 2 h (procédure séquestre + redéploiement) | `key-escrow.sh verify` OK + drill annuel archivé |
+| Bases clientes PostgreSQL managées | ≤ 24 h (selon planification) | selon taille ; à mesurer par moteur | sauvegarde Coolify `success`, copie S3 vérifiée, test de restauration isolé archivé |
+| Volumes/fichiers clients, Redis durable | non garanti (cible à définir par ressource) | non garanti | politique explicite + test de restauration avant toute promesse |
+
+Ces cibles deviennent des engagements uniquement quand les preuves correspondantes sont vertes sur 30 jours (`/admin/infrastructure`).
+
 ## Priorités
 
 1. Vérifier et externaliser la sauvegarde du PostgreSQL du portail (copie hors site effective, contrôle des preuves, tests de restauration réguliers archivés) ; vérifier les clés et la procédure de reconstruction.

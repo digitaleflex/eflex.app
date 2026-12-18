@@ -71,3 +71,14 @@ Le drill déchiffre une copie scellée et la compare à la clé live. En cas de 
 - La phrase de séquestre ne vit que : fichier 600 root, 2 enveloppes papier. Nulle part ailleurs.
 - Toute ouverture d'enveloppe = rescellement + entrée datée.
 - En cas de départ d'une personne ayant eu accès : rotation de la phrase + rescellement.
+
+## 8. Preuve de restauration simulée (acceptation #342)
+
+À exécuter sur un environnement isolé (jamais en prod), puis archiver la sortie (date, opérateur, résultat) :
+
+1. **Clé** : `sudo bash scripts/key-escrow.sh drill` → `DRILL OK` (ou restauration depuis enveloppe puis `verify`).
+2. **acme.json** : déchiffrer la dernière archive `traefik-acme-*.json.enc` avec la phrase de séquestre, vérifier que le JSON est lisible (`jq '.acme // .[keys[0]] | keys | length' < fichier`), ne pas l'installer en prod.
+3. **Portail** : `bash scripts/restore-test.sh` sur la dernière sauvegarde → `restore-test.status` `status=success`.
+4. Archiver les sorties (sans secrets) dans le dossier de preuves opérationnelles et référencer la date dans l'issue de suivi.
+
+Critère : les 3 étapes passent le même jour, preuves archivées.
