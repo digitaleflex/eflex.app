@@ -24,6 +24,10 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "vite": "^7.3.8",
+      "next": ">=15.5.29"
+    }
   }
 }
