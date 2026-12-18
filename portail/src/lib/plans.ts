@@ -8,6 +8,10 @@ export interface Plan {
   projectLimit: number
   memberLimit: number
   customDomainLimit: number
+  /** Mémoire maximale par application (Mo). */
+  maxMemoryMb: number
+  /** Processeurs maximum par application (vCPU). */
+  maxCpus: number
   highlighted?: boolean
 }
 
@@ -20,6 +24,8 @@ export const PLANS: Record<PlanId, Plan> = {
     projectLimit: Number.POSITIVE_INFINITY,
     memberLimit: 5,
     customDomainLimit: 5,
+    maxMemoryMb: 512,
+    maxCpus: 0.5,
   },
   starter: {
     id: 'starter',
@@ -29,6 +35,8 @@ export const PLANS: Record<PlanId, Plan> = {
     projectLimit: Number.POSITIVE_INFINITY,
     memberLimit: 10,
     customDomainLimit: 10,
+    maxMemoryMb: 1024,
+    maxCpus: 1,
   },
   pro: {
     id: 'pro',
@@ -38,6 +46,8 @@ export const PLANS: Record<PlanId, Plan> = {
     projectLimit: Number.POSITIVE_INFINITY,
     memberLimit: 25,
     customDomainLimit: 25,
+    maxMemoryMb: 2048,
+    maxCpus: 2,
     highlighted: true,
   },
   agency: {
@@ -48,6 +58,8 @@ export const PLANS: Record<PlanId, Plan> = {
     projectLimit: Number.POSITIVE_INFINITY,
     memberLimit: 50,
     customDomainLimit: 50,
+    maxMemoryMb: 4096,
+    maxCpus: 4,
   },
 }
 

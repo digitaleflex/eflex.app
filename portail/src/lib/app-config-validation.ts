@@ -1,3 +1,4 @@
+import { PLANS, type PlanId } from '@/lib/plans'
 /**
  * Validation côté E-FLEX de la configuration avancée d'une application (limites de ressources, contrôle de
  * santé, chemins surveillés) avant tout envoi à Coolify.
@@ -28,21 +29,22 @@ const floatFromEnv = (raw: string | undefined, fallback: number, min: number, ma
 }
 
 /**
- * Plafonds par plan (issue #131). `APP_LIMIT_MAX_MEMORY_MB` / `APP_LIMIT_MAX_CPUS`, quand ils sont définis,
+ * Plafonds par plan (issue #131). Source d'offre : `lib/plans.ts`.
+ * `APP_LIMIT_MAX_MEMORY_MB` / `APP_LIMIT_MAX_CPUS`, quand ils sont définis,
  * restent un plafond global que l'opérateur peut imposer au-dessus de tous les plans.
  */
-export const PLAN_RESOURCE_CAPS: Record<'free' | 'starter' | 'pro' | 'agency', ResourceCaps> = {
-  free: { maxMemoryMb: 512, maxCpus: 0.5 },
-  starter: { maxMemoryMb: 1024, maxCpus: 1 },
-  pro: { maxMemoryMb: 2048, maxCpus: 2 },
-  agency: { maxMemoryMb: 4096, maxCpus: 4 },
+export const PLAN_RESOURCE_CAPS: Record<PlanId, ResourceCaps> = {
+  free: { maxMemoryMb: PLANS.free.maxMemoryMb, maxCpus: PLANS.free.maxCpus },
+  starter: { maxMemoryMb: PLANS.starter.maxMemoryMb, maxCpus: PLANS.starter.maxCpus },
+  pro: { maxMemoryMb: PLANS.pro.maxMemoryMb, maxCpus: PLANS.pro.maxCpus },
+  agency: { maxMemoryMb: PLANS.agency.maxMemoryMb, maxCpus: PLANS.agency.maxCpus },
 }
 
 export function resourceCapsForPlan(
   planId: string | null | undefined,
   env: Record<string, string | undefined> = process.env,
 ): ResourceCaps {
-  const plan = PLAN_RESOURCE_CAPS[(planId as keyof typeof PLAN_RESOURCE_CAPS) ?? 'free'] ?? PLAN_RESOURCE_CAPS.free
+  const plan = PLAN_RESOURCE_CAPS[(planId as PlanId) ?? 'free'] ?? PLAN_RESOURCE_CAPS.free
   const global = resourceCaps(env)
   return {
     maxMemoryMb: env.APP_LIMIT_MAX_MEMORY_MB ? Math.min(plan.maxMemoryMb, global.maxMemoryMb) : plan.maxMemoryMb,
