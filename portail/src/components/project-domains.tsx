@@ -63,6 +63,60 @@ function describeDnsFailure(body: VerifyResponse): DnsFailure {
   }
 }
 
+type DnsProvider = 'cloudflare' | 'ovh' | 'gandi' | 'ionos' | 'namecheap' | 'autre'
+
+const PROVIDERS: { id: DnsProvider; label: string }[] = [
+  { id: 'cloudflare', label: 'Cloudflare' },
+  { id: 'ovh', label: 'OVHcloud' },
+  { id: 'gandi', label: 'Gandi' },
+  { id: 'ionos', label: 'IONOS' },
+  { id: 'namecheap', label: 'Namecheap' },
+  { id: 'autre', label: 'Autre' },
+]
+
+const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'edu', 'ac', 'or', 'ne'])
+
+function isApexHostname(hostname: string): boolean {
+  const labels = hostname.trim().toLowerCase().replace(/\.$/, '').split('.').filter(Boolean)
+  if (labels.length <= 2) return true
+  return labels.length === 3 && labels[2]!.length === 2 && SECOND_LEVEL.has(labels[1]!)
+}
+
+/** Libellé « nom/hôte » à saisir chez un registrar (meilleur effort, sans liste de suffixes publics). */
+function hostLabel(hostname: string): string {
+  const labels = hostname.trim().toLowerCase().replace(/\.$/, '').split('.').filter(Boolean)
+  if (labels.length === 0) return '@'
+  if (isApexHostname(hostname)) return '@'
+  const drop = labels.length >= 4 && labels[labels.length - 1]!.length === 2 && SECOND_LEVEL.has(labels[labels.length - 2]!) ? 3 : 2
+  const left = labels.slice(0, labels.length - drop)
+  return left.length > 0 ? left.join('.') : '@'
+}
+
+function providerNameHint(provider: DnsProvider, hostname: string): string {
+  const apex = isApexHostname(hostname)
+  const label = hostLabel(hostname)
+  switch (provider) {
+    case 'cloudflare':
+      return apex
+        ? 'Saisissez « @ » (ou le domaine lui-même).'
+        : `Saisissez « ${label} » (Cloudflare accepte aussi le nom complet).`
+    case 'ovh':
+      return apex
+        ? 'Laissez le champ « Sous-domaine » vide (ou mettez « @ » selon l’écran).'
+        : `Dans « Sous-domaine », saisissez « ${label} » (sans le domaine).`
+    case 'gandi':
+      return apex ? 'Saisissez « @ ».' : `Saisissez « ${label} ».`
+    case 'ionos':
+      return apex ? 'Laissez le champ « Nom d’hôte » vide ou mettez « @ ».' : `Saisissez « ${label} » dans « Nom d’hôte ».`
+    case 'namecheap':
+      return apex ? 'Saisissez « @ » dans « Host ».' : `Saisissez « ${label} » dans « Host ».`
+    case 'autre':
+      return apex
+        ? 'À la racine, le nom/hôte est généralement « @ » ou vide.'
+        : `Saisissez « ${label} » ou le nom complet « ${hostname} » selon votre interface.`
+  }
+}
+
 function DnsGuide({
   hostname,
   target,
@@ -76,54 +130,103 @@ function DnsGuide({
   failure?: DnsFailure
   compact?: boolean
 }) {
+  const [provider, setProvider] = useState<DnsProvider>('cloudflare')
   const host = hostname.trim() || 'votre-domaine.exemple.com'
+  const hasHost = hostname.trim().length > 0
+  const apex = hasHost ? isApexHostname(hostname.trim().toLowerCase()) : false
+  const label = hasHost ? hostLabel(hostname.trim().toLowerCase()) : 'app'
   const cnameTarget = failure?.target || target
   const ips = (failure?.platformIps ?? platformIps ?? []).filter(Boolean)
+  const recordType = apex ? 'A' : 'CNAME'
+
   return (
     <div className={cn('space-y-3 rounded-md border border-border/70 bg-muted/20 p-3', compact ? 'text-xs' : 'text-sm')}>
       <div>
-        <p className="font-medium text-foreground">Assistant DNS</p>
+        <p className="font-medium text-foreground">Assistant DNS (copier-coller)</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Ajoutez l’enregistrement chez votre fournisseur DNS. La propagation peut prendre quelques minutes (parfois jusqu’à 1 h selon le TTL).
+          Ajoutez l’enregistrement chez votre fournisseur DNS, puis cliquez sur « Vérifier maintenant ». EFLEX recontrôle aussi automatiquement toutes les 9 secondes.
         </p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-medium text-foreground">Option recommandée · Sous-domaine (ex. <code className="font-mono">app.exemple.com</code>)</p>
+        <p className="text-xs font-medium text-foreground">1. Choisissez votre fournisseur</p>
+        <div className="flex flex-wrap gap-1.5">
+          {PROVIDERS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setProvider(p.id)}
+              aria-pressed={provider === p.id}
+              className={cn(
+                'min-h-8 rounded-md border px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                provider === p.id
+                  ? 'border-primary/40 bg-primary/10 text-primary'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">{providerNameHint(provider, hasHost ? hostname.trim().toLowerCase() : (apex ? 'exemple.com' : 'app.exemple.com'))}</p>
+      </div>
+
+      <div className="space-y-2 rounded-md border border-border/70 bg-background/70 p-3">
+        <p className="text-xs font-medium text-foreground">
+          2. Enregistrement à créer {apex ? '(domaine racine)' : '(sous-domaine, recommandé)'}
+        </p>
         <dl className="space-y-1.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <dt className="text-muted-foreground">Type</dt>
-            <dd className="rounded-md bg-background px-1.5 py-0.5 font-mono text-foreground">CNAME</dd>
+            <dd className="flex items-center gap-2">
+              <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-foreground">{recordType}</code>
+              {apex && <span className="text-muted-foreground">(AAAA aussi si une IPv6 est affichée)</span>}
+            </dd>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <dt className="text-muted-foreground">Nom / hôte</dt>
             <dd className="flex flex-wrap items-center gap-2">
-              <code className="break-all font-mono text-foreground">{host}</code>
-              {hostname.trim() && <CopyButton value={hostname.trim()} label="Copier le nom" copiedLabel="Nom copié" size="sm" />}
+              <code className="break-all font-mono text-foreground">{hasHost ? label : 'app'}</code>
+              {hasHost && <CopyButton value={label} label="Copier le nom" copiedLabel="Nom copié" size="sm" />}
+              {hasHost && label !== host && (
+                <span className="text-muted-foreground">
+                  (nom complet : <code className="font-mono">{host}</code>
+                  <span className="ml-1 inline-flex"><CopyButton value={hostname.trim()} label="Copier le nom complet" copiedLabel="Copié" size="sm" /></span>)
+                </span>
+              )}
             </dd>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <dt className="text-muted-foreground">Valeur / cible</dt>
             <dd className="flex flex-wrap items-center gap-2">
-              <code className="break-all font-mono text-foreground">{cnameTarget}</code>
-              <CopyButton value={cnameTarget} label="Copier la cible" copiedLabel="Cible copiée" size="sm" />
+              {apex ? (
+                ips.length > 0 ? (
+                  <span className="text-muted-foreground">voir les adresses ci-dessous</span>
+                ) : (
+                  <span className="text-muted-foreground">adresse IP de la plateforme (affichée après vérification, ou via l’assistant)</span>
+                )
+              ) : (
+                <>
+                  <code className="break-all font-mono text-foreground">{cnameTarget}</code>
+                  <CopyButton value={cnameTarget} label="Copier la cible" copiedLabel="Cible copiée" size="sm" />
+                </>
+              )}
             </dd>
           </div>
         </dl>
       </div>
 
-      <div className="space-y-2 border-t border-border/70 pt-3">
-        <p className="text-xs font-medium text-foreground">Domaine racine / apex (ex. <code className="font-mono">exemple.com</code>)</p>
-        <p className="text-xs text-muted-foreground">
-          Un CNAME n’est pas autorisé à la racine chez la plupart des fournisseurs : créez un enregistrement <strong className="font-medium text-foreground">A</strong> (IPv4) et/ou <strong className="font-medium text-foreground">AAAA</strong> (IPv6) pointant vers la plateforme.
-        </p>
-        {ips.length > 0 ? (
-          <div className="space-y-1.5 text-xs">
-            <p className="text-muted-foreground">Adresses de la plateforme (détectées) :</p>
-            <ul className="space-y-1">
+      {apex && (
+        <div className="space-y-2 border-t border-border/70 pt-3">
+          <p className="text-xs font-medium text-foreground">Adresses pour la racine (A / AAAA)</p>
+          <p className="text-xs text-muted-foreground">
+            Un CNAME est interdit à la racine chez la plupart des fournisseurs. Créez un enregistrement <strong className="font-medium text-foreground">A</strong> (et <strong className="font-medium text-foreground">AAAA</strong> si IPv6 affichée). Si votre fournisseur propose <span className="font-mono">ALIAS</span>/<span className="font-mono">ANAME</span>/<span className="font-mono">CNAME aplati</span>, vous pouvez pointer vers <code className="break-all font-mono text-foreground">{cnameTarget}</code>.
+          </p>
+          {ips.length > 0 ? (
+            <ul className="space-y-1 text-xs">
               {ips.map((ip) => (
                 <li key={ip} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-muted-foreground">A/AAAA</span>
+                  <span className="text-muted-foreground">{ip.includes(':') ? 'AAAA' : 'A'}</span>
                   <span className="flex items-center gap-2">
                     <code className="break-all font-mono text-foreground">{ip}</code>
                     <CopyButton value={ip} label="Copier l’adresse" copiedLabel="Adresse copiée" size="sm" />
@@ -131,20 +234,26 @@ function DnsGuide({
                 </li>
               ))}
             </ul>
-          </div>
-        ) : (
+          ) : (
+            <p className="text-xs text-muted-foreground">Les adresses IP de la plateforme s’afficheront ici après une première vérification (ou demandez-les au support).</p>
+          )}
+        </div>
+      )}
+
+      {!apex && (
+        <div className="space-y-2 border-t border-border/70 pt-3">
+          <p className="text-xs font-medium text-foreground">Domaine racine (apex) ?</p>
           <p className="text-xs text-muted-foreground">
-            Les adresses IP de la plateforme seront indiquées ici après une tentative de vérification si nécessaire. Si votre fournisseur le permet, un enregistrement <span className="font-mono">ALIAS</span>/<span className="font-mono">ANAME</span> vers <code className="break-all font-mono text-foreground">{cnameTarget}</code> peut aussi convenir.
+            Pour un domaine racine comme <code className="font-mono">exemple.com</code>, un CNAME est souvent refusé : utilisez un enregistrement <strong className="font-medium text-foreground">A/AAAA</strong> vers les IP de la plateforme (affichées après vérification) ou un <span className="font-mono">ALIAS/ANAME</span> vers <code className="font-mono">{cnameTarget}</code>.
           </p>
-        )}
-      </div>
+        </div>
+      )}
 
       <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-        <li>Les sous-domaines (ex. <code className="font-mono">app.exemple.com</code>) et domaines racine sont pris en charge, dans la limite de votre abonnement.</li>
-        <li>Si vous ajoutez à la fois le domaine racine (<code className="font-mono">exemple.com</code>) et sa variante <code className="font-mono">www</code>, EFLEX redirige automatiquement <code className="font-mono">www</code> vers le domaine racine pour les applications gérées par la plateforme.</li>
-        <li>Désactivez le proxy/CDN (ex. « nuage orange » Cloudflare) sur l’enregistrement pendant la vérification si elle échoue.</li>
-        <li>Vérifiez qu’il n’existe pas d’enregistrement contradictoire (ancien A/CNAME) pour le même hôte.</li>
-        <li>La propagation DNS et l’émission du certificat peuvent prendre un peu de temps après validation (selon le TTL).</li>
+        <li>Propagation DNS : quelques minutes, parfois jusqu’à 1 h selon le TTL. EFLEX vérifie automatiquement toutes les 9 s tant que la page reste ouverte.</li>
+        {provider === 'cloudflare' && <li><strong className="font-medium text-foreground">Cloudflare</strong> : mettez le proxy sur « DNS uniquement » (nuage gris) pendant la vérification, puis réactivez-le ensuite si vous le souhaitez.</li>}
+        <li>Désactivez le proxy/CDN sur l’enregistrement pendant la vérification si elle échoue, et supprimez tout ancien A/CNAME contradictoire pour le même hôte.</li>
+        <li>Le certificat TLS est émis après validation DNS (peut prendre quelques minutes).</li>
       </ul>
 
       <details className="rounded-md border border-border/70 bg-background/60 p-2">
@@ -157,18 +266,6 @@ function DnsGuide({
           <li>Retour arrière : remettez l’ancien enregistrement DNS (celui qui pointait vers Vercel). Le certificat EFLEX reste valide pour une prochaine tentative.</li>
           <li>Pour vérifier que rien n’a été supprimé côté Vercel : relancez l’import des domaines Vercel — si votre domaine y figure toujours, le retour arrière reste possible.</li>
         </ul>
-      </details>
-
-      <details className="rounded-md border border-border/70 bg-background/60 p-2">
-        <summary className="cursor-pointer list-none text-xs font-medium text-foreground [&::-webkit-details-marker]:hidden">
-          Aide selon l’hébergeur DNS (indications générales)
-        </summary>
-        <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-          <li><span className="font-medium text-foreground">Cloudflare</span> : DNS → Ajouter un enregistrement. Choisissez CNAME (ou A/AAAA à l’apex). Mettez le statut proxy sur « DNS uniquement » (gris) pendant la vérification.</li>
-          <li><span className="font-medium text-foreground">OVHcloud</span> : Zone DNS → Ajouter une entrée. Type CNAME pour un sous-domaine, ou A/AAAA pour le domaine racine. Laissez le champ « Sous-domaine » cohérent avec l’hôte (ex. <code className="font-mono">app</code>).</li>
-          <li><span className="font-medium text-foreground">Gandi / IONOS / Namecheap / autre</span> : Gestion DNS/Zone DNS → Ajouter un enregistrement. Renseignez type, nom/hôte et valeur/cible comme indiqué ci-dessus. Les libellés varient selon l’interface.</li>
-        </ul>
-        <p className="mt-2 text-xs text-muted-foreground">En cas de doute, consultez la documentation de votre fournisseur DNS : les champs « Nom/Hôte » et « Cible/Valeur » peuvent avoir des noms différents.</p>
       </details>
 
       {failure && (
