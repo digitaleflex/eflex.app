@@ -39,6 +39,7 @@ import { startDatabaseBackupMaintenance } from '@/lib/database-backups'
 import { startSiteMonitoringMaintenance } from '@/lib/site-monitoring'
 import { startBuildLogRetentionMaintenance } from '@/lib/deployment-log-retention'
 import { startRetentionMaintenance } from '@/lib/retention'
+import { startTraefikAbuseAlertMaintenance } from '@/lib/traefik-abuse-alert'
 import { DEPLOYMENT_QUEUE, deploymentsQueue, enqueueDeployment, redisConnection } from '@/lib/queue'
 import { reconcileDeploymentQueue, RECONCILE_INTERVAL_MS } from '@/lib/queue-reconcile'
 import { COOLIFY_FAILED, COOLIFY_LIVE } from '@/lib/coolify-status'
@@ -1156,6 +1157,7 @@ export function startDeploymentWorker(): Worker {
   startBuildLogRetentionMaintenance()
   // Purge données éphémères + alerte capacité (disque/inodes/DB) (#353).
   startRetentionMaintenance()
+  startTraefikAbuseAlertMaintenance()
   // Surveillance continue des sites clients (#177) : sondes HTTP/DNS/TLS,
   // incidents avec confirmation/dédoublonnage et rétablissement.
   startSiteMonitoringMaintenance()
