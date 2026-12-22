@@ -1,4 +1,4 @@
-import type { PlanId } from '@/lib/plans'
+import { PLANS, type PlanId } from '@/lib/plans'
 
 export type EnforcementStatus = 'not_enforced' | 'configured' | 'unknown'
 
@@ -22,6 +22,10 @@ export interface ExecutionResourceProfile {
   overageBehavior: string[]
   /** Ce qui reste à faire pour une application réelle par plan. */
   remainingWork: string[]
+}
+
+function limitsEnforcedByConfig(env: Record<string, string | undefined> = process.env): boolean {
+  return env.EFLEX_ENFORCE_PLAN_LIMITS === '1'
 }
 
 const SHARED_HOSTING_PROFILE: ExecutionResourceProfile = {
@@ -50,15 +54,47 @@ const SHARED_HOSTING_PROFILE: ExecutionResourceProfile = {
   ],
 }
 
-/** Profil de ressources d’exécution connu pour un plan (factuel, sans prétendre à une application infra). */
-export function executionResourcesForPlan(planId: PlanId): ExecutionResourceProfile {
-  // Tous les plans partagent aujourd’hui le même profil d’hébergement sans limite
-  // dédiée appliquée par la plateforme. La différenciation par plan reste à faire côté infra.
-  void planId
-  return SHARED_HOSTING_PROFILE
+function formatCpu(value: number): string {
+  return Number.isInteger(value) ? `${value} vCPU` : `${value} vCPU`
 }
 
-/** Indique si un profil différencié par plan est effectivement appliqué (faux aujourd’hui). */
+function formatMemory(mb: number): string {
+  return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} Go` : `${mb} Mo`
+}
+
+/** Profil de ressources d’exécution connu pour un plan. */
+export function executionResourcesForPlan(planId: PlanId): ExecutionResourceProfile {
+  const plan = PLANS[planId] ?? PLANS.free
+  if (!limitsEnforcedByConfig()) return SHARED_HOSTING_PROFILE
+  return {
+    id: `plan-${planId}`,
+    label: `Forfait ${plan.label}`,
+    cpuLimit: formatCpu(plan.maxCpus),
+    memoryLimit: formatMemory(plan.maxMemoryMb),
+    diskLimit: null,
+    enforcement: 'configured',
+    summary:
+      `Des limites CPU et mémoire par défaut sont appliquées au déploiement selon le forfait (${formatMemory(plan.maxMemoryMb)} / ${formatCpu(plan.maxCpus)}).`,
+    details: [
+      'Les limites CPU/mémoire sont poussées vers l’hébergement (Coolify) au déploiement quand EFLEX_ENFORCE_PLAN_LIMITS=1.',
+      'Une limite déjà configurée sur l’application n’est jamais écrasée.',
+      'Aucun quota disque par application n’est imposé par la plateforme à ce stade.',
+      'La réalité dépend de la prise en charge effective par l’hébergement cible (validation opérationnelle requise).',
+    ],
+    overageBehavior: [
+      `CPU : limité au plafond du forfait (${formatCpu(plan.maxCpus)}). Au-delà, le conteneur est bridé (ralentissements).`,
+      `Mémoire : limité au plafond du forfait (${formatMemory(plan.maxMemoryMb)}). Un dépassement peut provoquer un arrêt OOM puis un redémarrage selon la politique de redémarrage.`,
+      'Disque : en cas de saturation du stockage de l’hôte/volume, les écritures peuvent échouer (pas de quota disque par application imposé par le plan).',
+    ],
+    remainingWork: [
+      'Valider l’effet réel sur un Coolify de production (builds, OOM, redémarrages) puis conserver EFLEX_ENFORCE_PLAN_LIMITS=1.',
+      'Ajouter un quota disque/build et une alerte d’usage à 80 %.',
+      'Mesurer l’usage réel (pas seulement les limites configurées).',
+    ],
+  }
+}
+
+/** Indique si un profil différencié par plan est effectivement appliqué. */
 export function hasPerPlanExecutionEnforcement(): boolean {
-  return false
+  return limitsEnforcedByConfig()
 }

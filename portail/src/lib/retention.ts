@@ -39,6 +39,7 @@
 import { statfs } from 'node:fs/promises'
 import { prisma } from '@/lib/prisma'
 import { notify } from '@/lib/notifications'
+import { withDistributedLock } from '@/lib/distributed-lock'
 import {
   evaluateCapacity,
   formatBytes,
@@ -421,8 +422,12 @@ async function runScheduledCapacity(): Promise<void> {
 }
 
 async function runScheduledMaintenance(): Promise<void> {
-  await runScheduledRetention()
-  await runScheduledCapacity()
+  // Verrou distribué (Redis) : une seule instance exécute la passe quand plusieurs
+  // processus tournent. Sans Redis, exécution locale (mono-instance).
+  await withDistributedLock('retention-maintenance', RETENTION_INTERVAL_MS - 60_000, async () => {
+    await runScheduledRetention()
+    await runScheduledCapacity()
+  })
 }
 
 /**

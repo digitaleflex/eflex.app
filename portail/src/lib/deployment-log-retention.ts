@@ -7,6 +7,7 @@
  * du déploiement lui-même, seulement son contenu de journal.
  */
 import { prisma } from '@/lib/prisma'
+import { withDistributedLock } from '@/lib/distributed-lock'
 
 /** Durée de conservation des journaux de build (30 jours). */
 export const BUILD_LOG_RETENTION_DAYS = 30
@@ -48,13 +49,13 @@ export function startBuildLogRetentionMaintenance(): void {
 
   const tick = async () => {
     if (running) return running
-    running = purgeExpiredBuildLogs()
-      .then((result) => {
-        if (result.cleared > 0) {
-          console.info(`[logs-retention] ${result.cleared} journal(aux) de build purgé(s) (avant ${result.cutoff.toISOString()}).`)
-        }
-        return result
-      })
+    running = withDistributedLock('build-log-retention', BUILD_LOG_RETENTION_INTERVAL_MS - 60_000, async () => {
+      const result = await purgeExpiredBuildLogs()
+      if (result.cleared > 0) {
+        console.info(`[logs-retention] ${result.cleared} journal(aux) de build purgé(s) (avant ${result.cutoff.toISOString()}).`)
+      }
+      return result
+    })
       .catch((error) => {
         console.error('[logs-retention] purge échouée :', error)
         return null

@@ -59,7 +59,7 @@ export function cspReportUri(env = process.env) {
 }
 
 /**
- * Directives CSP de base (sans `report-uri`, ajouté par `buildContentSecurityPolicy`).
+ * Directives CSP de base (sans `report-uri`/`report-to`, ajoutés par `buildContentSecurityPolicy`).
  * `'unsafe-inline'` est requis par les scripts inline de Next (bootstrap,
  * script de thème avant peinture) et les styles inline de Next/Tailwind.
  */
@@ -79,14 +79,31 @@ export const CONTENT_SECURITY_POLICY_DIRECTIVES = [
   "manifest-src 'self'",
 ]
 
+/** Nom du groupe de rapports CSP (Reporting API moderne). */
+export const CSP_REPORTING_ENDPOINT = 'csp'
+
 /**
- * Construit la politique CSP. Ajoute `report-uri` quand une destination est fournie
- * (conservé en mode enforce comme en Report-Only, cf. #344).
+ * En-tête `Reporting-Endpoints` pour le groupe CSP (Reporting API moderne).
+ * Le navigateur l'utilise avec la directive `report-to`.
+ * @param {string | null | undefined} reportUri
+ */
+export function reportingEndpointsHeader(reportUri = DEFAULT_CSP_REPORT_URI) {
+  if (!reportUri) return null
+  const value = String(reportUri).replace(/["\\]/g, '')
+  return `${CSP_REPORTING_ENDPOINT}="${value}"`
+}
+
+/**
+ * Construit la politique CSP. Ajoute `report-uri` (legacy) et `report-to`
+ * (Reporting API) quand une destination est fournie (conservé en enforce, #344).
  * @param {{ reportUri?: string | null }} [options]
  */
 export function buildContentSecurityPolicy({ reportUri = DEFAULT_CSP_REPORT_URI } = {}) {
   const directives = [...CONTENT_SECURITY_POLICY_DIRECTIVES]
-  if (reportUri) directives.push(`report-uri ${reportUri}`)
+  if (reportUri) {
+    directives.push(`report-to ${CSP_REPORTING_ENDPOINT}`)
+    directives.push(`report-uri ${reportUri}`)
+  }
   return directives.join('; ')
 }
 
@@ -132,11 +149,17 @@ export function securityHeaders({
       value: 'camera=(), microphone=(), geolocation=(), payment=(self)',
     },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-    {
-      key: enforce ? CONTENT_SECURITY_POLICY_ENFORCED_HEADER : CONTENT_SECURITY_POLICY_HEADER,
-      value: buildContentSecurityPolicy({ reportUri }),
-    },
   )
+
+  const reporting = reportingEndpointsHeader(reportUri)
+  if (reporting) {
+    headers.push({ key: 'Reporting-Endpoints', value: reporting })
+  }
+
+  headers.push({
+    key: enforce ? CONTENT_SECURITY_POLICY_ENFORCED_HEADER : CONTENT_SECURITY_POLICY_HEADER,
+    value: buildContentSecurityPolicy({ reportUri }),
+  })
 
   return headers
 }

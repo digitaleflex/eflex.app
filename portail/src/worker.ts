@@ -459,6 +459,16 @@ export async function processDeployment(
 
     await appendLogs(deploymentId, `[source] Déploiement depuis l'image Docker \`${image}\` (port ${portsExposes}).`)
 
+    // Limites CPU/RAM par défaut (issue #346), désactivées sauf EFLEX_ENFORCE_PLAN_LIMITS=1.
+    if (process.env.EFLEX_ENFORCE_PLAN_LIMITS === '1') {
+      const limits = await ensureDefaultResourceLimits(appId, project.organizationId)
+      if (limits.error) {
+        await appendLogs(deploymentId, `[limites] application des limites par défaut impossible : ${limits.error}`)
+      } else if (limits.applied.length > 0) {
+        await appendLogs(deploymentId, `[limites] limites par défaut appliquées (${limits.applied.join(', ')}) selon le forfait.`)
+      }
+    }
+
     if (!(await setStatus(deploymentId, 'building'))) return
     const started = await deployApplication(appId)
     if ('error' in started) {
@@ -723,7 +733,8 @@ export async function processDeployment(
   }
 
   // Limites CPU/RAM par défaut (issue #346) : on n'écrase jamais une valeur déjà définie.
-  if (!composeSource) {
+  // Désactivé par défaut ; activer avec EFLEX_ENFORCE_PLAN_LIMITS=1 après validation Coolify.
+  if (!composeSource && process.env.EFLEX_ENFORCE_PLAN_LIMITS === '1') {
     const limits = await ensureDefaultResourceLimits(appId, project.organizationId)
     if (limits.error) {
       await appendLogs(deploymentId, `[limites] application des limites par défaut impossible : ${limits.error}`)

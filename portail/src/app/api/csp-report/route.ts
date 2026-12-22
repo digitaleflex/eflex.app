@@ -1,14 +1,23 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { checkIp, rateLimitHeaders } from '@/lib/rate-limit'
+import { formatCspViolation, parseCspReports } from '@/lib/csp-report'
 
 export const dynamic = 'force-dynamic'
 
 const MAX_BYTES = 16_384
+const RATE_LIMIT = { limit: 60, windowMs: 60_000 }
 
 /**
  * Collecte les rapports CSP (Report-Only puis enforce). On journalise un résumé
- * compact (pas de stockage PII) pour l'analyse des 7 jours avant bascule (#344).
+ * compact et nettoyé (origine/chemin, jamais la requête) pour l'analyse des 7 jours
+ * avant bascule (#344). Endpoint public, limité par IP.
  */
 export async function POST(request: NextRequest) {
+  const rate = await checkIp(request, 'csp-report', RATE_LIMIT.limit, RATE_LIMIT.windowMs)
+  if (!rate.allowed) {
+    return new NextResponse(null, { status: 429, headers: rateLimitHeaders(rate) })
+  }
+
   const contentLength = Number(request.headers.get('content-length') ?? '0')
   if (Number.isFinite(contentLength) && contentLength > MAX_BYTES) {
     return new NextResponse(null, { status: 413 })
@@ -24,18 +33,8 @@ export async function POST(request: NextRequest) {
     return new NextResponse(null, { status: 204 })
   }
 
-  const report = (body as { 'csp-report'?: Record<string, unknown> } | null)?.['csp-report'] ?? null
-  if (report && typeof report === 'object') {
-    const summary = {
-      blockedUri: report['blocked-uri'],
-      violatedDirective: report['violated-directive'],
-      effectiveDirective: report['effective-directive'],
-      documentUri: report['document-uri'],
-      disposition: report['disposition'],
-      sourceFile: report['source-file'],
-      lineNumber: report['line-number'],
-    }
-    console.warn('[csp-report]', JSON.stringify(summary))
+  for (const violation of parseCspReports(body)) {
+    console.warn(formatCspViolation(violation))
   }
 
   return new NextResponse(null, { status: 204 })

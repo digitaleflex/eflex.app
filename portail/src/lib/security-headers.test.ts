@@ -52,12 +52,18 @@ describe('en-têtes de sécurité', () => {
     expect(CONTENT_SECURITY_POLICY).toContain("connect-src 'self'")
   })
 
-  it('inclut report-uri par défaut et le conserve en mode enforce (#344)', () => {
+  it('inclut report-uri/report-to par défaut et le conserve en mode enforce (#344)', () => {
     const reportOnly = securityHeaders({ production: true, enforce: false })
-    expect(valueOf(reportOnly, CONTENT_SECURITY_POLICY_HEADER)).toContain('report-uri /api/csp-report')
+    const ro = valueOf(reportOnly, CONTENT_SECURITY_POLICY_HEADER) ?? ''
+    expect(ro).toContain('report-uri /api/csp-report')
+    expect(ro).toContain('report-to csp')
+    expect(valueOf(reportOnly, 'Reporting-Endpoints')).toBe('csp="/api/csp-report"')
 
     const enforced = securityHeaders({ production: true, enforce: true })
-    expect(valueOf(enforced, 'Content-Security-Policy')).toContain('report-uri /api/csp-report')
+    const enforcedCsp = valueOf(enforced, 'Content-Security-Policy') ?? ''
+    expect(enforcedCsp).toContain('report-uri /api/csp-report')
+    expect(enforcedCsp).toContain('report-to csp')
+    expect(valueOf(enforced, 'Reporting-Endpoints')).toBe('csp="/api/csp-report"')
   })
 
   it('permet de désactiver ou remplacer la destination des rapports', () => {
@@ -65,9 +71,12 @@ describe('en-têtes de sécurité', () => {
     expect(cspReportUri({ CSP_REPORT_URI: 'off' })).toBeNull()
     expect(cspReportUri({ CSP_REPORT_URI: 'https://csp.example.test/collect' })).toBe('https://csp.example.test/collect')
 
-    expect(buildContentSecurityPolicy({ reportUri: null })).not.toContain('report-uri')
+    const disabled = buildContentSecurityPolicy({ reportUri: null })
+    expect(disabled).not.toContain('report-uri')
+    expect(disabled).not.toContain('report-to')
     const headers = securityHeaders({ production: true, enforce: false, reportUri: null })
     expect(valueOf(headers, CONTENT_SECURITY_POLICY_HEADER)).not.toContain('report-uri')
+    expect(valueOf(headers, 'Reporting-Endpoints')).toBeUndefined()
   })
 
   it('couvre toutes les routes, y compris webhooks et SSE', () => {
