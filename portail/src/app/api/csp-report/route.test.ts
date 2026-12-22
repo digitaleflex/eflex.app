@@ -8,7 +8,7 @@ function req(body: unknown, contentType = 'application/csp-report', ip = '203.0.
     method: 'POST',
     headers: { 'content-type': contentType, 'x-forwarded-for': ip },
     body: typeof body === 'string' ? body : JSON.stringify(body),
-  }) as any
+  }) as unknown as Parameters<typeof POST>[0]
 }
 
 describe('POST /api/csp-report', () => {
