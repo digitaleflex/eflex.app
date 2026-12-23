@@ -5,7 +5,7 @@ Toutes les modifications notables sont documentées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 Les versions antérieures à `1.0.0` suivaient un schéma CalVer (`v2026.11.x`) ; voir les tags Git pour cet historique.
 
-## [1.0.0](https://github.com/digitaleflex/eflex.app/compare/v1.0.0...v1.0.0) (2026-12-01)
+## [Unreleased](https://github.com/digitaleflex/eflex.app/compare/v1.0.0...HEAD)
 
 
 ### Fonctionnalités

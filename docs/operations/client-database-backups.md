@@ -213,4 +213,4 @@ de version majeure de base, ou d’incident.
 - [`verify-db-backup.sh`](../../scripts/verify-db-backup.sh) — vérification de restaurabilité PostgreSQL en conteneur jetable.
 - [`volumes.md`](./volumes.md) — politique volumes/fichiers.
 - [Layer 11 — Backup & Recovery](../architecture/eflex/layers/11-backup-recovery.md) — architecture cible et priorités.
-- [ADR-0013](../adr/0013-data-plane-managed-databases-coolify-first.md) — stratégie data plane / bases managées.
+- [ADR-0013](../adr/0013-managed-database-capabilities-and-adapters.md) — stratégie data plane / bases managées.

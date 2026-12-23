@@ -19,7 +19,7 @@ The Orchestrator does not own business rules, application implementation, infras
 
 ## Specifications
 
-- [Architecture](./architecture.md)
+- [Architecture](../architecture/overview.md)
 - [Lifecycle](./lifecycle.md)
 - [Task planning](./task-planning.md)
 - [Routing](./routing.md)
@@ -38,3 +38,4 @@ The Orchestrator does not own business rules, application implementation, infras
 > The Orchestrator coordinates authority; it does not become the authority for every domain.
 
 Every decision must remain attributable to the business expert, technical expert, policy engine, quality gate or human approval that owns it.
+> ⚠️ **Document historique (Axiom gelé).** Ce document décrit le sous-système Axiom, conservé mais hors du chemin de production actuel (portail + Coolify). Voir [ADR-0012](../adr/0012-eflex-production-coolify-axiom-paused.md) et [docs/README.md](../README.md).

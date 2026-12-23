@@ -16,7 +16,11 @@ A change is "significant" when it alters a component boundary, a runtime technol
 
 Context · Decision · Consequences · Alternatives considered (when relevant) · Status · Date · Supersedes / Superseded by.
 
-## Current E-FLEX product decision\n\nFor the current production path, read [ADR-0012](0012-eflex-production-coolify-axiom-paused.md) and the [E-FLEX architecture reference](../architecture/eflex/README.md). ADRs 0001–0011 remain part of the Axiom and platform decision history unless explicitly superseded.\n\n## Index
+## Current E-FLEX product decision
+
+For the current production path, read [ADR-0012](0012-eflex-production-coolify-axiom-paused.md) and the [E-FLEX architecture reference](../architecture/eflex/README.md). ADRs 0001–0011 remain part of the Axiom and platform decision history unless explicitly superseded.
+
+## Index
 
 | ADR | Title | Status |
 |---|---|---|
@@ -31,14 +35,14 @@ Context · Decision · Consequences · Alternatives considered (when relevant) �
 | [0009](0009-sse-for-realtime.md) | SSE for realtime Console updates | Accepted |
 | [0010](0010-deployment-engine-supersedes-orchestrator.md) | Deployment Engine supersedes generic orchestrator state machine | Accepted |
 | [0011](0011-coolify-then-axiom.md) | Coolify remains the deployment backend, behind an abstraction before Axiom | Superseded by ADR-0012 |
-| [0012](0012-eflex-production-coolify-axiom-paused.md) | E-FLEX production path: portail + Coolify ; Axiom en pause | Proposed |
-| [0013](0013-managed-database-capabilities-and-adapters.md) | Capacités et adaptateurs pour les bases managées (Coolify / EFLEX) | Proposed |
+| [0012](0012-eflex-production-coolify-axiom-paused.md) | E-FLEX production path: portail + Coolify ; Axiom en pause | Accepted |
+| [0013](0013-managed-database-capabilities-and-adapters.md) | Capacités et adaptateurs pour les bases managées (Coolify / EFLEX) | Accepted |
 | [0014](0014-build-plane-separe.md) | Build Plane séparé : Build Server Coolify d'abord, pipeline compose ensuite | Proposed |
 | [0015](0015-error-tracking-sentry-compatible.md) | Suivi des erreurs applicatives via endpoint compatible Sentry | Accepted |
 | [0016](0016-axiom-paused-keep-readonly.md) | Axiom maintenu gelé (lecture seule) | Accepted |
 | [0017](0017-semver-release-please.md) | SemVer strict, release-please et version globale du monorepo | Accepted |
 | [0018](0018-eflex-build-fleet-integration-contract.md) | Contrat d’intégration E-FLEX App ↔ Build Fleet (phase 6) | Accepted |
 | [0019](0019-portail-ui-composition-primitives.md) | Composition UI du portail : primitives, conventions et garde-fous | Accepted |
-| [0020](0020-generated-multiservice-strategy.md) | Stratégie de déploiement pour les plans multi-services générés (Laravel / workers) | Proposed |
+| [0020](0020-generated-multiservice-strategy.md) | Stratégie de déploiement pour les plans multi-services générés (Laravel / workers) | Accepted |
 
 Note: the initial plan named "OpenTelemetry-based observability" for ADR-0006. The accepted ADR-0006 records structured logs + Prometheus-compatible metrics for V0.1, with OpenTelemetry tracing deferred (see ADR text).

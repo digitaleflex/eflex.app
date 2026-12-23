@@ -1,6 +1,6 @@
 # ADR-0013 — Capacités et adaptateurs pour les bases managées (Coolify / EFLEX)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-19
 - **Supersedes:** — (complète ADR-0011/0012 sur le périmètre bases managées)
 - **Related:** [ADR-0011](0011-coolify-then-axiom.md), [ADR-0012](0012-eflex-production-coolify-axiom-paused.md), [Layer 11 — Backup & Recovery](../architecture/eflex/layers/11-backup-recovery.md), [Client database backups](../operations/client-database-backups.md)

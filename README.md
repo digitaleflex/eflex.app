@@ -94,6 +94,8 @@ Détails : [deployment operations](docs/operations/deployments.md), [monorepos e
 
 ## Documentation opérationnelle
 
+- [Index de la documentation interne](docs/README.md)
+
 - [Développement](DEV.md)
 - [Production](PROD.md)
 - [Détecteur](packages/detector/README.md)

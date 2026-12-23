@@ -1,6 +1,6 @@
 # Revue trimestrielle des accès administrateur
 
-Issue : [#354](../../../issues/354).
+Issue : [#354](https://github.com/digitaleflex/eflex.app/issues/354).
 
 ## Objectif
 

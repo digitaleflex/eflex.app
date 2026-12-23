@@ -1,0 +1,41 @@
+name: Doc links
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "docs-site/**"
+      - "README.md"
+      - "AGENTS.md"
+      - "DEV.md"
+      - "PROD.md"
+      - "SECURITY.md"
+      - "scripts/check-doc-links.sh"
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "docs-site/**"
+      - "README.md"
+      - "AGENTS.md"
+      - "DEV.md"
+      - "PROD.md"
+      - "SECURITY.md"
+      - "scripts/check-doc-links.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-links-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Vérifier les liens Markdown relatifs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérification des liens
+        run: bash scripts/check-doc-links.sh

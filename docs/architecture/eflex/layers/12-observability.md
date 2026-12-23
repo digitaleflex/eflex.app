@@ -12,7 +12,7 @@ Détecter les problèmes techniques avant que le client les signale, puis rendre
 - Métriques CPU/RAM d'application lorsque l'API Coolify et la configuration les rendent disponibles.
 - Vérification TLS après déploiement.
 - Santé de la plateforme E-FLEX.
-- Mesure d'audience intégrée au portail, documentée dans [analytics.md](../../operations/analytics.md).
+- Mesure d'audience intégrée au portail, documentée dans [analytics.md](../../../operations/analytics.md).
 
 **À compléter :** surveillance continue de disponibilité de chaque site/client, incidents avec déduplication et rétablissement, métriques historiques cohérentes et rapport mensuel d'exploitation par site.
 
@@ -33,7 +33,7 @@ La mesure d'audience E-FLEX est une collecte agrégée, activée explicitement p
 
 **Non mesuré** : sessions (entité distincte), durée moyenne, taux de rebond, visiteurs uniques multi-jours, attribution/propriétés d'événements, profilage. Ne pas afficher ces éléments comme mesurés.
 
-Respecter le document [analytics](../../operations/analytics.md) pour les paramètres de confidentialité, la rétention, les exports, les alertes et les limites exactes.
+Respecter le document [analytics](../../../operations/analytics.md) pour les paramètres de confidentialité, la rétention, les exports, les alertes et les limites exactes.
 
 ## Pipeline d'incident cible
 

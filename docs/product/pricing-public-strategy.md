@@ -4,9 +4,9 @@
 
 ## Contexte
 
-La page publique [`portail/src/app/tarifs/page.tsx`](/portail/src/app/tarifs/page.tsx) affiche actuellement un message « Tarification bientôt disponible ». Cette position évite d'exposer des prix non décidés, mais elle reste insuffisante pour lever les incertitudes commerciales d'un visiteur.
+La page publique [`portail/src/app/tarifs/page.tsx`](../../portail/src/app/tarifs/page.tsx) affiche actuellement un message « Tarification bientôt disponible ». Cette position évite d'exposer des prix non décidés, mais elle reste insuffisante pour lever les incertitudes commerciales d'un visiteur.
 
-En parallèle, le portail dispose déjà d'un modèle interne de plans dans [`portail/src/lib/plans.ts`](/portail/src/lib/plans.ts) (`free`, `starter`, `pro`, `agency`, montants en FCFA, limites membres/domaines). Ce modèle sert aujourd'hui à la facturation et aux quotas côté produit ; **il ne constitue pas une validation publique des prix**. Aucun montant issu de `plans.ts` ne doit être affiché publiquement tant que la tarification n'a pas été validée par la direction produit/commerciale.
+En parallèle, le portail dispose déjà d'un modèle interne de plans dans [`portail/src/lib/plans.ts`](../../portail/src/lib/plans.ts) (`free`, `starter`, `pro`, `agency`, montants en FCFA, limites membres/domaines). Ce modèle sert aujourd'hui à la facturation et aux quotas côté produit ; **il ne constitue pas une validation publique des prix**. Aucun montant issu de `plans.ts` ne doit être affiché publiquement tant que la tarification n'a pas été validée par la direction produit/commerciale.
 
 ## État actuel
 
@@ -129,7 +129,7 @@ La page publie une grille de plans avec prix, limites et FAQ. C'est l'option la 
 #### Prérequis
 
 - Validation formelle des prix, devise, périodicité, taxes et conditions.
-- Alignement complet avec [`portail/src/lib/plans.ts`](/portail/src/lib/plans.ts), les quotas réels et le parcours de facturation.
+- Alignement complet avec [`portail/src/lib/plans.ts`](../../portail/src/lib/plans.ts), les quotas réels et le parcours de facturation.
 - Décision sur les plans exposés publiquement (tous ou sous-ensemble).
 - FAQ, conditions, mentions de facturation, et gestion des cas « entreprise/agence sur mesure ».
 - Instrumentation analytics/conversion et plan de mise à jour.
@@ -204,7 +204,7 @@ La décision finale doit être prise selon les critères suivants :
 
 ## Prochaines étapes d’implémentation dans `portail/src/app/tarifs/page.tsx`
 
-Ces étapes décrivent l'implémentation recommandée de l'Option A dans [`portail/src/app/tarifs/page.tsx`](/portail/src/app/tarifs/page.tsx). Elles ne doivent pas introduire de prix.
+Ces étapes décrivent l'implémentation recommandée de l'Option A dans [`portail/src/app/tarifs/page.tsx`](../../portail/src/app/tarifs/page.tsx). Elles ne doivent pas introduire de prix.
 
 1. **Mettre à jour le contenu héro**
    - Conserver un statut clair sans prix.
@@ -229,7 +229,7 @@ Ces étapes décrivent l'implémentation recommandée de l'Option A dans [`porta
    - À ce moment-là seulement : aligner les plans affichés avec `lib/plans.ts`, les limites réelles, la FAQ, les conditions et le parcours de facturation.
 
 6. **Vérifier la cohérence publique**
-   - Vérifier les libellés/liens dans [`portail/src/components/marketing/site-header.tsx`](/portail/src/components/marketing/site-header.tsx) et [`portail/src/components/marketing/site-footer.tsx`](/portail/src/components/marketing/site-footer.tsx).
+   - Vérifier les libellés/liens dans [`portail/src/components/marketing/site-header.tsx`](../../portail/src/components/marketing/site-header.tsx) et [`portail/src/components/marketing/site-footer.tsx`](../../portail/src/components/marketing/site-footer.tsx).
    - Vérifier qu'aucune autre surface publique ne promet des prix ou une date.
    - Si la navigation publique doit changer, traiter homepage/header/footer dans le même lot.
 

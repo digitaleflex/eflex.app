@@ -1,0 +1,130 @@
+openapi: 3.1.0
+info:
+  title: E-FLEX Portail — API
+  version: 1.0.0
+  description: |
+    Spécification partielle de l'API du portail E-FLEX (Next.js App Router).
+    Document vivant : les routes sont nombreuses et évoluent rapidement ; cette spec couvre
+    les groupes principaux et les conventions communes. Source de vérité : `portail/src/app/api/**`.
+  contact:
+    name: E-FLEX
+servers:
+  - url: https://eflex.app
+    description: Production
+  - url: http://localhost:3000
+    description: Développement
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: Session Better Auth (cookie httpOnly).
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+    OrganizationContext:
+      type: object
+      properties:
+        organizationId:
+          type: string
+    DeploymentStatus:
+      type: string
+      enum: [queued, analyzing, provisioning, building, deploying, live, failed, cancelled]
+
+security:
+  - sessionCookie: []
+
+paths:
+  /api/health:
+    get:
+      summary: Santé de la plateforme
+      security: []
+      responses:
+        '200':
+          description: OK
+  /api/auth/config:
+    get:
+      summary: Capacités d'authentification disponibles
+      security: []
+      responses:
+        '200':
+          description: Configuration (emailEnabled, googleEnabled, githubEnabled, emailCodeEnabled, multiApp, …)
+  /api/projects:
+    get:
+      summary: Lister les projets de l'organisation active
+      responses:
+        '200':
+          description: Liste des projets
+    post:
+      summary: Créer un projet et mettre en file un déploiement
+      responses:
+        '202':
+          description: Déploiement queued
+  /api/projects/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    get:
+      summary: Détail d'un projet
+    patch:
+      summary: Modifier un projet (nom, branche, …)
+    delete:
+      summary: Supprimer un projet (supprime d'abord l'application Coolify)
+  /api/projects/{id}/deployments:
+    get:
+      summary: Lister les déploiements d'un projet
+  /api/projects/{id}/redeploy:
+    post:
+      summary: Relancer un déploiement
+  /api/projects/{id}/env-vars:
+    get:
+      summary: Lister les clés de variables d'environnement (jamais les valeurs)
+    post:
+      summary: Ajouter une variable
+    delete:
+      summary: Supprimer une variable
+  /api/projects/{id}/env-vars/bulk:
+    post:
+      summary: Enregistrer plusieurs variables en une transaction
+  /api/projects/{id}/domains:
+    get:
+      summary: Lister les domaines personnalisés
+    post:
+      summary: Ajouter un domaine personnalisé
+  /api/projects/{id}/databases:
+    get:
+      summary: Lister les bases managées du projet
+    post:
+      summary: Provisionner une base managée
+  /api/projects/{id}/logs:
+    get:
+      summary: Journaux d'exécution (secrets masqués)
+  /api/events:
+    get:
+      summary: Flux SSE des événements de l'organisation
+  /api/billing/summary:
+    get:
+      summary: Résumé de l'abonnement de l'organisation
+  /api/billing/checkout:
+    post:
+      summary: Initier un paiement
+  /api/admin/coolify/{path}:
+    get:
+      summary: Pilotage Coolify depuis l'administration (proxy authentifié)
+  /api/webhooks/github:
+    post:
+      summary: Webhook GitHub (signature X-Hub-Signature-256)
+      security: []
+  /api/webhooks/resend:
+    post:
+      summary: Webhook Resend (signature Svix)
+      security: []

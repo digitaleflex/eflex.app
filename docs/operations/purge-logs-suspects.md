@@ -1,6 +1,6 @@
 # Purge des traces suspectes dans les résumés de journaux de déploiement
 
-Issue : [#282](../../../issues/282) (Sécurité P0).
+Issue : [#282](https://github.com/digitaleflex/eflex.app/issues/282) (Sécurité P0).
 
 ## Objectif
 

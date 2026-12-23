@@ -56,3 +56,5 @@ The GitHub agent is the implementation executor. Axiom's architecture, issue con
 Agents do not redefine global architecture implicitly.
 
 Every meaningful handoff produces evidence. Sensitive operations remain subject to explicit authorization and security controls.
+
+> ⚠️ **Document historique (Axiom gelé).** Ce document décrit le sous-système Axiom, conservé mais hors du chemin de production actuel (portail + Coolify). Voir [ADR-0012](../adr/0012-eflex-production-coolify-axiom-paused.md) et [docs/README.md](../README.md).

@@ -14,7 +14,7 @@ Protéger la capacité de récupérer les données E-FLEX et les données des cl
 
 ### Sauvegarde du portail E-FLEX
 
-Le dépôt contient `scripts/backup-db.sh`, `scripts/restore-test.sh` et `scripts/healthcheck.sh`, documentés dans [docs/operations/backups.md](../../operations/backups.md). Ils concernent principalement le PostgreSQL du portail.
+Le dépôt contient `scripts/backup-db.sh`, `scripts/restore-test.sh` et `scripts/healthcheck.sh`, documentés dans [docs/operations/backups.md](../../../operations/backups.md). Ils concernent principalement le PostgreSQL du portail.
 
 - `backup.status` distingue **sauvegarde locale réussie** et **copie hors site** (`skipped`/`ok`/`error`) ; le succès global n’est consigné que si la copie requise a réussi ou n’est pas configurée.
 - `restore-test.status` consigne une **preuve de restauration testée en environnement isolé**.
@@ -23,7 +23,7 @@ Le dépôt contient `scripts/backup-db.sh`, `scripts/restore-test.sh` et `script
 
 ### Sauvegarde des données clientes
 
-Le détail opérationnel et la matrice complète sont dans [client-database-backups.md](../../operations/client-database-backups.md).
+Le détail opérationnel et la matrice complète sont dans [client-database-backups.md](../../../operations/client-database-backups.md).
 
 | Ressource | Sauvegarde intégrée EFLEX | Restauration intégrée EFLEX | Niveau | Prérequis principaux |
 |---|---|---|---|---|
