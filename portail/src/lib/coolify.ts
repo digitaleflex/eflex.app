@@ -330,7 +330,12 @@ export async function createApplication(
       git_repository: params.gitRepository,
       git_branch: params.gitBranch || 'main',
       build_pack: params.buildPack,
-      connect_to_docker_network: true,
+      // Le réseau prédéfini (proxy) est partagé par tous les projets : l'attacher à
+      // chaque service d'un Compose exposerait bases, Redis et workers aux autres
+      // locataires et rendrait les noms de service ambigus (`postgres`, `worker`…).
+      // Pour un Compose, Coolify raccorde déjà le proxy au réseau propre de
+      // l'application, qui est celui référencé par les labels Traefik générés.
+      connect_to_docker_network: !isCompose,
       // Eflex gère les domaines : pas de domaine sslip.io généré par Coolify.
       autogenerate_domain: false,
       // Coolify ne doit ni régénérer les labels Traefik (il ne connaît pas nos

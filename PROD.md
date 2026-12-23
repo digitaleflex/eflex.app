@@ -60,7 +60,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f portail
 ## Mise à jour du portail
 
 Déploiement automatique à la **publication d'une release** (chaîne SemVer /
-release-please) : voir [`docs/operations/cd-deploy.md`](operations/cd-deploy.md)
+release-please) : voir [`docs/operations/cd-deploy.md`](docs/operations/cd-deploy.md)
 (workflow `.github/workflows/deploy.yml`, utilisateur SSH `deploy`). Un
 déploiement manuel reste possible via `workflow_dispatch` ou `bash deploy.sh`.
 
@@ -96,7 +96,7 @@ Les `postDeploy` (migrations Laravel, caches) sont exécutés par Coolify via `p
 
 `POST /api/projects` attribue à chaque projet le domaine `<slug>.<PORTAL_DOMAIN>` (`PORTAL_DOMAIN` vient de `config/domains.sh`, défaut `eflex.app`) et le renvoie dans la réponse ; le DNS wildcard de la zone pointe déjà sur le VPS.
 
-Le Traefik de l'hôte n'est **pas** géré par Coolify : l'application est créée avec un domaine explicite, `autogenerate_domain=false` et `connect_to_docker_network=true`. Coolify remplaçant les `custom_labels` fournis à la création par ses propres entrypoints `http`/`https`, le worker **réapplique les labels par `PATCH /applications/{uuid}`** à chaque déploiement (labels `websecure`, réseau `proxy`, certresolver `letsencrypt`, port du conteneur). Sans ce PATCH, Traefik ignore le conteneur et le domaine répond en 404.
+Le Traefik de l'hôte n'est **pas** géré par Coolify : l'application est créée avec un domaine explicite, `autogenerate_domain=false` et `connect_to_docker_network=true` (sauf pour une application `dockercompose` : le réseau prédéfini y est laissé désactivé, sinon **tous** les services du compose joignent le réseau `proxy` partagé et les noms de service se télescopent entre projets). Coolify remplaçant les `custom_labels` fournis à la création par ses propres entrypoints `http`/`https`, le worker **réapplique les labels par `PATCH /applications/{uuid}`** à chaque déploiement (labels `websecure`, réseau `proxy`, certresolver `letsencrypt`, port du conteneur). Sans ce PATCH, Traefik ignore le conteneur et le domaine répond en 404.
 
 Vérification après déploiement :
 

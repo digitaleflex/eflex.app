@@ -199,7 +199,7 @@ describe('createApplication', () => {
           domain: 'https://demo.example.com,https://custom.example.com',
         },
       ],
-      connect_to_docker_network: true,
+      connect_to_docker_network: false,
       autogenerate_domain: false,
     })
     expect(body.domains).toBeUndefined()

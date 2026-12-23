@@ -20,6 +20,31 @@ describe('deployment-diagnosis', () => {
     })
   })
 
+  it('ne conclut pas à une variable manquante sur un dump Compose ni sur un échec de sauvegarde', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: [
+        '      required: false',
+        '    environment:',
+        '      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}',
+        '      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}',
+        'pg_dump: error: connection to server at "postgres" (172.18.0.42), port 5432 failed: FATAL:  password authentication failed for user "missions"',
+        'service "predeploy-backup" didn\'t complete successfully: exit 1',
+      ].join('\n'),
+      projectId: 'p1',
+    })
+    expect(d).toBeNull()
+  })
+
+  it('ignore un avertissement Compose de variable non définie', () => {
+    const d = diagnoseFailure({
+      status: 'failed',
+      logs: 'The "FOO" variable is not set. Defaulting to a blank string.',
+      projectId: 'p1',
+    })
+    expect(d).toBeNull()
+  })
+
   it('détecte les variables manquantes d’un Compose avec un diagnostic prescriptif', () => {
     const d = diagnoseFailure({
       status: 'failed',
@@ -35,7 +60,7 @@ describe('deployment-diagnosis', () => {
     expect(d?.cause).toContain('AURA_API_TOKEN')
     expect(d?.cause).toContain('AURA_API_URL')
     expect(d?.cause).toContain('JWT_SECRET')
-    expect(d?.cause).toContain('version en ligne n’a pas été modifiée')
+    expect(d?.cause).not.toContain('version en ligne')
     expect(d?.action).toEqual({ label: 'Ouvrir les variables', href: '/dashboard/projects/p1?tab=variables' })
     expect(d?.missingVars).toEqual(['AURA_API_TOKEN', 'AURA_API_URL', 'JWT_SECRET'])
   })
@@ -66,7 +91,7 @@ describe('deployment-diagnosis', () => {
     })
     expect(d).toEqual({
       cause:
-        "Le serveur de build ou d’hébergement ne répond pas correctement. La version en ligne n’a pas été modifiée. Réessayez le déploiement ; si le problème persiste, vérifiez l’état de l’hébergement.",
+        "Le serveur de build ou d’hébergement ne répond pas correctement. Vérifiez la version actuellement servie avant de relancer. Réessayez le déploiement ; si le problème persiste, vérifiez l’état de l’hébergement.",
       action: { label: 'Voir les journaux', href: '/dashboard/projects/p1?tab=logs' },
     })
   })

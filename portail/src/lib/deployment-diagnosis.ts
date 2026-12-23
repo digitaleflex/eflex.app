@@ -25,13 +25,41 @@ type Rule = {
   vars?: (text: string) => string[]
 }
 
+/**
+ * Une preuve de variable d'environnement manquante doit tenir sur UNE ligne.
+ * Un simple « required » (ex. `required: false` d'un dump Compose) ne doit jamais
+ * suffire, même si un autre endroit du journal parle d'« environment ».
+ */
+const MISSING_ENV_LINE_PATTERNS: RegExp[] = [
+  /\b(?:environment\s+variable|env(?:ironment)?\s+var(?:iable)?)\b[^\n]*\b(?:missing|not\s+set|undefined|required|empty)\b/i,
+  /\b(?:missing|not\s+set|undefined)\b[^\n]*\b(?:environment\s+variable|env(?:ironment)?\s+var(?:iable)?)\b/i,
+  /\bprocess\.env\.[A-Z][A-Z0-9_]*\b[^\n]*\b(?:undefined|missing|null)\b/i,
+  /\b[A-Z][A-Z0-9_]{2,}\b[^\n]*\b(?:is\s+not\s+set|not\s+defined|is\s+missing)\b/i,
+]
+
+const BENIGN_ENV_LINES: RegExp[] = [
+  /All required ARG declarations already exist/i,
+  /^\s*required:\s*(?:true|false)\s*$/i,
+  /variable is not set\. Defaulting to a blank string/i,
+]
+
+function hasMissingEnvEvidence(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => {
+    if (!line.trim() || BENIGN_ENV_LINES.some((re) => re.test(line))) return false
+    return MISSING_ENV_LINE_PATTERNS.some((re) => re.test(line))
+  })
+}
+
 const RULES: Rule[] = [
   {
     id: 'repo-private',
     test: (t) =>
-      /repository not found|authentication failed|permission denied \(publickey\)|could not read from remote repository|fatal: could not read|Host key verification failed|remote: HTTP Basic: Access denied|remote: Invalid username or password|could not read Username for|fatal: unable to access .*returned error: (401|403|404)/i.test(
+      /repository not found|permission denied \(publickey\)|could not read from remote repository|fatal: could not read|Host key verification failed|remote: HTTP Basic: Access denied|remote: Invalid username or password|could not read Username for|fatal: unable to access .*returned error: (401|403|404)/i.test(
         t,
-      ),
+      ) ||
+      // « authentication failed » seul est trop générique (Postgres, Redis, registre…) :
+      // n'accepter que les formes propres à Git.
+      /fatal: authentication failed|remote: .*authentication failed|authentication failed for 'https?:\/\//i.test(t),
     cause: "Le dépôt semble inaccessible (privé ou droits insuffisants).",
     action: (id) => ({ label: 'Vérifier la connexion Git', href: `/dashboard/projects/${id}/settings` }),
   },
@@ -47,17 +75,14 @@ const RULES: Rule[] = [
         vars.length === 1
           ? `La variable d'environnement ${list} est manquante`
           : `Des variables d'environnement sont manquantes (${list})`
-      return `${prefix}. Ajoutez-les dans les variables du projet puis relancez le déploiement. La version en ligne n’a pas été modifiée.`
+      return `${prefix}. Ajoutez-les dans les variables du projet puis relancez le déploiement.`
     },
     action: (id) => ({ label: 'Ouvrir les variables', href: `/dashboard/projects/${id}?tab=variables` }),
     vars: extractComposeMissingEnvVars,
   },
   {
     id: 'missing-env',
-    test: (t) =>
-      (/\b(missing|undefined|not set|required)\b/i.test(t) &&
-        /\b(env|environment|variable|secret)\b/i.test(t)) ||
-      (/process\.env\.[A-Z0-9_]+/.test(t) && /(undefined|missing)/i.test(t)),
+    test: hasMissingEnvEvidence,
     cause: "Une variable d'environnement semble manquante.",
     action: (id) => ({ label: 'Ouvrir les variables', href: `/dashboard/projects/${id}?tab=variables` }),
   },
@@ -377,7 +402,7 @@ const RULES: Rule[] = [
       /Server is not functional/i.test(t) ||
       (/Illuminate\\Queue\\ManuallyFailedException/i.test(t) && /deployment failed|Server is not functional/i.test(t)),
     cause:
-      "Le serveur de build ou d’hébergement ne répond pas correctement. La version en ligne n’a pas été modifiée. Réessayez le déploiement ; si le problème persiste, vérifiez l’état de l’hébergement.",
+      "Le serveur de build ou d’hébergement ne répond pas correctement. Vérifiez la version actuellement servie avant de relancer. Réessayez le déploiement ; si le problème persiste, vérifiez l’état de l’hébergement.",
     action: (id) => ({ label: 'Voir les journaux', href: `/dashboard/projects/${id}?tab=logs` }),
   },
   {

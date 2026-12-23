@@ -114,11 +114,9 @@ export function DeploymentItem({
                     {diagnosis?.cause ?? 'Le déploiement a échoué.'}
                   </p>
                   <p className="mt-1 text-muted-foreground">
-                    {hasLiveProduction && !isProduction
-                      ? 'La version en ligne n’a pas été modifiée.'
-                      : !hasLiveProduction
-                        ? 'Aucune version en ligne n’est disponible tant que ce déploiement n’a pas réussi.'
-                        : 'Ce déploiement n’a pas abouti. Vérifiez la version actuellement servie avant toute nouvelle action.'}
+                    {hasLiveProduction
+                      ? 'Vérifiez la version actuellement servie avant toute nouvelle action : un déploiement en échec peut avoir déjà démarré de nouveaux conteneurs.'
+                      : 'Aucune version en ligne n’est disponible tant que ce déploiement n’a pas réussi.'}
                   </p>
                   {diagnosis?.missingVars?.length && canManage ? (
                     <MissingEnvVarsForm
