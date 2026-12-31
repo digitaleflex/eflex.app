@@ -22,7 +22,7 @@ describe('toDeploymentItemData', () => {
   it('ne recopie pas les champs supplémentaires de la ligne Prisma', () => {
     const withExtra = { ...failed, envVars: [{ key: 'TOKEN', value: SECRET }] } as DeploymentWithLogs
     const item = toDeploymentItemData(withExtra, 'proj-1')
-    expect(Object.keys(item).sort()).toEqual(['app', 'commitSha', 'createdAt', 'diagnosis', 'id', 'status'])
+    expect(Object.keys(item).sort()).toEqual(['app', 'commitSha', 'createdAt', 'diagnosis', 'healthReport', 'id', 'status'])
     expect(JSON.stringify(item)).not.toContain(SECRET)
   })
 
