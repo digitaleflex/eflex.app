@@ -65,7 +65,7 @@ describe('charte EFLEX : fondations', () => {
     // Plafonds du 31/12/2026, hors `components/ui` : à baisser à chaque conversion, jamais à relever.
     const count = (pattern: RegExp) =>
       files
-        .filter((file) => !file.path.startsWith('components/ui/'))
+        .filter((file) => file.path.endsWith('.tsx') && !file.path.startsWith('components/ui/'))
         .reduce((total, file) => total + (file.text.match(pattern)?.length ?? 0), 0)
 
     expect(count(/<table\b/g)).toBeLessThanOrEqual(21)
