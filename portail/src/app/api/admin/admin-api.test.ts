@@ -164,7 +164,9 @@ run('API d’administration', () => {
     // Curseur : rien de nouveau après le dernier identifiant.
     const after = await GET(call(`/api/admin/live?after=${body.cursors.newest}`))
     expect(after.status).toBe(200)
-    expect(((await after.json()) as { events: unknown[] }).events).toHaveLength(0)
+    // D'autres suites écrivent dans la même base : on vérifie le curseur, pas une liste vide.
+    const newer = ((await after.json()) as { events: Array<{ id: number }> }).events
+    expect(newer.every((entry) => entry.id > body.cursors.newest!)).toBe(true)
 
     // Le tail du journal d'audit répond aussi aux administrateurs.
     expect((await GET_AUDIT(call('/api/admin/live/audit?limit=5'))).status).toBe(200)

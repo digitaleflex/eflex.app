@@ -48,7 +48,7 @@ const STATUS_META: Record<string, { label: string; tone: string }> = {
   unsupported: { label: 'Non prise en charge', tone: 'bg-warning/10 text-foreground' },
 }
 
-function StatusBadge({ status }: { status: string }) {
+function PreviewStatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status] ?? { label: status, tone: 'bg-muted text-muted-foreground' }
   return (
     <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', meta.tone)}>
@@ -193,7 +193,7 @@ export function ProjectPreviewsTab({ projectId, canManage }: { projectId: string
                               PR #{preview.prNumber}
                               {preview.prTitle ? <span className="font-normal text-muted-foreground"> — {preview.prTitle}</span> : null}
                             </p>
-                            <StatusBadge status={preview.status} />
+                            <PreviewStatusBadge status={preview.status} />
                           </div>
                           <p className="text-xs text-muted-foreground">
                             <span className="font-mono">{preview.headRef}</span>

@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { STATUS_LABELS } from '@/components/ui/status-badge'
+import { DEPLOYMENT_STATUSES } from '@/lib/deployment-state'
 
 /**
  * Garde-fous de la charte EFLEX (docs/brand/README.md, section « Fondations »).
@@ -49,5 +51,24 @@ describe('charte EFLEX : fondations', () => {
     // Interdit la réintroduction des constantes de classes d'action supprimées au lot 1.
     const localActionClass = /const\s+(?:primary|secondary|ghost|small)LinkClass\s*=/g
     expect(offenders(localActionClass, [])).toEqual([])
+  })
+
+  it('les statuts de déploiement ne sont pas redéfinis dans StatusBadge', () => {
+    // Source des libellés de déploiement : lib/project-status.ts.
+    const redefined = Object.keys(STATUS_LABELS).filter((key) =>
+      [...DEPLOYMENT_STATUSES, 'pending', 'running', 'rollbacked'].includes(key),
+    )
+    expect(redefined).toEqual([])
+  })
+
+  it('les tableaux et boutons écrits à la main ne se multiplient pas', () => {
+    // Plafonds du 31/12/2026, hors `components/ui` : à baisser à chaque conversion, jamais à relever.
+    const count = (pattern: RegExp) =>
+      files
+        .filter((file) => file.path.endsWith('.tsx') && !file.path.startsWith('components/ui/'))
+        .reduce((total, file) => total + (file.text.match(pattern)?.length ?? 0), 0)
+
+    expect(count(/<table\b/g)).toBeLessThanOrEqual(21)
+    expect(count(/<button\b/g)).toBeLessThanOrEqual(72)
   })
 })

@@ -415,7 +415,7 @@ describe('getDeploymentStatus / getDeploymentLogs', () => {
     })
     const { getDeploymentStatus, getDeploymentLogs } = await loadModule()
 
-    await expect(getDeploymentStatus('dep')).resolves.toEqual({ status: 'finished' })
+    await expect(getDeploymentStatus('dep')).resolves.toEqual({ status: 'finished', finishedAt: null })
     await expect(getDeploymentLogs('dep')).resolves.toEqual({ logs: 'step 1\nstep 2' })
   })
 

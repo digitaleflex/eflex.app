@@ -4,23 +4,14 @@ import { cn } from '@/lib/utils'
 export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'destructive'
 
 /**
- * Statuts connus du portail : libellé français et tonalité sémantique.
+ * Statuts de comptes, de domaines et de services : libellé français et tonalité sémantique.
+ * Les statuts de déploiement n'ont rien à faire ici : voir `lib/project-status.ts`.
  * Les statuts inconnus restent affichables (texte fourni par l'appelant).
  */
 export const STATUS_LABELS = {
   active: { label: 'Actif', tone: 'success' },
   inactive: { label: 'Inactif', tone: 'neutral' },
   suspended: { label: 'Suspendu', tone: 'destructive' },
-  pending: { label: 'En attente', tone: 'warning' },
-  queued: { label: 'En file', tone: 'info' },
-  analyzing: { label: 'Analyse', tone: 'info' },
-  provisioning: { label: 'Préparation', tone: 'info' },
-  running: { label: 'En cours', tone: 'info' },
-  building: { label: 'En construction', tone: 'info' },
-  deploying: { label: 'Déploiement', tone: 'info' },
-  live: { label: 'En ligne', tone: 'success' },
-  failed: { label: 'Échec', tone: 'destructive' },
-  cancelled: { label: 'Annulé', tone: 'neutral' },
   degraded: { label: 'Dégradé', tone: 'warning' },
   down: { label: 'Indisponible', tone: 'destructive' },
   verified: { label: 'Vérifié', tone: 'success' },
