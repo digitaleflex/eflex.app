@@ -92,6 +92,11 @@ export const docsNav: DocsNavGroup[] = [
     title: 'Référence',
     items: [
       {
+        title: 'Codes d’état et erreurs',
+        href: '/docs/codes-erreur',
+        description: 'Statuts de déploiement, codes d’erreur et actions recommandées.',
+      },
+      {
         title: 'Glossaire',
         href: '/docs/glossaire',
         description: 'Les termes employés dans le portail et dans cette documentation.',
