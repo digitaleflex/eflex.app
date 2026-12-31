@@ -189,3 +189,26 @@ un redémarrage du portail laisserait cet épinglage en place. L'endpoint
   applications Coolify et le HTTPS/certificat de chaque site. Il sort en erreur
   au premier écart. `scripts/audit-sites-alert.sh` l'enveloppe (journal +
   alerte e-mail Resend) et tourne chaque lundi via une automation.
+
+## Suivi du statut et délai maximal
+
+Le worker suit le build Coolify par sondage (toutes les 3 s, jusqu'à 200
+tentatives = 10 min). Si le sondage s'épuise, une **vérification finale** est
+effectuée : si Coolify a renseigné `finished`/`success` (ou `finished_at`),
+le déploiement passe en `live` au lieu de rester `deploying`.
+
+Le **chien de garde** (`deployment-watchdog`) passe en `failed` tout
+déploiement non terminal plus vieux que `DEPLOYMENT_TIMEOUT_MINUTES`
+(défaut : 90 min ; réglable via `.env.prod`, mis à 180 sur le VPS de prod).
+Les états terminaux (`live`, `failed`, `cancelled`) ne sont jamais touchés.
+
+## Optimisation du build (Docker)
+
+Le `portail/Dockerfile` utilise des **cache mounts BuildKit** :
+
+- `--mount=type=cache,target=/root/.npm` pour `npm ci` et `prisma generate` ;
+- `--mount=type=cache,target=/repo/portail/.next/cache` pour `next build`.
+
+BuildKit doit être actif (déjà le cas : `# syntax=docker/dockerfile:1`). Sur
+un rebuild sans changement de dépendances, le temps de build descend à
+environ 30–90 s.
