@@ -5,12 +5,10 @@ import {
   Building2,
   CheckCircle2,
   FileSearch,
-  GitBranch,
   Globe,
   Lock,
   PlayCircle,
   ShieldCheck,
-  Terminal,
   TriangleAlert,
 } from 'lucide-react'
 import { SiteHeader } from '@/components/marketing/site-header'
@@ -18,13 +16,6 @@ import { SiteFooter } from '@/components/marketing/site-footer'
 import { TechMarquee } from '@/components/marketing/tech-marquee'
 import { JourneyDemo } from '@/components/marketing/journey-demo'
 import { FinalCta } from '@/components/marketing/final-cta'
-
-const facts = [
-  { icon: GitBranch, label: 'Déploiements depuis Git', detail: 'Branche suivie, statuts, historique.' },
-  { icon: Globe, label: 'HTTPS et domaines', detail: 'Adresse EFLEX et domaines personnalisés.' },
-  { icon: Terminal, label: 'Logs centralisés', detail: 'Build et exécution au même endroit.' },
-  { icon: Building2, label: 'Organisations et rôles', detail: 'Projets et accès gérés par équipe.' },
-]
 
 const steps = [
   {
@@ -54,11 +45,6 @@ const agencyPoints = [
     icon: FileSearch,
     title: 'Contexte clair en cas d’incident',
     text: 'Statut, journaux et diagnostic permettent de comprendre ce qui s’est passé sans fouiller dans plusieurs outils.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Contrôle avant promesse',
-    text: 'Variables chiffrées, domaines, paramètres et suivi de production : l’essentiel pour opérer proprement.',
   },
 ]
 
@@ -217,50 +203,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ─── Faits ─── */}
-        <section id="capacites" aria-labelledby="faits-titre" className="scroll-mt-20 py-14 md:py-16">
-          <div className="container">
-            <h2 id="faits-titre" className="sr-only">Capacités principales</h2>
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {facts.map((item) => (
-                <li key={item.label} className="rounded-2xl border border-border bg-card p-5">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <item.icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <p className="mt-4 text-sm font-semibold text-foreground">{item.label}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ─── Parcours ─── */}
-        <section id="fonctionnement" aria-labelledby="fonctionnement-titre" className="scroll-mt-20 border-y border-border bg-muted/25 py-16 md:py-24">
-          <div className="container">
-            <div className="mx-auto max-w-3xl text-center">
-              <h2 id="fonctionnement-titre" className="text-display-sm font-extrabold tracking-tight text-balance text-foreground">
-                Un parcours clair, du dépôt à la production
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lead-lg text-muted-foreground text-pretty">
-                Connectez votre dépôt, déployez, puis suivez l’état réel de votre application depuis un seul espace.
-              </p>
-            </div>
-
-            <ol className="mt-10 grid gap-4 md:grid-cols-3">
-              {steps.map((step) => (
-                <li key={step.number} className="rounded-2xl border border-border bg-card p-6">
-                  <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary">{step.number}</p>
-                  <h3 className="mt-3 text-lg font-semibold text-foreground">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-                </li>
-              ))}
-            </ol>
-
-            <JourneyDemo />
-          </div>
-        </section>
-
         {/* ─── Diagnostic ─── */}
         <section id="diagnostic" aria-labelledby="diagnostic-titre" className="scroll-mt-20 py-16 md:py-24">
           <div className="container">
@@ -342,6 +284,35 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ─── Parcours ─── */}
+        <section id="fonctionnement" aria-labelledby="fonctionnement-titre" className="scroll-mt-20 border-y border-border bg-muted/25 py-16 md:py-24">
+          <div className="container">
+            <div className="mx-auto max-w-3xl text-center">
+              <h2 id="fonctionnement-titre" className="text-display-sm font-extrabold tracking-tight text-balance text-foreground">
+                Un parcours clair, du dépôt à la production
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl text-lead-lg text-muted-foreground text-pretty">
+                Connectez votre dépôt, déployez, puis suivez l’état réel de votre application depuis un seul espace.
+              </p>
+            </div>
+
+            <ol className="mt-10 grid gap-4 md:grid-cols-3">
+              {steps.map((step) => (
+                <li key={step.number} className="rounded-2xl border border-border bg-card p-6">
+                  <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary">{step.number}</p>
+                  <h3 className="mt-3 text-lg font-semibold text-foreground">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+
+            {/* Sur téléphone, les trois étapes suffisent : la démonstration raconterait la même chose. */}
+            <div className="hidden md:block">
+              <JourneyDemo />
+            </div>
+          </div>
+        </section>
+
         {/* ─── Agences / équipes ─── */}
         <section id="equipes" aria-labelledby="equipes-titre" className="scroll-mt-20 border-y border-border bg-muted/20 py-16 md:py-24">
           <div className="container">
@@ -354,7 +325,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <ul className="mt-12 grid gap-5 md:grid-cols-3">
+            <ul className="mx-auto mt-12 grid max-w-4xl gap-5 md:grid-cols-2">
               {agencyPoints.map((item) => (
                 <li key={item.title} className="rounded-2xl border border-border bg-card p-6">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
