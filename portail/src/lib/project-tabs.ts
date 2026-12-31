@@ -18,7 +18,7 @@ export const PROJECT_MAIN_TABS = PROJECT_TABS.filter(
     ['overview', 'deployments', 'logs', 'variables'].includes(tab.id),
 )
 
-/** Onglets avancés, regroupés sous une entrée dédiée. */
+/** Onglets secondaires, rangés dans le menu « Plus ». */
 export const PROJECT_ADVANCED_TABS = PROJECT_TABS.filter(
   (tab): tab is (typeof PROJECT_TABS)[number] & { id: 'previews' | 'tasks' | 'analytics' } =>
     ['previews', 'tasks', 'analytics'].includes(tab.id),
