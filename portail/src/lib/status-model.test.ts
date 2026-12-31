@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeOverall, uptimePercent } from './status-model'
+import { computeOverall, uptimePercent, sinceDaysAgo } from './status-model'
 
 const component = (key: string, state: 'ok' | 'degraded' | 'down' | 'unknown') => ({ key, state })
 
@@ -50,5 +50,17 @@ describe('uptimePercent', () => {
   it('borne le résultat entre 0 et 100', () => {
     expect(uptimePercent(12, 10)).toBe(100)
     expect(uptimePercent(-1, 10)).toBe(0)
+  })
+})
+
+describe('sinceDaysAgo', () => {
+  const now = Date.UTC(2026, 11, 31, 12, 0, 0)
+
+  it('la fenêtre « 24 h » remonte d’un jour, pas davantage', () => {
+    expect(sinceDaysAgo(1, now).toISOString()).toBe('2026-12-30T12:00:00.000Z')
+  })
+
+  it('la fenêtre « 7 j » remonte de sept jours', () => {
+    expect(sinceDaysAgo(7, now).toISOString()).toBe('2026-12-24T12:00:00.000Z')
   })
 })

@@ -35,3 +35,8 @@ export function uptimePercent(ok: number, total: number): number | null {
   const ratio = Math.max(0, Math.min(1, ok / total))
   return Math.round(ratio * 1000) / 10
 }
+
+/** Début d'une fenêtre glissante de `days` jours (24 h = 1 jour). */
+export function sinceDaysAgo(days: number, now: number = Date.now()): Date {
+  return new Date(now - days * 86_400_000)
+}
