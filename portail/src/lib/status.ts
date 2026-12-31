@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { checkConnection } from '@/lib/coolify'
 import {
   computeOverall,
+  sinceDaysAgo,
   uptimePercent,
   type ComponentState,
   type OverallState,
@@ -245,7 +246,7 @@ async function uptimeWindows(): Promise<StatusSnapshot['uptime']> {
   return Promise.all(
     windows.map(async ({ window, days }) => {
       try {
-        const since = new Date(Date.now() - days * 86_400_000)
+        const since = sinceDaysAgo(days)
         // Les anciens relevés « unknown » restent en base : ils sont exclus du calcul.
         const observed = { checkedAt: { gte: since }, status: { in: ['ok', 'degraded', 'down'] } }
         const [total, ok] = await Promise.all([
@@ -284,8 +285,9 @@ async function recentIncidents(): Promise<IncidentView[]> {
 
 async function statusSlis(): Promise<StatusSli> {
   try {
-    const since24h = new Date(Date.now() - 24 * 86_400_000)
-    const since7d = new Date(Date.now() - 7 * 86_400_000)
+    const now = Date.now()
+    const since24h = sinceDaysAgo(1, now)
+    const since7d = sinceDaysAgo(7, now)
     const [dep24, dep24Ok, dep7, dep7Ok, latency] = await Promise.all([
       prisma.deployment.count({ where: { createdAt: { gte: since24h }, status: { in: ['live', 'failed', 'cancelled'] } } }),
       prisma.deployment.count({ where: { createdAt: { gte: since24h }, status: 'live' } }),
