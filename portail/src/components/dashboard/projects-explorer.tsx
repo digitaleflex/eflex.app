@@ -32,7 +32,7 @@ export function ProjectsExplorer({
   initialSort = 'recent',
 }: {
   projects: DashboardProject[]
-  /** Créer un projet exige un rôle gestionnaire (owner/admin). */
+  /** Adapte l'état vide : créer un projet exige un rôle gestionnaire (owner/admin). */
   canManage: boolean
   /** « À regarder d’abord » quand des projets demandent une action. */
   initialSort?: ProjectSort
@@ -166,15 +166,6 @@ export function ProjectsExplorer({
               </>
             )}
 
-            {canManage && (
-              <Link
-                href="/dashboard/new"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-xs font-semibold text-background hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [@media(pointer:coarse)]:h-11"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Nouveau projet
-              </Link>
-            )}
           </div>
         </div>
 
