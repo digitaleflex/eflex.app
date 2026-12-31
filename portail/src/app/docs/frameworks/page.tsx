@@ -107,13 +107,13 @@ export default function FrameworksPage() {
       <DocSection
         id="constructeur"
         title="Constructeur de build (Nixpacks ou Railpack)"
-        lead="Selon votre dépôt, EFLEX choisit un constructeur. Vous pouvez le forcer depuis les paramètres du projet."
+        lead="EFLEX choisit le constructeur automatiquement. Le réglage par défaut de la plateforme est Nixpacks ; Railpack n’est utilisé que si l’exploitant a activé le drapeau EFLEX_BUILD_PACK=railpack. Le choix ne se fait pas depuis l’interface projet."
       >
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong className="text-foreground">Automatique (recommandé)</strong> : Railpack quand la
-            plateforme l’a activé, sauf pour les projets PHP qui restent sur Nixpacks (Composer y est
-            disponible à l’étape d’installation).
+            <strong className="text-foreground">Automatique (recommandé)</strong> : Nixpacks par défaut. Railpack est utilisé si
+            l’exploitant a activé le drapeau <Code>EFLEX_BUILD_PACK=railpack</Code> côté plateforme, sauf pour
+            les projets PHP qui restent sur Nixpacks (Composer y est disponible à l’étape d’installation).
           </li>
           <li>
             <strong className="text-foreground">Nixpacks</strong> : constructeur historique, souvent le
@@ -131,8 +131,9 @@ export default function FrameworksPage() {
         </p>
         <Callout variant="tip" title="Avant de modifier votre code">
           Si un build échoue sur une commande introuvable (<Code>next</Code>, <Code>composer</Code>…),
-          essayez d’abord l’autre constructeur depuis les paramètres du projet. Si les deux échouent,
-          le problème vient probablement de la commande de build ou des dépendances.
+          essayez de signaler le problème au support ou à l’exploitant, qui peut activer l’autre constructeur
+          côté plateforme. Si les deux échouent, le problème vient probablement de la commande de build ou
+          des dépendances.
         </Callout>
       </DocSection>
 

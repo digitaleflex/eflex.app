@@ -22,7 +22,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <DocsSidebar />
           </aside>
-          <main id="contenu" tabIndex={-1} className="min-w-0 focus:outline-none">
+          <main id="contenu" tabIndex={-1} className="min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <article className="mx-auto max-w-3xl">
               <DocsBreadcrumbs />
               {children}
