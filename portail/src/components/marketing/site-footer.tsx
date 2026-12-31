@@ -4,7 +4,7 @@ import { BrandLogo } from '@/components/brand-logo'
 
 const productLinks = [
   { href: '/#fonctionnement', label: 'Fonctionnement' },
-  { href: '/#capacites', label: 'Capacités' },
+  { href: '/#fiabilite', label: 'Fiabilité' },
   { href: '/#diagnostic', label: 'Diagnostic' },
   { href: '/#technologies', label: 'Technologies compatibles' },
   { href: '/#questions', label: 'FAQ' },
