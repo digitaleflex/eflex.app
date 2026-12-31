@@ -65,7 +65,7 @@ export function RollbackImagesPanel({ projectId, multiApp }: { projectId: string
           <History className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           Versions valides pour retour arrière (images conservées par l’hébergement)
         </p>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void load()} className="h-7 px-2 text-xs">
+        <Button type="button" variant="ghost" size="sm" onClick={() => void load()} className="px-2">
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Actualiser
         </Button>
       </div>

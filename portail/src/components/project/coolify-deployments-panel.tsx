@@ -54,10 +54,10 @@ export function CoolifyDeploymentsPanel({ projectId, multiApp }: { projectId: st
           <Server className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" /> Historique de l’hébergement
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => void load()} disabled={loading} className="h-7 px-2 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void load()} disabled={loading} className="px-2">
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Actualiser
           </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} className="h-7 px-2 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} className="px-2">
             Masquer
           </Button>
         </div>
