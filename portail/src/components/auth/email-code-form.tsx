@@ -28,6 +28,7 @@ export function EmailCodeForm({
   onUsePassword,
   onStepChange,
   disabled,
+  submitVariant = 'primary',
 }: {
   initialEmail?: string
   onSuccess: () => void
@@ -36,6 +37,8 @@ export function EmailCodeForm({
   /** Permet à la page de masquer les autres méthodes pendant la saisie du code. */
   onStepChange?: (step: 'email' | 'code') => void
   disabled?: boolean
+  /** « outline » quand un autre bouton principal est déjà à l'écran (étape de l'adresse). */
+  submitVariant?: 'primary' | 'outline'
 }) {
   const email = useValidatedField(initialEmail, validateEmail)
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -250,7 +253,7 @@ export function EmailCodeForm({
 
       {CAPTCHA_ENABLED && <Turnstile onToken={setCaptchaToken} />}
 
-      <Button type="submit" size="lg" className="w-full" loading={loading} disabled={disabled}>
+      <Button type="submit" variant={submitVariant} size="lg" className="w-full" loading={loading} disabled={disabled}>
         Recevoir un code
       </Button>
 

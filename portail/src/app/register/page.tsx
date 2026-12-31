@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 
 import { AuthDivider, AuthLayout } from '@/components/auth/auth-layout'
 import { FormAlert } from '@/components/auth/form-alert'
+import { EmailCodeForm } from '@/components/auth/email-code-form'
 import { OAuthButton } from '@/components/auth/oauth-buttons'
 import { PassphraseField, PassphraseGuidance } from '@/components/auth/passphrase-field'
 import { useAuthConfig, useOAuthError } from '@/components/auth/use-auth-config'
@@ -32,7 +33,7 @@ function focusFirst(
 
 export default function RegisterPage() {
   const router = useRouter()
-  const { config } = useAuthConfig()
+  const { config, failed: configFailed } = useAuthConfig()
   const oauthError = useOAuthError()
 
   const name = useValidatedField('', validateName)
@@ -45,6 +46,9 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState('')
   const [loading, setLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+
+  const [mode, setMode] = useState<'code' | 'password'>('code')
+  const [codeStep, setCodeStep] = useState<'email' | 'code'>('email')
 
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -125,6 +129,12 @@ export default function RegisterPage() {
     }
   }
 
+  const configReady = config !== null || configFailed
+  const codeEnabled = config?.emailCodeEnabled === true
+  const showCode = codeEnabled && mode === 'code'
+  const hasOAuth = Boolean(config?.githubEnabled || config?.googleEnabled)
+  const enteringCode = showCode && codeStep === 'code'
+
   return (
     <AuthLayout
       title="Créer votre compte"
@@ -143,10 +153,17 @@ export default function RegisterPage() {
       }
     >
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        {!configReady ? (
+          <div aria-busy="true" aria-label="Chargement des méthodes d’inscription" className="space-y-3">
+            <div className="h-12 animate-pulse rounded-xl bg-muted" />
+            <div className="h-12 animate-pulse rounded-xl bg-muted" />
+            <div className="h-10 animate-pulse rounded-xl bg-muted/70" />
+          </div>
+        ) : (
         <div className="space-y-5">
-          {(config?.githubEnabled || config?.googleEnabled) && (
+          {hasOAuth && !enteringCode && (
             <div className="space-y-3">
-              {config.githubEnabled && (
+              {config?.githubEnabled && (
                 <OAuthButton
                   provider="github"
                   primary
@@ -157,7 +174,7 @@ export default function RegisterPage() {
                   }}
                 />
               )}
-              {config.googleEnabled && (
+              {config?.googleEnabled && (
                 <OAuthButton
                   provider="google"
                   primary={!config.githubEnabled}
@@ -168,21 +185,7 @@ export default function RegisterPage() {
                   }}
                 />
               )}
-              <AuthDivider label="ou avec un mot de passe" />
-            </div>
-          )}
-
-          {config?.emailCodeEnabled && (
-            <div className="rounded-xl border border-primary/15 bg-primary/[0.04] px-4 py-3 text-sm text-muted-foreground">
-              Plus simple :{' '}
-              <Link
-                suppressHydrationWarning
-                href={withNext('/login')}
-                className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                recevez un code par e-mail
-              </Link>
-              , sans mot de passe à retenir.
+              <AuthDivider label={showCode ? 'ou avec votre e-mail' : 'ou avec un mot de passe'} />
             </div>
           )}
 
@@ -192,84 +195,120 @@ export default function RegisterPage() {
             </FormAlert>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <Input
-              ref={nameRef}
-              id="name"
-              label="Nom"
-              autoComplete="name"
-              value={name.value}
-              onChange={(event) => name.change(event.target.value)}
-              onBlur={name.blur}
-              error={name.error ?? undefined}
-              disabled={loading}
-              required
+          {showCode ? (
+            <EmailCodeForm
+              initialEmail={email.value}
+              submitVariant={hasOAuth ? 'outline' : 'primary'}
+              onStepChange={setCodeStep}
+              onSuccess={() => {
+                router.push(nextFromLocation())
+                router.refresh()
+              }}
+              onUsePassword={(address) => {
+                email.change(address)
+                setMode('password')
+                setFormError('')
+                requestAnimationFrame(() => nameRef.current?.focus())
+              }}
             />
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <Input
+                  ref={nameRef}
+                  id="name"
+                  label="Nom"
+                  autoComplete="name"
+                  value={name.value}
+                  onChange={(event) => name.change(event.target.value)}
+                  onBlur={name.blur}
+                  error={name.error ?? undefined}
+                  disabled={loading}
+                  required
+                />
 
-            <Input
-              ref={emailRef}
-              id="email"
-              label="Adresse e-mail"
-              type="email"
-              placeholder="vous@exemple.com"
-              autoComplete="email"
-              inputMode="email"
-              value={email.value}
-              onChange={(event) => email.change(event.target.value)}
-              onBlur={email.blur}
-              error={email.error ?? undefined}
-              disabled={loading}
-              required
-            />
+                <Input
+                  ref={emailRef}
+                  id="email"
+                  label="Adresse e-mail"
+                  type="email"
+                  placeholder="vous@exemple.com"
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email.value}
+                  onChange={(event) => email.change(event.target.value)}
+                  onBlur={email.blur}
+                  error={email.error ?? undefined}
+                  disabled={loading}
+                  required
+                />
 
-            <PassphraseField
-              ref={passphraseRef}
-              id="password"
-              label="Mot de passe"
-              autoComplete="new-password"
-              value={passphrase.value}
-              onChange={passphrase.change}
-              onBlur={passphrase.blur}
-              error={passphrase.error}
-              disabled={loading}
-              required
-            />
+                <PassphraseField
+                  ref={passphraseRef}
+                  id="password"
+                  label="Mot de passe"
+                  autoComplete="new-password"
+                  value={passphrase.value}
+                  onChange={passphrase.change}
+                  onBlur={passphrase.blur}
+                  error={passphrase.error}
+                  disabled={loading}
+                  required
+                />
 
-            <PassphraseField
-              ref={confirmationRef}
-              id="confirm-password"
-              label="Confirmer le mot de passe"
-              autoComplete="new-password"
-              value={confirmation.value}
-              onChange={confirmation.change}
-              onBlur={confirmation.blur}
-              error={confirmation.error}
-              hint="Saisissez-le à nouveau, espaces compris."
-              disabled={loading}
-              required
-            />
+                <PassphraseField
+                  ref={confirmationRef}
+                  id="confirm-password"
+                  label="Confirmer le mot de passe"
+                  autoComplete="new-password"
+                  value={confirmation.value}
+                  onChange={confirmation.change}
+                  onBlur={confirmation.blur}
+                  error={confirmation.error}
+                  hint="Saisissez-le à nouveau, espaces compris."
+                  disabled={loading}
+                  required
+                />
 
-            <PassphraseGuidance />
+                <PassphraseGuidance />
 
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              En créant un compte, vous reconnaissez avoir pris connaissance des{' '}
-              <Link href="/conditions" className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                conditions d’utilisation
-              </Link>{' '}
-              et de la{' '}
-              <Link href="/confidentialite" className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                politique de confidentialité
-              </Link>
-              .
-            </p>
+                {CAPTCHA_ENABLED && <Turnstile onToken={setCaptchaToken} />}
 
-            {CAPTCHA_ENABLED && <Turnstile onToken={setCaptchaToken} />}
+                <Button type="submit" variant={hasOAuth ? 'outline' : 'primary'} size="lg" className="w-full" loading={loading}>
+                  Créer mon compte
+                </Button>
+              </form>
+              {codeEnabled && (
+                <p className="text-center text-sm">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('code')
+                      setFormError('')
+                    }}
+                    className="inline-flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Recevoir un code par e-mail
+                  </button>
+                </p>
+              )}
+            </>
+          )}
 
-            <Button type="submit" size="lg" className="w-full" loading={loading}>
-              Créer mon compte
-            </Button>
-          </form>
+          {/* Visible quelle que soit la méthode : GitHub, code ou mot de passe créent un compte. */}
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            En créant un compte, vous reconnaissez avoir pris connaissance des{' '}
+            <Link href="/conditions" className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              conditions d’utilisation
+            </Link>{' '}
+            et de la{' '}
+            <Link href="/confidentialite" className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              politique de confidentialité
+            </Link>
+            .
+          </p>
         </div>
+        )}
       </div>
     </AuthLayout>
   )
