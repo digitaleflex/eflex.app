@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { FolderKanban, LayoutGrid, List, Plus, Search, SearchX } from 'lucide-react'
 import { ProjectCard } from '@/components/dashboard/project-card'
