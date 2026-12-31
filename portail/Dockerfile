@@ -23,19 +23,19 @@ WORKDIR /repo/portail
 ENV DATABASE_URL=${DATABASE_URL}
 
 COPY portail/package.json portail/package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 COPY packages/detector /repo/packages/detector
 COPY packages/renderer /repo/packages/renderer
 COPY portail/ ./
-RUN npx prisma generate
-RUN npm run build
+RUN --mount=type=cache,target=/root/.npm npx prisma generate
+RUN --mount=type=cache,target=/repo/portail/.next/cache npm run build
 
 # Étape légère utilisée par le service compose `migrate` (profil "tools")
 FROM node:24-alpine AS migrator
 WORKDIR /app
 COPY portail/package.json portail/package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY portail/prisma ./prisma
 CMD ["npx", "prisma", "migrate", "deploy"]
 

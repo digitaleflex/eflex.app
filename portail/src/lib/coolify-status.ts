@@ -4,7 +4,7 @@ export const COOLIFY_FAILED = new Set(['failed', 'error', 'cancelled', 'cancelle
 
 /** Statut Coolify → statut du portail (`live`, `failed`, ou `deploying` tant qu'il n'y a pas d'issue). */
 export function mapCoolifyStatus(raw: string): 'live' | 'failed' | 'deploying' {
-  const value = raw.toLowerCase()
+  const value = raw.trim().toLowerCase()
   if (COOLIFY_LIVE.has(value)) return 'live'
   if (COOLIFY_FAILED.has(value)) return 'failed'
   return 'deploying'

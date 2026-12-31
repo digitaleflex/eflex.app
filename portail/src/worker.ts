@@ -60,6 +60,7 @@ import {
   createPrivateKey,
   deployApplication,
   deleteApplication,
+  ensureNoDuplicateEnvVars,
   deployApplicationCommit,
   ensureApplicationStorages,
   getApplicationAdvancedConfig,
@@ -181,17 +182,6 @@ async function setStatus(id: string, next: DeploymentStatus): Promise<boolean> {
 async function currentStatus(id: string): Promise<string | null> {
   const deployment = await prisma.deployment.findUnique({ where: { id }, select: { status: true } })
   return deployment?.status ?? null
-}
-
-/** Miroir `Project.coolifyAppId` (transition) : non bloquant, mais jamais silencieux. */
-async function mirrorProjectAppId(projectId: string, value: string): Promise<void> {
-  try {
-    await prisma.project.update({ where: { id: projectId }, data: { coolifyAppId: value } })
-  } catch (error) {
-    console.warn(
-      `[eflex/worker] miroir Project.coolifyAppId non écrit (projet ${projectId}) : ${error instanceof Error ? error.message : String(error)}`,
-    )
-  }
 }
 
 async function fail(id: string, message: string): Promise<void> {
@@ -376,16 +366,15 @@ export async function processDeployment(
     }
     if (!(await setStatus(deploymentId, 'provisioning'))) return
 
-    let appId = effectiveApp ? effectiveApp.coolifyAppId : project.coolifyAppId
+    let appId = effectiveApp ? effectiveApp.coolifyAppId : null
     const saveCoolifyAppId = async (value: string): Promise<void> => {
       if (effectiveApp) {
         await prisma.projectApp.update({ where: { id: effectiveApp.id }, data: { coolifyAppId: value } })
-        if (context.primary) {
-          await mirrorProjectAppId(project.id, value)
-        }
         return
+
       }
-      await mirrorProjectAppId(project.id, value)
+
+      // Mono legacy non backfillé : écriture miroir retirée (phase 3).
     }
 
     const portsExposes = String((plan as { port?: number }).port ?? 80)
@@ -423,9 +412,6 @@ export async function processDeployment(
       }
     }
 
-    if (effectiveApp && context.primary && appId && project.coolifyAppId !== appId) {
-      await mirrorProjectAppId(project.id, appId)
-    }
 
     if (hosts.length > 0) {
       const labels = buildApplicationLabels(context.deployKey, hosts, Number(portsExposes) || 80)
@@ -451,6 +437,27 @@ export async function processDeployment(
         return
       }
     }
+
+    // Garde-fou : certains frameworks exigent une base de données. Si aucune
+    // variable de connexion n'est présente, on échoue tôt avec un message
+    // explicite plutôt que de laisser le conteneur boucler en crash.
+    const DB_REQUIRED_FRAMEWORKS = new Set([
+      'nextjs', 'nuxt', 'remix', 'solidstart', 'redwoodjs',
+      'laravel', 'php', 'python', 'node',
+    ])
+    const hasDbVar = imageEntries.some((v) =>
+      /DATABASE|DB_URL|NEON|POSTGRES|MYSQL|MONGO/i.test(v.key),
+    )
+    if (DB_REQUIRED_FRAMEWORKS.has(plan.framework) && !hasDbVar) {
+      await fail(
+        deploymentId,
+        `Variable de base de données manquante : le framework « ${plan.framework} » nécessite ` +
+          `une variable DATABASE_URL (ou équivalent : NEON_DATABASE_URL, POSTGRES_URL, …). ` +
+          `Ajoutez-la dans Paramètres → Variables d'environnement, puis redéployez.`,
+      )
+      return
+    }
+
     const imagePushed = await pushEnvironmentVariables(appId, imageEntries)
     if ('error' in imagePushed) {
       await fail(deploymentId, `Variable « ${imagePushed.error.key} » non transmise : ${imagePushed.error.message}`)
@@ -470,6 +477,14 @@ export async function processDeployment(
     }
 
     if (!(await setStatus(deploymentId, 'building'))) return
+    // Garde-fou : nettoyer les doublons de variables d'environnement avant déploiement.
+    const envCleanup = await ensureNoDuplicateEnvVars(appId)
+    if (envCleanup.removed > 0) {
+      await appendLogs(deploymentId, `[env] ${envCleanup.removed} doublon(s) de variable supprimé(s) avant déploiement.`)
+    }
+    if (envCleanup.errors.length > 0) {
+      await appendLogs(deploymentId, `[env] avertissement : ${envCleanup.errors.join('; ')}`)
+    }
     const started = await deployApplication(appId)
     if ('error' in started) {
       await fail(deploymentId, `Déclenchement du déploiement impossible : ${started.error}`)
@@ -571,20 +586,19 @@ export async function processDeployment(
     !composeSource && artifacts.buildPack === 'dockerfile' && artifacts.dockerfile === null
   const attachedDomains = composeDomains(hosts, composeService)
 
-  let appId = effectiveApp ? effectiveApp.coolifyAppId : project.coolifyAppId
+  let appId = effectiveApp ? effectiveApp.coolifyAppId : null
   let privateKeyUuid = project.coolifyPrivateKeyUuid ?? undefined
   const repoRef = parseGitHubUrl(project.repoUrl)
 
-  /** Écrit l'identifiant Coolify sur l'application ciblée (et miroir Project.* en transition). */
+  /** Écrit l'identifiant Coolify sur l'application ciblée. */
   const saveCoolifyAppId = async (value: string): Promise<void> => {
     if (effectiveApp) {
       await prisma.projectApp.update({ where: { id: effectiveApp.id }, data: { coolifyAppId: value } })
-      if (context.primary) {
-        await mirrorProjectAppId(project.id, value)
-      }
       return
+
     }
-    await mirrorProjectAppId(project.id, value)
+
+    // Mono legacy non backfillé : écriture miroir retirée (phase 3).
   }
 
   // Dépôt privé : Coolify a besoin d'une deploy key. On la crée à la première
@@ -680,10 +694,6 @@ export async function processDeployment(
     }
   }
 
-  // Transition Lot G : miroir Project.coolifyAppId conservé pour compat lecteurs non migrés.
-  if (effectiveApp && context.primary && appId && project.coolifyAppId !== appId) {
-    await mirrorProjectAppId(project.id, appId)
-  }
 
   // Le plan stocké peut évoluer (détection, correction de commande) alors que
   // l'application Coolify existe déjà : on réapplique les réglages à chaque
@@ -858,6 +868,14 @@ export async function processDeployment(
   }
 
   if (!(await setStatus(deploymentId, 'building'))) return
+  // Garde-fou : nettoyer les doublons de variables d'environnement avant déploiement.
+  const envCleanup2 = await ensureNoDuplicateEnvVars(appId)
+  if (envCleanup2.removed > 0) {
+    await appendLogs(deploymentId, `[env] ${envCleanup2.removed} doublon(s) de variable supprimé(s) avant déploiement.`)
+  }
+  if (envCleanup2.errors.length > 0) {
+    await appendLogs(deploymentId, `[env] avertissement : ${envCleanup2.errors.join('; ')}`)
+  }
   // Retour arrière : Coolify reconstruit exactement le commit cible via
   // `POST /applications/{uuid}/rollback` (endpoint non destructif : la branche
   // suivie n'est pas modifiée). Les déploiements normaux (webhook,
@@ -922,11 +940,30 @@ async function monitorDeployment(
     }
     const status = await getDeploymentStatus(buildId)
     if ('error' in status) continue
-    const value = status.status.toLowerCase()
+    const value = status.status.trim().toLowerCase()
     if (COOLIFY_LIVE.has(value)) { outcome = 'live'; break }
     if (COOLIFY_FAILED.has(value)) { outcome = 'failed'; break }
     // Logs visibles pendant le build, pas seulement à la fin.
     if (attempt % 5 === 0) await storeLogs(deploymentId, 'deploying')
+  }
+
+  // Dernière vérification : le sondage a pu s'épuiser alors que Coolify a
+  // terminé entre-temps (build rapide, worker retardé, erreur réseau). On ne
+  // laisse pas un déploiement « deploying » indéfiniment si l'hébergement a
+  // déjà rendu son verdict.
+  if (outcome === null) {
+    const finalStatus = await getDeploymentStatus(buildId)
+    if (!('error' in finalStatus)) {
+      const value = finalStatus.status.trim().toLowerCase()
+      if (COOLIFY_LIVE.has(value)) outcome = 'live'
+      else if (COOLIFY_FAILED.has(value)) outcome = 'failed'
+    }
+  }
+  // Repli ultime : si Coolify a renseigné `finished_at`, le build est terminé
+  // même si le statut textuel n'est pas reconnu. On ne rétrograde jamais.
+  if (outcome === null) {
+    const finalStatus2 = await getDeploymentStatus(buildId)
+    if (!('error' in finalStatus2) && finalStatus2.finishedAt) outcome = 'live'
   }
 
   if (outcome === 'cancelled') {
@@ -979,9 +1016,6 @@ async function monitorDeployment(
           primaryTlsOk = tls.ok
           if (context.app) {
             await prisma.projectApp.update({ where: { id: context.app.id }, data })
-            if (context.primary) {
-              await prisma.project.update({ where: { id: context.projectId }, data })
-            }
           } else {
             await prisma.project.update({ where: { id: context.projectId }, data })
           }

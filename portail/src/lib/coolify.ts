@@ -48,6 +48,7 @@ interface CoolifyServer {
 interface CoolifyDeployment {
   status?: string
   logs?: string | null
+  finished_at?: string | null
 }
 
 interface CoolifyDeploymentSummary {
@@ -820,12 +821,12 @@ export async function getApplicationRollbackImages(
 /** Statut d'un déploiement (`queued`, `in_progress`, `finished`, `failed`…). */
 export async function getDeploymentStatus(
   deploymentId: string,
-): Promise<{ status: string } | { error: string }> {
+): Promise<{ status: string; finishedAt?: string | null } | { error: string }> {
   const res = await coolifyFetch<CoolifyDeployment>(
     `/deployments/${encodeURIComponent(deploymentId)}`,
   )
   if (res.error) return { error: res.error }
-  return { status: res.data?.status || 'unknown' }
+  return { status: res.data?.status || 'unknown', finishedAt: res.data?.finished_at ?? null }
 }
 
 /**
@@ -976,6 +977,64 @@ export async function deleteApplication(
   }
 
   return { error: res.error }
+}
+
+interface CoolifyEnvVar {
+  uuid: string
+  key: string
+  value: string
+  is_preview: boolean
+  is_buildtime: boolean
+  is_runtime: boolean
+}
+
+/**
+ * Garde-fou : vérifie qu'il n'y a pas de doublon de variable d'environnement
+ * pour une application Coolify. Si un doublon est détecté (même clé, même
+ * scope preview/runtime), le doublon est supprimé automatiquement et
+ * l'action est journalisée. Best-effort : en cas d'erreur API, on ne bloque
+ * pas le déploiement.
+ */
+export async function ensureNoDuplicateEnvVars(
+  appId: string,
+): Promise<{ removed: number; errors: string[] }> {
+  const errors: string[] = []
+  let removed = 0
+  try {
+    const res = await coolifyFetch<CoolifyEnvVar[]>(`/applications/${encodeURIComponent(appId)}/envs`)
+    if (res.error || !res.data) {
+      errors.push(res.error || 'pas de données')
+      return { removed, errors }
+    }
+    const envs = res.data
+    // Grouper par (clé, scope preview)
+    const groups = new Map<string, CoolifyEnvVar[]>()
+    for (const e of envs) {
+      const scope = e.is_preview ? 'preview' : 'prod'
+      const k = `${e.key}::${scope}`
+      const list = groups.get(k) ?? []
+      list.push(e)
+      groups.set(k, list)
+    }
+    for (const [composite, list] of groups) {
+      if (list.length <= 1) continue
+      // Garder le premier, supprimer les doublons
+      for (let i = 1; i < list.length; i++) {
+        const dup = list[i]
+        const del = await coolifyFetch(`/applications/${encodeURIComponent(appId)}/envs/${encodeURIComponent(dup.uuid)}`, {
+          method: 'DELETE',
+        })
+        if (del.error) {
+          errors.push(`suppression ${dup.uuid} (${composite}) : ${del.error}`)
+        } else {
+          removed++
+        }
+      }
+    }
+  } catch (e) {
+    errors.push((e as Error).message)
+  }
+  return { removed, errors }
 }
 
 export interface PersistentStorageSpec {
