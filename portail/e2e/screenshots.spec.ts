@@ -39,6 +39,23 @@ const PUBLIC_PAGES = [
   '/mentions-legales',
   '/maintenance',
   '/cette-page-nexiste-pas',
+  '/contact',
+  '/securite',
+  '/cookies',
+  '/sous-traitants',
+  '/docs',
+  '/docs/demarrage',
+  '/docs/concepts',
+  '/docs/configuration',
+  '/docs/deploiement',
+  '/docs/depannage',
+  '/docs/codes-erreur',
+  '/docs/exploitation',
+  '/docs/equipe-facturation',
+  '/docs/frameworks',
+  '/docs/glossaire',
+  '/docs/limites',
+  '/docs/securite',
 ]
 
 const AUTH_EMAIL = process.env.E2E_EMAIL ?? 'a11y-e2e@example.test'
@@ -55,6 +72,9 @@ const DASHBOARD_PAGES = [
   '/dashboard/activity',
   '/dashboard/support',
   '/dashboard/usage',
+  '/dashboard/deployments',
+  '/dashboard/domains',
+  '/dashboard/donnees',
 ]
 
 const ADMIN_PAGES = [
@@ -68,6 +88,10 @@ const ADMIN_PAGES = [
   '/admin/infrastructure',
   '/admin/live',
   '/admin/support',
+  '/admin/emails',
+  '/admin/monitoring',
+  '/admin/coolify',
+  '/admin/projects/reconciliation',
 ]
 
 function safeName(route: string) {
