@@ -147,8 +147,8 @@ export default function HomePage() {
                   </Link>
                 </div>
 
-                <p className="mt-4 text-sm text-muted-foreground">
-                  Gratuit pour commencer, puis à partir de {formatPrice(PLANS.starter.priceFcfa)}.{' '}
+                <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                  <span>Gratuit pour commencer, puis à partir de {formatPrice(PLANS.starter.priceFcfa)}.</span>
                   <Link
                     href="/tarifs"
                     className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -339,7 +339,7 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .animate-reveal { opacity: 1; }
+  .animate-reveal { animation: none !important; }
   .hero-orb, .hero-flow { animation: none !important; }
   /* Animations de l'accueil : état final, immobile. */
   .deploy-demo .dd-step, .deploy-demo .dd-url, .deploy-demo .dd-state { animation: none !important; opacity: 1 !important; transform: none !important; }
