@@ -252,20 +252,6 @@
 @keyframes dd-state-5 { 0%, 56% { opacity: 0.72; } 60%, 94% { opacity: 1; background-color: hsl(var(--eflex-sky) / 0.16); border-color: hsl(var(--eflex-sky) / 0.35); color: hsl(var(--eflex-sky)); } 100% { opacity: 0.72; } }
 @keyframes dd-state-6 { 0%, 66% { opacity: 0.72; } 70%, 94% { opacity: 1; background-color: hsl(var(--success) / 0.16); border-color: hsl(var(--success) / 0.35); color: hsl(var(--success)); } 100% { opacity: 0.72; } }
 
-/* ─── Défilé des technologies (accueil, `components/marketing/tech-marquee.tsx`) ───
-   Deux rangées en sens opposé ; pause au survol, au focus et par le bouton. */
-.tech-marquee-row {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
-}
-.tech-marquee-track { animation: tech-marquee 50s linear infinite; }
-.tech-marquee-reverse { animation-direction: reverse; animation-duration: 60s; }
-.tech-marquee:hover .tech-marquee-track,
-.tech-marquee:focus-within .tech-marquee-track,
-.tech-marquee[data-paused='true'] .tech-marquee-track { animation-play-state: paused; }
-/* La copie et le pas de 12 px (gap-3) rendent la boucle exacte : on décale d'une liste + un espace. */
-@keyframes tech-marquee { to { transform: translateX(calc(-50% - 6px)); } }
-
 /* ─── Cartes « Fonctionnement » : apparition en cascade au défilement (CSS seul) ─── */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -362,9 +348,6 @@
   .migration-demo .mig-state { animation: none !important; opacity: 0 !important; }
   .migration-demo .mig-3 { opacity: 1 !important; }
   .migration-demo .mig-progress { animation: none !important; transform: scaleX(1) !important; }
-  .tech-marquee-track { animation: none !important; flex-wrap: wrap; width: auto; justify-content: center; }
-  .tech-marquee-row { -webkit-mask-image: none; mask-image: none; }
-  .tech-marquee-copy { display: none !important; }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
