@@ -37,12 +37,52 @@ export function Terminal({ url, label, downloadUrl, hint, onFinished, className 
   const { lines, state, status, notice, dropped, stats } = useLogStream(url)
   const [follow, setFollow] = useState(true)
   const [query, setQuery] = useState('')
+  const [level, setLevel] = useState<'all' | 'error' | 'warn' | 'info'>('all')
   const [copied, setCopied] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
   const searchId = useId()
 
   const term = query.trim().toLowerCase()
-  const visible = useMemo(() => (term ? lines.filter((l) => stripAnsi(l.text).toLowerCase().includes(term)) : lines), [lines, term])
+  const visible = useMemo(() => {
+    const levelMatch = (text: string) => {
+      if (level === 'all') return true
+      const t = text.toLowerCase()
+      if (level === 'error') return /error|erreur|fail|fatal|panic/.test(t)
+      if (level === 'warn') return /warn|warning|avert/.test(t)
+      return /info|succès|success/.test(t)
+    }
+    const base = term ? lines.filter((l) => stripAnsi(l.text).toLowerCase().includes(term)) : lines
+    return level === 'all' ? base : base.filter((l) => levelMatch(stripAnsi(l.text)))
+  }, [lines, term, level])
+
+  const timeline = useMemo(() => {
+    const re = /\[transition\]\s*(\S+)\s*→\s*(\S+)\s*\(([^)]+)\)/
+    const steps: Array<{ from: string; to: string; at: string; ms: number | null }> = []
+    for (const line of lines) {
+      const m = stripAnsi(line.text).match(re)
+      if (!m) continue
+      steps.push({ from: m[1], to: m[2], at: m[3], ms: null })
+    }
+    for (let i = 0; i < steps.length; i++) {
+      const next = steps[i + 1]
+      if (next) {
+        const a = Date.parse(steps[i].at)
+        const b = Date.parse(next.at)
+        if (Number.isFinite(a) && Number.isFinite(b) && b >= a) steps[i].ms = b - a
+      }
+    }
+    return steps
+  }, [lines])
+
+  const formatDuration = (ms: number | null) => {
+    if (ms == null) return ''
+    if (ms < 1000) return `${ms} ms`
+    const s = Math.round(ms / 1000)
+    if (s < 60) return `${s} s`
+    const m = Math.floor(s / 60)
+    const r = s % 60
+    return r ? `${m} min ${r} s` : `${m} min`
+  }
 
   // Suivi automatique du bas ; il s'arrête dès que l'utilisateur remonte lui-même.
   useEffect(() => {
@@ -117,6 +157,23 @@ export function Terminal({ url, label, downloadUrl, hint, onFinished, className 
             placeholder="Filtrer…"
             className="h-8 w-32 rounded-md border border-terminal-border bg-terminal-muted px-2 text-xs text-terminal-foreground placeholder:text-terminal-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terminal-accent [@media(pointer:coarse)]:h-11"
           />
+          <div className="flex items-center gap-0.5" role="group" aria-label="Filtrer par niveau">
+            {(['all', 'error', 'warn', 'info'] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setLevel(lvl)}
+                aria-pressed={level === lvl}
+                className={`h-8 rounded-md px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terminal-accent ${
+                  level === lvl
+                    ? 'bg-terminal-muted text-terminal-foreground'
+                    : 'text-terminal-muted-foreground hover:bg-terminal-muted/60 hover:text-terminal-foreground'
+                }`}
+              >
+                {lvl === 'all' ? 'Tous' : lvl === 'error' ? 'Erreurs' : lvl === 'warn' ? 'Avertissements' : 'Info'}
+              </button>
+            ))}
+          </div>
           <Button variant="ghost" size="sm" className="text-terminal-foreground hover:bg-terminal-muted hover:text-terminal-foreground" onClick={() => setFollow((f) => !f)} aria-pressed={follow}>
             {follow ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
             {follow ? 'Suivi actif' : 'Suivi en pause'}
@@ -168,6 +225,22 @@ export function Terminal({ url, label, downloadUrl, hint, onFinished, className 
         </p>
       )}
       {state === 'live' && degraded && <span className="sr-only">Flux dégradé : certaines informations peuvent manquer.</span>}
+
+      {timeline.length > 0 && (
+        <ol className="flex flex-wrap items-center gap-1.5 border-b border-terminal-border px-3 py-2 text-xs" aria-label="Chronologie du déploiement">
+          {timeline.map((step, i) => (
+            <li key={i} className="flex items-center gap-1.5">
+              <span className="rounded-md border border-terminal-border bg-terminal-muted px-1.5 py-0.5 font-medium text-terminal-foreground">
+                {step.to}
+              </span>
+              {step.ms != null && (
+                <span className="text-terminal-muted-foreground">({formatDuration(step.ms)})</span>
+              )}
+              {i < timeline.length - 1 && <span aria-hidden="true" className="text-terminal-muted-foreground">→</span>}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div
         ref={bodyRef}

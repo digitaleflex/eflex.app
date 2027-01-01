@@ -51,8 +51,8 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-background">
-      <div className="container grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="container grid grid-cols-2 gap-x-4 gap-y-10 py-12 lg:grid-cols-5">
+        <div className="col-span-2 space-y-4 lg:col-span-2">
           <BrandLogo className="h-7 w-auto" />
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
             EFLEX aide les développeurs à mettre leurs applications en ligne depuis GitHub, sans gérer toute l’infrastructure

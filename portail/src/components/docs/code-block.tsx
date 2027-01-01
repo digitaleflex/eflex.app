@@ -25,7 +25,7 @@ export function CodeBlock({ label, children }: { label?: string; children: strin
         <button
           type="button"
           onClick={copy}
-          className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors duration-200 ease-out-expo hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors duration-200 ease-out-expo hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={copied ? 'Code copié' : 'Copier le code'}
         >
           {copied ? (
@@ -33,7 +33,7 @@ export function CodeBlock({ label, children }: { label?: string; children: strin
           ) : (
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          <span>{copied ? 'Copié' : 'Copier'}</span>
+          <span aria-live="polite">{copied ? 'Copié' : 'Copier'}</span>
         </button>
       </div>
       <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-foreground sm:text-sm">

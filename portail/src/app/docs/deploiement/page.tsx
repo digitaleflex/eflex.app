@@ -75,6 +75,23 @@ export default function DeploiementPage() {
       </DocSection>
 
       <DocSection
+        id="deploiements-hebergement"
+        title="Déploiements côté hébergement"
+        lead="Au-delà de l’historique EFLEX, l’hébergement conserve son propre historique par application."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Consultation en lecture seule de l’historique des déploiements pour chaque application du projet.</li>
+          <li>Utile pour le diagnostic et la réconciliation entre EFLEX et l’hébergement.</li>
+          <li>Une erreur côté hébergement est renvoyée par application, sans bloquer les autres.</li>
+          <li>Réservé aux membres autorisés du projet (isolation par organisation).</li>
+        </ul>
+        <Callout variant="info" title="Diagnostic, pas pilotage">
+          Cette vue est destinée au diagnostic et à la réconciliation. Le pilotage des déploiements se fait
+          depuis EFLEX (création, annulation, redéploiement, retour arrière).
+        </Callout>
+      </DocSection>
+
+      <DocSection
         id="annuler"
         title="Annuler un déploiement"
         lead="Un déploiement qui n’a pas atteint un état terminal peut être annulé."
@@ -98,7 +115,7 @@ export default function DeploiementPage() {
       >
         <p>
           Un watchdog passe régulièrement en revue les déploiements non terminaux. Au-delà du délai
-          configuré (30 minutes par défaut, ajustable par l’exploitant), un déploiement trop ancien est
+          configuré (90 minutes par défaut, ajustable par l’exploitant), un déploiement trop ancien est
           marqué en échec. L’application redevient alors disponible pour un nouveau déploiement.
         </p>
         <p>

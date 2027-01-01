@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { SectionCard } from '@/components/dashboard/section'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/dashboard/notice'
 import { Alert } from '@/components/ui/alert'
@@ -349,7 +350,7 @@ export function ProjectAnalyticsTab({ projectId, canManage }: { projectId: strin
   if (loading) {
     return (
       <SectionCard id="analytics" title="Analytique" icon={BarChart3} description="Statistiques de fréquentation agrégées issues des données réellement collectées.">
-        <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">Chargement des données analytiques…</p>
+        <LoadingLines label="Chargement des données analytiques…" className="px-4 py-6 sm:px-5" />
       </SectionCard>
     )
   }

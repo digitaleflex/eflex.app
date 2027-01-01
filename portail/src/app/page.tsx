@@ -148,7 +148,7 @@ export default function HomePage() {
               </div>
 
               {/* Product proof */}
-              <div className="min-w-0 animate-reveal lg:justify-self-end" style={{ '--d': '180ms' } as CSSProperties}>
+              <div className="hidden min-w-0 animate-reveal sm:block lg:justify-self-end" style={{ '--d': '180ms' } as CSSProperties}>
                 <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
                   <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
                     <div className="min-w-0">
@@ -266,7 +266,7 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-border bg-muted/20">
+                  <div className="hidden rounded-xl border border-border bg-muted/20 sm:block">
                     <div className="flex items-center gap-4 border-b border-border px-4 py-2.5 text-xs font-medium">
                       <span className="text-foreground">Diagnostic</span>
                       <span className="text-muted-foreground">Journaux</span>

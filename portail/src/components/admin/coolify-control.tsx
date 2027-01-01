@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -91,7 +92,7 @@ function Notice({ feedback }: { feedback: Feedback }) {
 }
 
 function LoadState({ loading, error, onRetry }: { loading: boolean; error: string | null; onRetry: () => void }) {
-  if (loading) return <p className="text-sm text-muted-foreground">Chargement…</p>
+  if (loading) return <LoadingLines label="Chargement…" />
   if (!error) return null
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">

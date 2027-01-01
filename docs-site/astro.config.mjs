@@ -47,19 +47,19 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Démarrer',
-          autogenerate: { directory: 'demarrer' },
+          items: [{ autogenerate: { directory: 'demarrer' } }],
         },
         {
           label: 'Guides pratiques',
-          autogenerate: { directory: 'guides' },
+          items: [{ autogenerate: { directory: 'guides' } }],
         },
         {
           label: 'Référence',
-          autogenerate: { directory: 'reference' },
+          items: [{ autogenerate: { directory: 'reference' } }],
         },
         {
           label: 'Comprendre',
-          autogenerate: { directory: 'comprendre' },
+          items: [{ autogenerate: { directory: 'comprendre' } }],
         },
       ],
       lastUpdated: true,

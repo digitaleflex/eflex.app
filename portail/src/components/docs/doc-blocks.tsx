@@ -191,7 +191,7 @@ export function DocTable({
   caption?: string
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border" tabIndex={0} role="region" aria-label="Tableau défilant horizontalement">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
         {caption ? <caption className="px-4 py-3 text-left text-xs text-muted-foreground">{caption}</caption> : null}
         <thead className="bg-muted/40">

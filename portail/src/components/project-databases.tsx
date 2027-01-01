@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Play, RefreshCw, RotateCw, Square, Trash2 } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { ServiceIcon } from '@/components/service-icon'
@@ -223,7 +224,7 @@ export function ProjectDatabases({ projectId }: { projectId: string }) {
     } finally { setWorking(null) }
   }
 
-  if (loading) return <p className="text-sm text-muted-foreground">Chargement des services et des ressources…</p>
+  if (loading) return <LoadingLines label="Chargement des services et des ressources…" />
   if (!data || !model) return null
 
   const canManage = model.canManage

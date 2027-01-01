@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Eye, EyeOff, Globe, HardDrive, KeyRound, Plus, RefreshCw, Save, Settings2, Trash2 } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -208,7 +209,7 @@ export function ActiveServiceManager({
         </div>
       </div>
 
-      {loading && !config && <p className="text-sm text-muted-foreground">Chargement de la configuration…</p>}
+      {loading && !config && <LoadingLines label="Chargement de la configuration…" />}
       {error && <Alert variant="error">{error}</Alert>}
 
       {config && (

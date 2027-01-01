@@ -29,7 +29,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     aria-current={active ? 'page' : undefined}
                     onClick={onNavigate}
                     className={cn(
-                      'relative flex min-h-10 items-center rounded-lg px-3 text-sm transition-colors duration-200 ease-out-expo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'relative flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors duration-200 ease-out-expo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       active
                         ? 'bg-primary/10 font-semibold text-primary'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -59,7 +59,7 @@ function DashboardLink({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         href="/dashboard"
         onClick={onNavigate}
-        className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors duration-200 ease-out-expo hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors duration-200 ease-out-expo hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
         Tableau de bord
@@ -69,12 +69,15 @@ function DashboardLink({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function DocsSidebar() {
+  // L'accueil de la documentation a déjà sa grande recherche : une seule par page (Ctrl K ouvrait les deux).
+  const showSearch = usePathname() !== '/docs'
+
   return (
     <>
       <div className="space-y-3 lg:hidden">
-        <DocsSearch variant="sidebar" />
+        {showSearch ? <DocsSearch variant="sidebar" /> : null}
         <details className="group rounded-2xl border border-border bg-card p-4">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
             Parcourir la documentation
             <ChevronDown
@@ -98,7 +101,7 @@ export function DocsSidebar() {
             <p className="px-1 text-sm font-semibold text-foreground">Documentation</p>
             <p className="mt-1 px-1 text-xs text-muted-foreground">Guides et référence EFLEX</p>
           </div>
-          <DocsSearch variant="sidebar" />
+          {showSearch ? <DocsSearch variant="sidebar" /> : null}
           <div className="border-t border-border pt-5">
             <NavList />
             <DashboardLink />

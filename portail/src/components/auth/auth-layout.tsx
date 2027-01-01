@@ -61,10 +61,10 @@ export function AuthLayout({
         </div>
 
         <p className="mt-10 text-center text-xs text-muted-foreground/80">
-          Déploiement et exploitation d’applications ·{' '}
+          <span className="block">Déploiement et exploitation d’applications</span>
           <Link
             href="/confidentialite"
-            className="rounded-md underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center rounded-md underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Confidentialité
           </Link>

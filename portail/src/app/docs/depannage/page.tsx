@@ -76,7 +76,7 @@ export default function DepannagePage() {
             [
               'Construction ou déploiement qui dure trop longtemps',
               'Build trop long, ressources saturées ou worker interrompu.',
-              <span key="f">Le watchdog marque l’essai en échec après le délai configuré (30 min par défaut). Optimisez l’image ou signalez la saturation.</span>,
+              <span key="f">Le watchdog marque l’essai en échec après le délai configuré (90 min par défaut). Optimisez l’image ou signalez la saturation.</span>,
             ],
             [
               'L’application démarre puis échoue',

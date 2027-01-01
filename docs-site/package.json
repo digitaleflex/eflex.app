@@ -11,9 +11,12 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.4",
-    "@astrojs/starlight": "^0.34.0",
-    "astro": "^5.7.0",
-    "sharp": "^0.33.5",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.4.7",
+    "sharp": "^0.35.5",
     "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "css-what": ">=8.1.0"
   }
 }
