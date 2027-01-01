@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { CreditCard, Download, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -246,7 +247,7 @@ export function BillingCard() {
     }
   }
 
-  if (loading) return <p className="text-sm text-muted-foreground">Chargement de l’abonnement…</p>
+  if (loading) return <LoadingLines label="Chargement de l’abonnement…" />
   if (!data) return null
 
   const pending = Boolean(data.requestedPlan) || data.status === 'pending'

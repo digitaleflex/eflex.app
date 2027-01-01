@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import QRCode from 'qrcode'
 import { Check, Fingerprint, KeyRound, Laptop, Link2, ShieldCheck, ShieldOff, Smartphone, Trash2, Unlink } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -343,7 +344,7 @@ export function SecuritySettings({
         </div>
 
         {passkeysLoading ? (
-          <p className="text-sm text-muted-foreground">Chargement des passkeys…</p>
+          <LoadingLines label="Chargement des passkeys…" />
         ) : passkeyCount > 0 ? (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {(passkeys ?? []).map((item) => (
@@ -616,7 +617,7 @@ export function SecuritySettings({
         </div>
 
         {sessionsLoading ? (
-          <p className="text-sm text-muted-foreground">Chargement des sessions…</p>
+          <LoadingLines label="Chargement des sessions…" />
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {sessions.map((session) => {

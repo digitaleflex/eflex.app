@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { RefreshCw, Save, ShieldCheck } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -101,7 +102,7 @@ export function AppConfigPanel({
         </div>
       )}
 
-      {loading ? <p className="text-sm text-muted-foreground">Chargement de la configuration…</p> : !selected?.deployed ? (
+      {loading ? <LoadingLines label="Chargement de la configuration…" /> : !selected?.deployed ? (
         <p className="text-sm text-muted-foreground">Application non déployée : la configuration sera disponible après le premier déploiement.</p>
       ) : !config ? (
         <p className="text-sm text-muted-foreground">{error ?? 'Configuration indisponible.'}</p>

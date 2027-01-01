@@ -131,15 +131,19 @@ module.exports = {
       keyframes: {
         'fade-in': {
           '0%': { opacity: '0', transform: 'translateY(6px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
+          // `none` et non `translateY(0)` : un transform restant décalerait les éléments `fixed` enfants.
+          '100%': { opacity: '1', transform: 'none' },
         },
+        appear: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
         'slide-up': {
           '0%': { opacity: '0', transform: 'translateY(14px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
-        'fade-in': 'fade-in 0.6s var(--ease-out-expo) both',
+        'fade-in': 'fade-in 0.3s var(--ease-out-expo) both',
+        // Squelettes : rien pendant 150 ms, pour ne pas clignoter quand la réponse est rapide.
+        appear: 'appear 0.2s ease-out 0.15s both',
         'slide-up': 'slide-up 0.55s var(--ease-out-expo) both',
       },
     },

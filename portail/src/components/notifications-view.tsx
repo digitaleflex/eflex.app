@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BellOff, Inbox } from 'lucide-react'
 import { useEvents } from '@/hooks/events-provider'
 import { relativeTime } from '@/lib/relative-time'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -360,7 +361,7 @@ export function NotificationsView() {
           </p>
 
           {prefsState === 'loading' ? (
-            <p className="text-sm text-muted-foreground">Chargement des préférences…</p>
+            <LoadingLines label="Chargement des préférences…" />
           ) : prefsState === 'error' ? (
             <div role="alert" className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
               <p>Impossible de charger vos préférences de notification.</p>
