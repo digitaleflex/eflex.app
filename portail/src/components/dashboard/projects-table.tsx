@@ -12,13 +12,13 @@ import type { DashboardProject } from '@/lib/dashboard-data'
 export function ProjectsTable({ projects }: { projects: DashboardProject[] }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="min-w-full border-collapse text-left text-sm">
+      <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">Projets de l’organisation</caption>
         <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">Application</th>
             <th scope="col" className="hidden px-4 py-3 font-semibold lg:table-cell">Framework</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Statut</th>
+            <th scope="col" className="hidden px-4 py-3 font-semibold sm:table-cell">Statut</th>
             <th scope="col" className="hidden px-4 py-3 font-semibold md:table-cell">Domaine</th>
             <th scope="col" className="hidden px-4 py-3 font-semibold xl:table-cell">Dernier déploiement</th>
           </tr>
@@ -28,7 +28,8 @@ export function ProjectsTable({ projects }: { projects: DashboardProject[] }) {
             const cert = tlsHealth(project.tlsValid, project.tlsExpiresAt ? new Date(project.tlsExpiresAt) : null, null)
             return (
               <tr key={project.id} className="group relative hover:bg-muted/40">
-                <td className="px-4 py-3">
+                {/* `max-w-0 w-full` : la cellule prend la place restante et ses textes se coupent proprement. */}
+                <td className="w-full max-w-0 px-4 py-3 lg:w-auto lg:max-w-xs">
                   <div className="flex min-w-0 items-center gap-3">
                     <FrameworkTile framework={project.framework} name={project.name} size="sm" />
                     <div className="min-w-0">
@@ -47,13 +48,17 @@ export function ProjectsTable({ projects }: { projects: DashboardProject[] }) {
                         <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{repoLabel(project.repoUrl)}</span>
                       </p>
+                      {/* Sur mobile, le statut passe sous le nom : il reste toujours visible. */}
+                      <div className="mt-2 sm:hidden">
+                        <StatusPill status={project.lastStatus} />
+                      </div>
                     </div>
                   </div>
                 </td>
                 <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
                   {project.framework ? frameworkLabel(project.framework) : '—'}
                 </td>
-                <td className="px-4 py-3">
+                <td className="hidden px-4 py-3 sm:table-cell">
                   <StatusPill status={project.lastStatus} />
                 </td>
                 <td className="hidden px-4 py-3 md:table-cell">
