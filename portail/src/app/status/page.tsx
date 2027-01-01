@@ -5,6 +5,7 @@ import { SiteHeader } from '@/components/marketing/site-header'
 import { SiteFooter } from '@/components/marketing/site-footer'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { MIN_RELIABLE_FINISHED } from '@/lib/dashboard-metrics'
 import { collectStatus } from '@/lib/status'
 import {
   OVERALL_LABELS,
@@ -306,13 +307,13 @@ export default async function StatusPage() {
             </Card>
             <Card className="p-5 space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Déploiements réussis 24 h</p>
-              <p className="text-2xl font-bold tabular-nums">{uptimePercentLabel(snapshot.slis.deploymentSuccessRate24h)}</p>
-              <p className="text-xs text-muted-foreground">{snapshot.slis.deployments24h} déploiement{snapshot.slis.deployments24h > 1 ? 's' : ''} terminé{snapshot.slis.deployments24h > 1 ? 's' : ''}.</p>
+              <p className="text-2xl font-bold tabular-nums">{snapshot.slis.deployments24h >= MIN_RELIABLE_FINISHED ? uptimePercentLabel(snapshot.slis.deploymentSuccessRate24h) : '—'}</p>
+              <p className="text-xs text-muted-foreground">{snapshot.slis.deployments24h} déploiement{snapshot.slis.deployments24h > 1 ? 's' : ''} terminé{snapshot.slis.deployments24h > 1 ? 's' : ''}.{snapshot.slis.deployments24h > 0 && snapshot.slis.deployments24h < MIN_RELIABLE_FINISHED ? ' Trop peu pour un taux fiable.' : ''}</p>
             </Card>
             <Card className="p-5 space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Déploiements réussis 7 j</p>
-              <p className="text-2xl font-bold tabular-nums">{uptimePercentLabel(snapshot.slis.deploymentSuccessRate7d)}</p>
-              <p className="text-xs text-muted-foreground">{snapshot.slis.deployments7d} déploiement{snapshot.slis.deployments7d > 1 ? 's' : ''} terminé{snapshot.slis.deployments7d > 1 ? 's' : ''}.</p>
+              <p className="text-2xl font-bold tabular-nums">{snapshot.slis.deployments7d >= MIN_RELIABLE_FINISHED ? uptimePercentLabel(snapshot.slis.deploymentSuccessRate7d) : '—'}</p>
+              <p className="text-xs text-muted-foreground">{snapshot.slis.deployments7d} déploiement{snapshot.slis.deployments7d > 1 ? 's' : ''} terminé{snapshot.slis.deployments7d > 1 ? 's' : ''}.{snapshot.slis.deployments7d > 0 && snapshot.slis.deployments7d < MIN_RELIABLE_FINISHED ? ' Trop peu pour un taux fiable.' : ''}</p>
             </Card>
           </div>
         </section>

@@ -192,8 +192,35 @@ export function OrganizationPanel({
           </p>
         </CardHeader>
         <CardContent className="space-y-5">
+          {/* Mobile : une capacité par ligne, avec les rôles concernés. Le tableau ne tient pas à 360 px. */}
+          <ul className="divide-y divide-border sm:hidden">
+            {ORGANIZATION_ROLE_CAPABILITIES.map((capability) => (
+              <li key={capability.id} className="space-y-2 py-3 first:pt-0">
+                <div>
+                  <p className="text-sm font-medium text-foreground">{capability.label}</p>
+                  <p className="text-xs text-muted-foreground">{capability.hint}</p>
+                </div>
+                <dl className="space-y-1 text-xs">
+                  {(['yes', 'limited', 'no'] as const).map((level) => {
+                    const roles = ORGANIZATION_ROLES.filter((role) => capability.levels[role] === level)
+                    if (roles.length === 0) return null
+                    return (
+                      <div key={level} className="flex items-baseline gap-2">
+                        <dt className="shrink-0">
+                          <CapabilityMark level={level} />
+                        </dt>
+                        <dd className={level === 'no' ? 'text-muted-foreground' : 'text-foreground'}>
+                          {roles.map((role) => organizationRoleLabel(role)).join(', ')}
+                        </dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+              </li>
+            ))}
+          </ul>
           <div
-            className="overflow-x-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="hidden overflow-x-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:block"
             role="region"
             aria-label="Matrice des rôles et permissions (défilement horizontal)"
             tabIndex={0}
