@@ -100,6 +100,161 @@ export default function ConfigurationPage() {
       </DocSection>
 
       <DocSection
+        id="cycle-vie"
+        title="Cycle de vie de l’application"
+        lead="Une application déployée peut être démarrée, arrêtée ou redémarrée sans la redéployer."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Les actions sont réservées aux rôles qui peuvent gérer les projets (<Code>start</Code>, <Code>stop</Code>, <Code>restart</Code>).</li>
+          <li>Elles s’appliquent à l’application sélectionnée (application principale par défaut ; précisez <Code>appId</Code> en multi-applications).</li>
+          <li>Une application non encore déployée ne peut pas être démarrée (erreur 409).</li>
+          <li>Le statut runtime est consultable en lecture seule ; les actions sont limitées par organisation (30 par minute).</li>
+        </ul>
+        <Callout variant="warning" title="Arrêter n’efface rien">
+          Arrêter une application la rend inaccessible mais ne supprime pas son image ni ses données. Redémarrez-la pour la remettre en ligne.
+        </Callout>
+      </DocSection>
+
+      <DocSection
+        id="logs-execution"
+        title="Journaux d’exécution"
+        lead="Au-delà des journaux de build, EFLEX expose les journaux produits par l’application en cours d’exécution."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Les journaux d’exécution sont distincts des journaux de build et ne sont disponibles qu’après un déploiement réussi.</li>
+          <li>Les secrets connus y sont masqués, comme pour les journaux de build.</li>
+          <li>Un flux en direct est disponible pour suivre les logs en temps réel.</li>
+          <li>L’accès respecte l’isolation par organisation.</li>
+        </ul>
+      </DocSection>
+
+      <DocSection
+        id="metriques-analytics"
+        title="Métriques, analytics, export et alertes"
+        lead="EFLEX expose à la fois les métriques runtime de l’application et une mesure d’audience intégrée."
+      >
+        <h3 className="mt-6 text-base font-semibold text-foreground">Métriques runtime</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>CPU et mémoire de l’application, statut runtime, santé et redémarrages (nombre, date, raison).</li>
+          <li>Disponibles uniquement après un déploiement réussi ; en mode dégradé si l’hébergement ne les expose pas.</li>
+          <li>En multi-applications, précisez <Code>appId</Code> ; sinon le paramètre est exigé.</li>
+        </ul>
+
+        <h3 className="mt-6 text-base font-semibold text-foreground">Analytics (mesure d’audience)</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Activation par projet avec clé publique et snippet à intégrer (mode standard ou avec consentement).</li>
+          <li>Collecte paramétrable : chemin, référent, appareil, pays, UTM ; respect du <Code>DNT</Code> configurable.</li>
+          <li>Événements personnalisés et objectifs (<Code>goalEvents</Code>).</li>
+          <li>Rétention configurable (par défaut 90 jours maximum consultables) ; purge automatique des statistiques expirées.</li>
+        </ul>
+
+        <h3 className="mt-6 text-base font-semibold text-foreground">Alertes</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Alertes sur baisse de trafic ou d’événements, avec seuil, baseline minimale, fenêtre et refroidissement.</li>
+          <li>Requièrent l’activation préalable de la mesure d’audience.</li>
+        </ul>
+
+        <h3 className="mt-6 text-base font-semibold text-foreground">Export</h3>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Export JSON ou CSV des statistiques de pages, événements, totaux quotidiens et dimensions.</li>
+          <li>L’export reflète les données effectivement conservées selon la rétention configurée.</li>
+          <li>Réservé aux rôles qui gèrent les projets ; actions auditées et limitées en débit.</li>
+        </ul>
+      </DocSection>
+
+      <DocSection
+        id="rapport-projet"
+        title="Rapport de projet"
+        lead="EFLEX génère un rapport d’exploitation mensuel d’un projet à partir des données collectées."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Paramètre <Code>month=AAAA-MM</Code> (mois obligatoire) et format <Code>json</Code> ou <Code>csv</Code>.</li>
+          <li>Le rapport est produit à partir des données de mesure d’audience collectées pour le projet.</li>
+          <li>Export CSV téléchargeable avec nom de fichier <Code>rapport-AAAA-MM.csv</Code>.</li>
+          <li>Accès réservé aux membres autorisés du projet (isolation par organisation).</li>
+        </ul>
+        <Callout variant="info" title="Données collectées uniquement">
+          Le rapport ne contient que les données effectivement collectées et conservées selon la rétention
+          configurée ; il ne restaure ni n’extrapole rien.
+        </Callout>
+      </DocSection>
+
+      <DocSection
+        id="taches-planifiees"
+        title="Tâches planifiées (cron)"
+        lead="EFLEX permet de créer des tâches planifiées qui s’exécutent dans le conteneur de votre application."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Fréquence exprimée en cron (5 champs) ou en raccourcis (<Code>hourly</Code>, <Code>daily</Code>, <Code>weekly</Code>, <Code>monthly</Code>).</li>
+          <li>Commande sur une seule ligne, sans caractère de contrôle ; nom de tâche validé.</li>
+          <li>Conteneur cible optionnel ; une application doit être déployée pour créer une tâche.</li>
+          <li>La création et la modification sont réservées aux rôles qui gèrent les projets et sont auditées.</li>
+          <li>La commande n’est jamais enregistrée dans le journal d’audit (elle peut contenir des secrets).</li>
+          <li>Un historique des exécutions est consultable, et une tâche peut être déclenchée manuellement.</li>
+          <li>La commande s’exécute dans le conteneur cible : elle dépend donc de l’état runtime de l’application.</li>
+        </ul>
+        <Callout variant="warning" title="Pas de secret dans la commande">
+          La commande n’est pas journalisée, mais elle reste saisie côté portail. Préférez y appeler un script
+          présent dans l’image et injectez les secrets via les variables d’environnement.
+        </Callout>
+      </DocSection>
+
+      <DocSection
+        id="previews"
+        title="Aperçus (previews)"
+        lead="EFLEX crée une instance préliminaire de votre application pour une pull request, avant promotion en production."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Activation/désactivation par projet (<Code>previewsEnabled</Code>), réservée aux rôles qui gèrent les projets et audité.</li>
+          <li>Un aperçu est créé par pull request sur le même dépôt ; les forks et les brouillons sont ignorés jusqu’à ce que la PR soit prête.</li>
+          <li>Les aperçus utilisent la configuration de l’application sur l’hébergement, y compris ses variables d’environnement.</li>
+          <li>Le nombre d’aperçus actifs est limité par projet (<Code>MAX_ACTIVE_PREVIEWS_PER_PROJECT</Code>).</li>
+          <li>Chaque aperçu expose un statut, une URL et l’éventuelle erreur de déploiement.</li>
+          <li>L’application principale doit déjà être déployée (identifiant d’application côté hébergement) pour que les aperçus soient « prêts ».</li>
+        </ul>
+        <Callout variant="warning" title="Secrets de production">
+          Les prévisualisations réutilisent les variables d’environnement de production. Ne les activez pas si des
+          secrets sensibles ne doivent pas être exposés à du code de revue.
+        </Callout>
+      </DocSection>
+
+      <DocSection
+        id="services-manages"
+        title="Services managés (Coolify)"
+        lead="En complément des bases managées, EFLEX provisionne des services one-click Coolify rattachés à votre projet."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Création à partir d’un catalogue (types dépendants de l’instance hébergée) ; la disponibilité réelle est vérifiée avant provisionnement.</li>
+          <li>Chaque service appartient au projet (nommage stable dérivé du slug du projet) et peut être démarré, arrêté, redémarré ou supprimé.</li>
+          <li>Variables d’environnement configurables par service (redémarrage automatique pour application), domaines personnalisés applicables à un composant cible.</li>
+          <li>Création, modification et suppression sont réservées aux rôles qui gèrent les projets et sont auditées (les valeurs de variables ne sont jamais journalisées).</li>
+          <li>Les capacités exposées (provisionnable ou non) dépendent de l’instance d’hébergement ; une capacité non supportée est refusée avec la raison.</li>
+        </ul>
+        <Callout variant="warning" title="Secrets et accès">
+          Les valeurs de variables d’un service ne sont jamais renvoyées en clair. Les domaines sont validés comme
+          des domaines personnalisés classiques (pas de sous-domaine de la plateforme).
+        </Callout>
+      </DocSection>
+
+      <DocSection
+        id="transfert-projet"
+        title="Transfert de projet vers une autre organisation"
+        lead="Un projet peut changer d’organisation sans être recréé ni redéployé."
+      >
+        <ul className="list-disc space-y-2 pl-5">
+          <li>L’acteur doit être propriétaire ou administrateur de l’organisation source et de l’organisation de destination.</li>
+          <li>Un déploiement en cours bloque le transfert : terminez-le ou annulez-le d’abord.</li>
+          <li>Le quota de projets de l’organisation de destination s’applique immédiatement.</li>
+          <li>Seule la relation d’organisation change : variables chiffrées, domaines, bases et déploiements suivent le projet.</li>
+          <li>Le transfert est conditionnel : si le projet a changé d’organisation entre-temps, l’opération est refusée.</li>
+          <li>L’action est audité et déclenche un événement pour les deux organisations.</li>
+        </ul>
+        <Callout variant="info" title="Limitation de débit">
+          Le transfert est limité à 10 requêtes par minute et par utilisateur, et 20 par minute et par organisation.
+        </Callout>
+      </DocSection>
+
+      <DocSection
         id="parametres"
         title="Paramètres du projet"
         lead="Ces réglages changent ce qui est déployé et ce qui est conservé."

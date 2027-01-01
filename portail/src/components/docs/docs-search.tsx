@@ -43,6 +43,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
   const pathname = usePathname()
   const inputRef = useRef<HTMLInputElement | null>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
   const listId = useId()
 
   useEffect(() => {
@@ -67,12 +68,14 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
 
   useEffect(() => {
     if (!open) return
+    triggerRef.current = document.activeElement as HTMLButtonElement | null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const timer = window.setTimeout(() => inputRef.current?.focus(), 0)
     return () => {
       document.body.style.overflow = previous
       window.clearTimeout(timer)
+      triggerRef.current?.focus()
     }
   }, [open])
 
@@ -127,6 +130,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
     <>
       <button
         type="button"
+        ref={triggerRef}
         onClick={() => setOpen(true)}
         className={cn(
           'group flex min-h-11 items-center gap-3 rounded-xl border border-input bg-background text-left text-sm text-muted-foreground transition-[border-color,box-shadow,background-color] duration-200 ease-out-expo hover:border-primary/30 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -146,15 +150,15 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
       {open ? (
         <div
           className="fixed inset-0 z-[70] flex items-start justify-center bg-foreground/20 p-4 pt-[10vh] backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Recherche dans la documentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false)
           }}
         >
           <div
             ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Recherche dans la documentation"
             className="w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-lg"
           >
             <div className="flex items-center gap-3 border-b border-border px-4">
@@ -169,7 +173,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder="Rechercher un guide, une erreur, un sujet…"
-                className="h-14 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                className="h-14 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 autoComplete="off"
                 spellCheck={false}
                 role="combobox"
@@ -180,7 +184,7 @@ export function DocsSearch({ variant = 'bar' }: { variant?: 'bar' | 'sidebar' })
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 ease-out-expo hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 ease-out-expo hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Fermer la recherche"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

@@ -60,7 +60,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f portail
 ## Mise à jour du portail
 
 Déploiement automatique à la **publication d'une release** (chaîne SemVer /
-release-please) : voir [`docs/docs/operations/cd-deploy.md`](docs/operations/cd-deploy.md)
+release-please) : voir [`docs/operations/cd-deploy.md`](docs/operations/cd-deploy.md)
 (workflow `.github/workflows/deploy.yml`, utilisateur SSH `deploy`). Un
 déploiement manuel reste possible via `workflow_dispatch` ou `bash deploy.sh`.
 

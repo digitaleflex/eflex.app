@@ -17,6 +17,7 @@ import {
   Rocket,
   ScrollText,
   Server,
+  ShieldCheck,
   Users,
   X,
 } from 'lucide-react'
@@ -62,7 +63,10 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   },
   {
     title: 'Plateforme',
-    items: [{ label: 'Infrastructure', href: '/admin/infrastructure', icon: Server, permission: 'admin.infrastructure.read' }],
+    items: [
+      { label: 'Infrastructure', href: '/admin/infrastructure', icon: Server, permission: 'admin.infrastructure.read' },
+      { label: 'Intégrité variables', href: '/admin/env-integrity', icon: ShieldCheck, permission: 'admin.coolify.read' },
+    ],
   },
 ]
 
