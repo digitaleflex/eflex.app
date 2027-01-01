@@ -2,10 +2,9 @@
  * Navigation de la console : source unique des destinations et de l'état actif.
  * Module pur (aucun import React) pour rester testable sans DOM.
  *
- * Les trois destinations « flotte » (Données, Domaines, Déploiements) ne
- * s'affichent que pour les organisations multi-projets ou aux plans
- * `pro`/`agency` (`visibleDashboardTabs`) : un compte solo garde une
- * navigation courte. Les pages restent accessibles par URL directe.
+ * Données et Domaines apparaissent dès le premier projet. Déploiements, vue
+ * « flotte », seulement à partir de 2 projets ou aux plans `pro`/`agency`
+ * (`visibleDashboardTabs`). Les pages restent accessibles par URL directe.
  */
 
 export type DashboardTabKey =
@@ -40,8 +39,10 @@ export const DASHBOARD_TABS: readonly DashboardTab[] = [
   { key: 'settings', label: 'Paramètres', href: '/dashboard/settings' },
 ]
 
+/** Destinations qui n'ont d'intérêt qu'avec au moins un projet. */
+export const PROJECT_TAB_KEYS: readonly DashboardTabKey[] = ['data', 'domains']
 /** Destinations « flotte » : pertinentes quand l'organisation gère plusieurs projets. */
-export const FLEET_TAB_KEYS: readonly DashboardTabKey[] = ['data', 'domains', 'deployments']
+export const FLEET_TAB_KEYS: readonly DashboardTabKey[] = ['deployments']
 
 export type FleetPlanId = 'free' | 'starter' | 'pro' | 'agency'
 
@@ -54,15 +55,16 @@ export interface VisibleTabsInput {
 
 /**
  * Destinations affichées dans la barre latérale et la barre mobile.
- * La section flotte n'apparaît qu'à partir de 2 projets ou aux plans
- * `pro`/`agency`. Aucune entrée n'est liée au rôle ici : l'abonnement reste
- * masqué aux membres simples par `canManageBilling` (pastille de plan et
- * carte de facturation), jamais par la navigation.
+ * Aucune entrée n'est liée au rôle ici : l'abonnement reste masqué aux
+ * membres simples par `canManageBilling`, jamais par la navigation.
  */
 export function visibleDashboardTabs({ projectCount, planId }: VisibleTabsInput): DashboardTab[] {
-  const fleet = projectCount > 1 || planId === 'pro' || planId === 'agency'
-  if (fleet) return [...DASHBOARD_TABS]
-  return DASHBOARD_TABS.filter((tab) => !FLEET_TAB_KEYS.includes(tab.key))
+  const paidFleet = planId === 'pro' || planId === 'agency'
+  return DASHBOARD_TABS.filter((tab) => {
+    if (FLEET_TAB_KEYS.includes(tab.key)) return paidFleet || projectCount > 1
+    if (PROJECT_TAB_KEYS.includes(tab.key)) return paidFleet || projectCount > 0
+    return true
+  })
 }
 
 export interface MobileTabs {

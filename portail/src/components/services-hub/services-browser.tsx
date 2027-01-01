@@ -25,6 +25,9 @@ const BADGE_TONE: Record<string, string> = {
   muted: 'bg-muted text-muted-foreground border-border',
 }
 
+/** Nombre de services affichés avant « Afficher les autres » : la liste entière fait plus de dix écrans sur mobile. */
+const INITIAL_COUNT = 6
+
 const FILTERS: ServiceFilterState[] = ['provisionable', 'added', 'unavailable', 'eflex-managed', 'planned']
 
 function toggle<T>(set: Set<T>, value: T): Set<T> {
@@ -46,6 +49,7 @@ export function ServicesBrowser({
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<ServiceCategory | 'all'>('all')
   const [states, setStates] = useState<Set<ServiceFilterState>>(new Set())
+  const [showAll, setShowAll] = useState(false)
 
   const filtered = useMemo(() => {
     return services.filter((service) => {
@@ -56,6 +60,8 @@ export function ServicesBrowser({
     })
   }, [services, category, states, query])
 
+  const shown = showAll ? filtered : filtered.slice(0, INITIAL_COUNT)
+  const hiddenCount = filtered.length - shown.length
   const hasFilters = query.trim() !== '' || category !== 'all' || states.size > 0
 
   return (
@@ -73,7 +79,7 @@ export function ServicesBrowser({
             />
           </div>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {filtered.length} service{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}
+            {filtered.length} service{filtered.length > 1 ? 's' : ''}
           </p>
         </div>
 
@@ -164,68 +170,75 @@ export function ServicesBrowser({
           )}
         </div>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {filtered.map((service) => {
-            const canProvision = service.state === 'creatable' && canManage
-            const actionableDb = canProvision && Boolean(service.managedDatabaseKind)
-            return (
-              <li key={service.key} className="rounded-lg border border-border p-3">
-                <div className="flex h-full flex-col gap-3">
-                  <div className="flex items-start gap-3">
-                    <ServiceIcon kind={service.icon} label={service.label} className="h-8 w-8" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-medium">{service.label}</p>
-                        <span className={cn('rounded-full border px-2 py-0.5 text-xs font-medium', BADGE_TONE[STATE_TONES[service.state]])}>
-                          {STATE_LABELS[service.state]}
-                        </span>
+        <div className="space-y-3">
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {shown.map((service) => {
+              const canProvision = service.state === 'creatable' && canManage
+              const actionableDb = canProvision && Boolean(service.managedDatabaseKind)
+              return (
+                <li key={service.key} className="rounded-lg border border-border p-3">
+                  <div className="flex h-full flex-col gap-3">
+                    <div className="flex items-start gap-3">
+                      <ServiceIcon kind={service.icon} label={service.label} className="h-8 w-8" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-medium">{service.label}</p>
+                          <span className={cn('rounded-full border px-2 py-0.5 text-xs font-medium', BADGE_TONE[STATE_TONES[service.state]])}>
+                            {STATE_LABELS[service.state]}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{service.description}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{SERVICE_CATEGORIES[service.category]}</p>
                       </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{service.description}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{SERVICE_CATEGORIES[service.category]}</p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {service.envKey && (
+                        <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">{service.envKey}</span>
+                      )}
+                      {service.envAliases.length > 0 && (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" title={service.envAliases.join(', ')}>
+                          +{service.envAliases.length} alias
+                        </span>
+                      )}
+                      {service.maturity === 'experimental' && (
+                        <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">Expérimental</span>
+                      )}
+                      {service.managedDatabaseKind && service.backupSupported && (
+                        <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">Sauvegarde intégrée</span>
+                      )}
+                      {service.managedDatabaseKind && !service.backupSupported && service.state !== 'unavailable' && (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Sans sauvegarde intégrée</span>
+                      )}
+                    </div>
+
+                    {service.reason && <p className="text-xs text-warning">{service.reason}</p>}
+                    {service.prerequisites.length > 0 && service.state !== 'active' && (
+                      <p className="text-xs text-muted-foreground">Prérequis : {service.prerequisites[0]}{service.prerequisites.length > 1 ? '…' : ''}</p>
+                    )}
+
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                      <p className="text-xs text-muted-foreground">
+                        {service.state === 'active' && 'Ressource active'}
+                        {service.state === 'creatable' && !canManage && 'Lecture seule'}
+                        {service.state === 'unavailable' && 'Non disponible ici'}
+                        {(service.state === 'eflex-managed' || service.state === 'planned') && 'Non provisionnable pour le moment'}
+                      </p>
+                      <Button type="button" variant={canProvision ? 'outline' : 'ghost'} size="sm" onClick={() => onOpen(service)}>
+                        {actionableDb ? 'Configurer' : canProvision ? 'Provisionner' : service.state === 'active' ? 'Voir' : 'Détails'}
+                      </Button>
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {service.envKey && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">{service.envKey}</span>
-                    )}
-                    {service.envAliases.length > 0 && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" title={service.envAliases.join(', ')}>
-                        +{service.envAliases.length} alias
-                      </span>
-                    )}
-                    {service.maturity === 'experimental' && (
-                      <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">Expérimental</span>
-                    )}
-                    {service.managedDatabaseKind && service.backupSupported && (
-                      <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">Sauvegarde intégrée</span>
-                    )}
-                    {service.managedDatabaseKind && !service.backupSupported && service.state !== 'unavailable' && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Sans sauvegarde intégrée</span>
-                    )}
-                  </div>
-
-                  {service.reason && <p className="text-xs text-warning">{service.reason}</p>}
-                  {service.prerequisites.length > 0 && service.state !== 'active' && (
-                    <p className="text-xs text-muted-foreground">Prérequis : {service.prerequisites[0]}{service.prerequisites.length > 1 ? '…' : ''}</p>
-                  )}
-
-                  <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                    <p className="text-xs text-muted-foreground">
-                      {service.state === 'active' && 'Ressource active'}
-                      {service.state === 'creatable' && !canManage && 'Lecture seule'}
-                      {service.state === 'unavailable' && 'Non disponible ici'}
-                      {(service.state === 'eflex-managed' || service.state === 'planned') && 'Non provisionnable pour le moment'}
-                    </p>
-                    <Button type="button" variant={canProvision ? 'outline' : 'ghost'} size="sm" onClick={() => onOpen(service)}>
-                      {actionableDb ? 'Configurer' : canProvision ? 'Provisionner' : service.state === 'active' ? 'Voir' : 'Détails'}
-                    </Button>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+          {hiddenCount > 0 && (
+            <Button type="button" variant="outline" className="w-full" onClick={() => setShowAll(true)}>
+              {hiddenCount > 1 ? `Afficher les ${hiddenCount} autres services` : 'Afficher l’autre service'}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )

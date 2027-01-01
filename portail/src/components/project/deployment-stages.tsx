@@ -57,7 +57,8 @@ export function DeploymentEta({ start, averageMs }: { start: string; averageMs: 
   const from = new Date(start).getTime()
   if (!Number.isFinite(from)) return null
   return (
-    <span className="tabular-nums">
+    // L'heure du serveur et celle du navigateur diffèrent toujours un peu : écart attendu.
+    <span className="tabular-nums" suppressHydrationWarning>
       En cours depuis {formatDuration(now - from)}
       {averageMs !== null && averageMs > 0 ? ` · ≈ ${formatDuration(averageMs)} d’habitude` : ''}
     </span>

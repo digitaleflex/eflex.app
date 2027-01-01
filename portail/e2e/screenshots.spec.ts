@@ -39,6 +39,23 @@ const PUBLIC_PAGES = [
   '/mentions-legales',
   '/maintenance',
   '/cette-page-nexiste-pas',
+  '/contact',
+  '/securite',
+  '/cookies',
+  '/sous-traitants',
+  '/docs',
+  '/docs/demarrage',
+  '/docs/concepts',
+  '/docs/configuration',
+  '/docs/deploiement',
+  '/docs/depannage',
+  '/docs/codes-erreur',
+  '/docs/exploitation',
+  '/docs/equipe-facturation',
+  '/docs/frameworks',
+  '/docs/glossaire',
+  '/docs/limites',
+  '/docs/securite',
 ]
 
 const AUTH_EMAIL = process.env.E2E_EMAIL ?? 'a11y-e2e@example.test'
@@ -55,6 +72,9 @@ const DASHBOARD_PAGES = [
   '/dashboard/activity',
   '/dashboard/support',
   '/dashboard/usage',
+  '/dashboard/deployments',
+  '/dashboard/domains',
+  '/dashboard/donnees',
 ]
 
 const ADMIN_PAGES = [
@@ -68,6 +88,10 @@ const ADMIN_PAGES = [
   '/admin/infrastructure',
   '/admin/live',
   '/admin/support',
+  '/admin/emails',
+  '/admin/monitoring',
+  '/admin/coolify',
+  '/admin/projects/reconciliation',
 ]
 
 function safeName(route: string) {
@@ -109,11 +133,11 @@ async function login(page: Page) {
   await page.waitForURL('**/dashboard', { timeout: 120_000 })
 }
 
-async function projectId(page: Page): Promise<string | null> {
+async function projectId(page: Page, name = 'Projet accessibilité'): Promise<string | null> {
   const response = await page.request.get('/api/projects')
   if (!response.ok()) return null
-  const data = (await response.json()) as { projects?: { id: string }[] }
-  return data.projects?.[0]?.id ?? null
+  const data = (await response.json()) as { projects?: { id: string; name: string }[] }
+  return data.projects?.find((project) => project.name === name)?.id ?? null
 }
 
 for (const theme of THEMES) {
@@ -121,6 +145,8 @@ for (const theme of THEMES) {
     test.describe(`captures publiques — ${theme} ${viewport.label} px`, () => {
       test.use({ hasTouch: viewport.width <= 480 })
       test.beforeEach(async ({ page }) => {
+        // Sans cela, la capture pleine page relance les animations d'entrée et photographie des blocs vides.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.setViewportSize({ width: viewport.width, height: 960 })
       })
 
@@ -155,8 +181,12 @@ if (!AUTH) {
           const id = await projectId(page)
           expect(id, 'Un projet de test doit exister (e2e/seed-auth.mjs).').not.toBeNull()
 
+          const runningId = await projectId(page, 'Projet en cours')
+          const failedId = await projectId(page, 'Projet en échec')
           const projectPages: Array<[string, string]> = [
             [`/dashboard/projects/${id}`, 'dashboard_projet_vue-ensemble'],
+            [`/dashboard/projects/${runningId}`, 'dashboard_projet_en-cours'],
+            [`/dashboard/projects/${failedId}`, 'dashboard_projet_en-echec'],
             [`/dashboard/projects/${id}?tab=deployments`, 'dashboard_projet_deploiements'],
             [`/dashboard/projects/${id}?tab=variables`, 'dashboard_projet_variables'],
             [`/dashboard/projects/${id}?tab=logs`, 'dashboard_projet_journaux'],

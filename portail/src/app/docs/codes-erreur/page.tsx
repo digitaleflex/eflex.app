@@ -6,7 +6,6 @@ import {
   DocPageHeader,
   DocSection,
   DocTable,
-  InlineLink,
 } from '@/components/docs/doc-blocks'
 
 export const metadata: Metadata = {

@@ -5,26 +5,17 @@ import {
   Building2,
   CheckCircle2,
   FileSearch,
-  GitBranch,
   Globe,
   Lock,
-  PlayCircle,
   ShieldCheck,
-  Terminal,
   TriangleAlert,
 } from 'lucide-react'
 import { SiteHeader } from '@/components/marketing/site-header'
 import { SiteFooter } from '@/components/marketing/site-footer'
-import { TechMarquee } from '@/components/marketing/tech-marquee'
-import { JourneyDemo } from '@/components/marketing/journey-demo'
+import { HeroLine } from '@/components/marketing/hero-line'
+import { TechGrid } from '@/components/marketing/tech-grid'
 import { FinalCta } from '@/components/marketing/final-cta'
-
-const facts = [
-  { icon: GitBranch, label: 'Déploiements depuis Git', detail: 'Branche suivie, statuts, historique.' },
-  { icon: Globe, label: 'HTTPS et domaines', detail: 'Adresse EFLEX et domaines personnalisés.' },
-  { icon: Terminal, label: 'Logs centralisés', detail: 'Build et exécution au même endroit.' },
-  { icon: Building2, label: 'Organisations et rôles', detail: 'Projets et accès gérés par équipe.' },
-]
+import { PLANS, formatPrice } from '@/lib/plans'
 
 const steps = [
   {
@@ -55,28 +46,23 @@ const agencyPoints = [
     title: 'Contexte clair en cas d’incident',
     text: 'Statut, journaux et diagnostic permettent de comprendre ce qui s’est passé sans fouiller dans plusieurs outils.',
   },
-  {
-    icon: ShieldCheck,
-    title: 'Contrôle avant promesse',
-    text: 'Variables chiffrées, domaines, paramètres et suivi de production : l’essentiel pour opérer proprement.',
-  },
 ]
 
 const reliability = [
   {
     icon: Lock,
     title: 'Variables chiffrées',
-    text: 'Les variables d’environnement sont stockées chiffrées et ne doivent pas être exposées en clair côté client.',
+    text: 'Vos variables d’environnement sont stockées chiffrées et masquées dans les journaux.',
   },
   {
     icon: ShieldCheck,
     title: 'Isolation par organisation',
-    text: 'Les projets, accès et actions sont rattachés à une organisation avec contrôle côté serveur.',
+    text: 'Chaque organisation ne voit que ses projets. Les droits sont vérifiés par le serveur à chaque action.',
   },
   {
     icon: Globe,
     title: 'HTTPS et domaines',
-    text: 'Certificats TLS et domaines personnalisés gérés dans le flux de déploiement, selon la configuration du projet.',
+    text: 'EFLEX demande et renouvelle les certificats de vos domaines, une fois votre DNS configuré.',
   },
 ]
 
@@ -92,6 +78,18 @@ const faqs = [
   {
     q: 'Dois-je configurer un serveur ?',
     a: 'Non pour les projets compatibles. EFLEX prend en charge l’analyse, la construction et la mise en ligne. Vous gardez le contrôle sur la configuration applicative.',
+  },
+  {
+    q: 'Combien coûte EFLEX ?',
+    a: `Le plan ${PLANS.free.label} est gratuit. Les plans payants commencent à ${formatPrice(PLANS.starter.priceFcfa)}. Les limites de chaque plan sont détaillées sur la page Tarifs.`,
+  },
+  {
+    q: 'Comment payer un abonnement ?',
+    a: 'En ligne, par mobile money ou par carte selon disponibilité, via Kkiapay ou FedaPay. Chaque paiement donne une facture à télécharger.',
+  },
+  {
+    q: 'Puis-je déployer un dépôt privé ?',
+    a: 'Oui, depuis GitHub, après avoir autorisé EFLEX à y accéder.',
   },
   {
     q: 'Puis-je gérer plusieurs applications clients ?',
@@ -146,12 +144,21 @@ export default function HomePage() {
                     href="#fonctionnement"
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-input bg-background/70 px-7 text-base font-semibold text-foreground transition-[background-color,border-color,color,transform] duration-200 ease-out-expo hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
-                    <PlayCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     Voir le fonctionnement
                   </Link>
                 </div>
 
-                <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                  <span>Gratuit pour commencer, puis à partir de {formatPrice(PLANS.starter.priceFcfa)}.</span>
+                  <Link
+                    href="/tarifs"
+                    className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Voir les tarifs
+                  </Link>
+                </p>
+
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                   {['Déploiements Git', 'HTTPS & domaines', 'Logs & diagnostic'].map((item) => (
                     <li key={item} className="inline-flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
@@ -161,103 +168,8 @@ export default function HomePage() {
                 </ul>
               </div>
 
-              {/* Product proof */}
-              <div className="min-w-0 animate-reveal lg:justify-self-end" style={{ '--d': '180ms' } as CSSProperties}>
-                <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
-                  <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground">app-client</p>
-                      <p className="truncate text-xs text-muted-foreground">Branche <span className="font-mono">main</span> · commit <span className="font-mono">a1b2c3d</span></p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
-                      <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-                      En ligne
-                    </span>
-                  </div>
-
-                  <div className="space-y-4 px-5 py-4 sm:px-6 sm:py-5">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {[
-                        { label: 'Domaine', value: 'app.client.fr' },
-                        { label: 'HTTPS', value: 'Certificat actif' },
-                        { label: 'Dernier déploiement', value: 'Réussi' },
-                        { label: 'Environnement', value: 'Production' },
-                      ].map((row) => (
-                        <div key={row.label} className="rounded-xl bg-muted/35 px-3.5 py-3">
-                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{row.label}</p>
-                          <p className="mt-1 text-sm font-medium text-foreground">{row.value}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-background">
-                      <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
-                        <p className="text-xs font-medium text-foreground">Journaux de déploiement</p>
-                        <span className="text-xs text-muted-foreground tabular-nums">14:32:08</span>
-                      </div>
-                      <div className="space-y-1.5 px-3.5 py-3 font-mono text-xs leading-relaxed text-muted-foreground">
-                        <p><span className="text-success">✓</span> Build terminé</p>
-                        <p><span className="text-success">✓</span> Image publiée</p>
-                        <p><span className="text-success">✓</span> Domaine et TLS vérifiés</p>
-                        <p className="text-foreground"><span className="text-success">✓</span> Application en ligne</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3.5 py-3">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      <p className="text-sm text-foreground">
-                        <span className="font-medium">Version en ligne conservée.</span>{' '}
-                        <span className="text-muted-foreground">En cas d’échec, EFLEX affiche la cause probable et l’action à effectuer.</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <HeroLine className="min-w-0 animate-reveal" style={{ '--d': '180ms' } as CSSProperties} />
             </div>
-          </div>
-        </section>
-
-        {/* ─── Faits ─── */}
-        <section id="capacites" aria-labelledby="faits-titre" className="scroll-mt-20 py-14 md:py-16">
-          <div className="container">
-            <h2 id="faits-titre" className="sr-only">Capacités principales</h2>
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {facts.map((item) => (
-                <li key={item.label} className="rounded-2xl border border-border bg-card p-5">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <item.icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <p className="mt-4 text-sm font-semibold text-foreground">{item.label}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ─── Parcours ─── */}
-        <section id="fonctionnement" aria-labelledby="fonctionnement-titre" className="scroll-mt-20 border-y border-border bg-muted/25 py-16 md:py-24">
-          <div className="container">
-            <div className="mx-auto max-w-3xl text-center">
-              <h2 id="fonctionnement-titre" className="text-display-sm font-extrabold tracking-tight text-balance text-foreground">
-                Un parcours clair, du dépôt à la production
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lead-lg text-muted-foreground text-pretty">
-                Connectez votre dépôt, déployez, puis suivez l’état réel de votre application depuis un seul espace.
-              </p>
-            </div>
-
-            <ol className="mt-10 grid gap-4 md:grid-cols-3">
-              {steps.map((step) => (
-                <li key={step.number} className="rounded-2xl border border-border bg-card p-6">
-                  <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary">{step.number}</p>
-                  <h3 className="mt-3 text-lg font-semibold text-foreground">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-                </li>
-              ))}
-            </ol>
-
-            <JourneyDemo />
           </div>
         </section>
 
@@ -324,7 +236,7 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-border bg-muted/20">
+                  <div className="hidden rounded-xl border border-border bg-muted/20 sm:block">
                     <div className="flex items-center gap-4 border-b border-border px-4 py-2.5 text-xs font-medium">
                       <span className="text-foreground">Diagnostic</span>
                       <span className="text-muted-foreground">Journaux</span>
@@ -342,6 +254,30 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ─── Parcours ─── */}
+        <section id="fonctionnement" aria-labelledby="fonctionnement-titre" className="scroll-mt-20 border-y border-border bg-muted/25 py-16 md:py-24">
+          <div className="container">
+            <div className="mx-auto max-w-3xl text-center">
+              <h2 id="fonctionnement-titre" className="text-display-sm font-extrabold tracking-tight text-balance text-foreground">
+                Un parcours clair, du dépôt à la production
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl text-lead-lg text-muted-foreground text-pretty">
+                Connectez votre dépôt, déployez, puis suivez l’état réel de votre application depuis un seul espace.
+              </p>
+            </div>
+
+            <ol className="mt-10 grid gap-4 md:grid-cols-3">
+              {steps.map((step) => (
+                <li key={step.number} className="rounded-2xl border border-border bg-card p-6">
+                  <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary">{step.number}</p>
+                  <h3 className="mt-3 text-lg font-semibold text-foreground">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
         {/* ─── Agences / équipes ─── */}
         <section id="equipes" aria-labelledby="equipes-titre" className="scroll-mt-20 border-y border-border bg-muted/20 py-16 md:py-24">
           <div className="container">
@@ -354,7 +290,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <ul className="mt-12 grid gap-5 md:grid-cols-3">
+            <ul className="mx-auto mt-12 grid max-w-4xl gap-5 md:grid-cols-2">
               {agencyPoints.map((item) => (
                 <li key={item.title} className="rounded-2xl border border-border bg-card p-6">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -380,7 +316,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="mt-10">
-              <TechMarquee />
+              <TechGrid />
             </div>
           </div>
         </section>
@@ -391,10 +327,10 @@ export default function HomePage() {
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
               <div className="max-w-xl">
                 <h2 id="fiabilite-titre" className="text-display-sm font-extrabold tracking-tight text-balance text-foreground">
-                  Des bases solides, sans promesses inutiles
+                  Vos accès et vos secrets, protégés
                 </h2>
                 <p className="mt-4 text-lead-lg text-muted-foreground text-pretty">
-                  EFLEX met l’accent sur les contrôles essentiels : accès, configuration, déploiement et visibilité. Les engagements doivent rester clairs et vérifiables.
+                  Variables chiffrées, projets séparés par organisation et HTTPS : l’essentiel est en place dès le premier déploiement.
                 </p>
                 <Link
                   href="/securite"
@@ -458,7 +394,7 @@ export default function HomePage() {
                 href="/docs"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Voir les ressources
+                Voir la documentation
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>

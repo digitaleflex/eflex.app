@@ -17,7 +17,7 @@ export const buttonVariants = {
 } as const
 
 export const buttonSizes = {
-  sm: 'min-h-11 h-9 px-3 text-xs rounded-control gap-1.5 [@media(pointer:coarse)]:h-11',
+  sm: 'h-9 px-3 text-xs rounded-control gap-1.5 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-h-11',
   md: 'h-11 px-4 text-sm rounded-control gap-2',
   lg: 'h-12 px-6 text-base rounded-control gap-2.5',
   xl: 'h-14 px-8 text-base rounded-xl gap-3',

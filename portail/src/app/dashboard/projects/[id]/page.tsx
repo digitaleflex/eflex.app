@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import {
   ArrowLeft,
   ArrowUpRight,
+  FileText,
   GitBranch,
   Globe,
   Settings,
@@ -19,6 +20,7 @@ import { GithubMark } from '@/components/icons/github-mark'
 import { RedeployButton } from '@/components/redeploy-button'
 import { CancelDeploymentButton } from '@/components/cancel-deployment-button'
 import { LinkButton } from '@/components/link-button'
+import { MoreMenu } from '@/components/more-menu'
 import { ProjectAppsSection } from '@/components/project-apps'
 import { ProjectTabsNav } from '@/components/project/project-tabs-nav'
 import { ProjectSituationBanners } from '@/components/project/project-situation-banners'
@@ -106,6 +108,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             commitSha: true,
             createdAt: true,
             logsSummary: true,
+            coolifyBuildId: true,
             app: { select: { id: true, name: true } },
           },
         },
@@ -286,29 +289,20 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <CancelDeploymentButton projectId={project.id} deploymentId={last.id} />
           ) : canManage && (situation === 'failed' || (situation === 'live' && primaryAction?.kind === 'visit')) ? (
             <RedeployButton projectId={project.id} label={multiApp ? 'Tout redéployer' : 'Redéployer'} />
-          ) : canManage ? (
-            <LinkButton href={`/dashboard/projects/${project.id}/settings`} variant="outline" size="sm">
-              <Settings className="h-4 w-4" aria-hidden="true" />
-              Paramètres
-            </LinkButton>
           ) : null}
-          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-            {!primaryImage && (
-              <LinkButton href={project.repoUrl} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="text-muted-foreground">
-                <GithubMark className="h-4 w-4" />
-                Dépôt<span className="sr-only"> (nouvel onglet)</span>
-              </LinkButton>
-            )}
-            <LinkButton href={`/dashboard/projects/${project.id}/report`} variant="ghost" size="sm" className="text-muted-foreground">
-              Rapport
-            </LinkButton>
-            {canManage && ((last && statusInfo(last.status).inProgress) || situation === 'failed' || (situation === 'live' && primaryAction?.kind === 'visit')) && (
-              <LinkButton href={`/dashboard/projects/${project.id}/settings`} variant="ghost" size="sm" className="text-muted-foreground">
-                <Settings className="h-4 w-4" aria-hidden="true" />
-                Paramètres
-              </LinkButton>
-            )}
-          </div>
+          <MoreMenu
+            label="Plus"
+            buttonClassName="border border-input bg-background hover:bg-secondary"
+            items={[
+              ...(!primaryImage
+                ? [{ href: project.repoUrl, label: 'Dépôt', external: true, icon: <GithubMark className="h-4 w-4" /> }]
+                : []),
+              { href: `/dashboard/projects/${project.id}/report`, label: 'Rapport', icon: <FileText className="h-4 w-4" aria-hidden="true" /> },
+              ...(canManage
+                ? [{ href: `/dashboard/projects/${project.id}/settings`, label: 'Paramètres', icon: <Settings className="h-4 w-4" aria-hidden="true" /> }]
+                : []),
+            ]}
+          />
         </div>
       </header>
 
@@ -327,7 +321,17 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <ProjectSituationBanners
         projectId={project.id}
         situation={situation}
-        lastStatus={last?.status}
+        last={
+          last
+            ? {
+                status: last.status,
+                createdAt: last.createdAt,
+                buildStarted: last.coolifyBuildId !== null,
+                appName: last.app?.name ?? null,
+              }
+            : null
+        }
+        sourceLabel={primaryImage ? 'Image' : 'Dépôt'}
         productionCreatedAt={production?.createdAt ?? null}
         canManage={canManage}
         multiApp={multiApp}

@@ -540,7 +540,8 @@ export function ProjectSettings({ project, apps: initialApps = [], imageSource =
         aria-label="Sections des paramètres"
         className="sticky top-14 z-10 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-24 lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
       >
-        <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
+        {/* Le fondu à droite montre que la liste continue ; `pr-8` laisse le dernier lien lisible en fin de course. */}
+        <ul className="flex gap-1 overflow-x-auto pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:pr-0 lg:[mask-image:none]">
           {nav.map((item) => (
             <li key={item.href}>
               <a

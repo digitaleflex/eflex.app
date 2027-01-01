@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, GitPullRequest, RefreshCw, ShieldAlert } from 'lucide-react'
 import { SectionCard } from '@/components/dashboard/section'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/dashboard/notice'
 import { Button } from '@/components/ui/button'
@@ -48,7 +49,7 @@ const STATUS_META: Record<string, { label: string; tone: string }> = {
   unsupported: { label: 'Non prise en charge', tone: 'bg-warning/10 text-foreground' },
 }
 
-function StatusBadge({ status }: { status: string }) {
+function PreviewStatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status] ?? { label: status, tone: 'bg-muted text-muted-foreground' }
   return (
     <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', meta.tone)}>
@@ -131,7 +132,7 @@ export function ProjectPreviewsTab({ projectId, canManage }: { projectId: string
         {error && <Notice tone="danger" title="Impossible de charger les prévisualisations">{error}</Notice>}
 
         {loading && !data ? (
-          <p className="text-sm text-muted-foreground">Chargement des prévisualisations…</p>
+          <LoadingLines label="Chargement des prévisualisations…" />
         ) : data ? (
           <>
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -193,7 +194,7 @@ export function ProjectPreviewsTab({ projectId, canManage }: { projectId: string
                               PR #{preview.prNumber}
                               {preview.prTitle ? <span className="font-normal text-muted-foreground"> — {preview.prTitle}</span> : null}
                             </p>
-                            <StatusBadge status={preview.status} />
+                            <PreviewStatusBadge status={preview.status} />
                           </div>
                           <p className="text-xs text-muted-foreground">
                             <span className="font-mono">{preview.headRef}</span>

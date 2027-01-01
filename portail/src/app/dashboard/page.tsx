@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
+import { Plus } from 'lucide-react'
 import { getSession } from '@/lib/session'
-import { canManageBilling, canManageMembers, canManageProjects, resolveOrganization } from '@/lib/organizations'
+import { canManageBilling, canManageProjects, resolveOrganization } from '@/lib/organizations'
 import { loadDashboard } from '@/lib/dashboard-data'
 import { prisma } from '@/lib/prisma'
 import { billingSummary } from '@/lib/billing'
@@ -9,7 +10,7 @@ import { LiveRefresh } from '@/components/live-refresh'
 import { ActivityFeed, AttentionList, OverviewStrip, RecentPreviews } from '@/components/dashboard/overview'
 import { DashboardOnboarding } from '@/components/dashboard/onboarding'
 import { NextStepsCard } from '@/components/dashboard/next-steps-card'
-import { TaskShortcuts } from '@/components/dashboard/task-shortcuts'
+import { LinkButton } from '@/components/link-button'
 import { ProjectsExplorer } from '@/components/dashboard/projects-explorer'
 
 export const metadata = { title: 'Projets' }
@@ -65,25 +66,32 @@ export default async function DashboardPage() {
         delayMs={1500}
       />
 
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-balance">
-          {greeting()}, {firstName}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {!hasProjects
-            ? `Aucun projet dans ${organizationName} pour l’instant.`
-            : data.summary.needsAttention > 0
-              ? `${data.summary.needsAttention} élément${data.summary.needsAttention > 1 ? 's demandent' : ' demande'} votre attention dans ${organizationName}.`
-              : `Tous les projets de ${organizationName} sont en ordre.`}
-        </p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-balance">
+            {greeting()}, {firstName}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {!hasProjects
+              ? `Aucun projet dans ${organizationName} pour l’instant.`
+              : data.summary.needsAttention > 0
+                ? `${data.summary.needsAttention} élément${data.summary.needsAttention > 1 ? 's demandent' : ' demande'} votre attention dans ${organizationName}.`
+                : `Tous les projets de ${organizationName} sont en ordre.`}
+          </p>
+        </div>
+        {/* Sans projet, l'accueil de démarrage porte déjà l'action principale. */}
+        {hasProjects && canManage && (
+          <LinkButton href="/dashboard/new" variant="primary" className="shrink-0 gap-2">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Nouveau projet
+          </LinkButton>
+        )}
       </header>
 
       {hasProjects ? (
         <>
-          <OverviewStrip data={data} />
-          <TaskShortcuts canManage={canManage} canInvite={canManageMembers(org.role)} />
-          <AttentionList items={data.attention} canManage={canManage} />
-          <RecentPreviews previews={data.previews} />
+          {/* L'action avant l'information : alertes, puis projets, puis chiffres. */}
+          {data.attention.length > 0 && <AttentionList items={data.attention} canManage={canManage} />}
 
           {/* `grid-cols-1` (= minmax(0, 1fr)) sous xl : sans définition de colonne, la piste implicite est
               `auto` et les enfants prennent la largeur minimale de leur contenu, ce qui fait déborder la
@@ -98,6 +106,9 @@ export default async function DashboardPage() {
               <ActivityFeed items={data.activity} grouped limit={8} />
             </aside>
           </div>
+
+          <RecentPreviews previews={data.previews} />
+          <OverviewStrip data={data} />
 
           {nextSteps.length > 0 && <NextStepsCard steps={nextSteps} />}
         </>

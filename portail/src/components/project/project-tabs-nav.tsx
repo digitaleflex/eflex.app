@@ -2,11 +2,11 @@ import Link from 'next/link'
 import {
   PROJECT_ADVANCED_TABS,
   PROJECT_MAIN_TABS,
-  isProjectAdvancedTab,
   projectTabHref,
   type ProjectTab,
 } from '@/lib/project-tabs'
 import { cn } from '@/lib/utils'
+import { MoreMenu } from '@/components/more-menu'
 
 export function ProjectTabsNav({
   projectId,
@@ -21,7 +21,7 @@ export function ProjectTabsNav({
   variableCount: number
   previewCount?: number
 }) {
-  const advancedActive = isProjectAdvancedTab(activeTab)
+  const activeAdvanced = PROJECT_ADVANCED_TABS.find((item) => item.id === activeTab)
 
   const countFor = (id: ProjectTab) => {
     if (id === 'deployments') return deploymentCount
@@ -30,7 +30,7 @@ export function ProjectTabsNav({
     return null
   }
 
-  const renderTab = (item: { id: ProjectTab; label: string; short: string }, muted = false) => {
+  const renderTab = (item: { id: ProjectTab; label: string; short: string }) => {
     const active = activeTab === item.id
     const count = countFor(item.id)
     return (
@@ -42,9 +42,7 @@ export function ProjectTabsNav({
           'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:-mb-px sm:shrink sm:justify-start sm:rounded-none sm:border-b-2',
           active
             ? 'bg-muted text-foreground sm:bg-transparent sm:border-foreground'
-            : muted
-              ? 'text-muted-foreground hover:text-foreground sm:border-transparent'
-              : 'text-muted-foreground hover:text-foreground sm:border-transparent',
+            : 'text-muted-foreground hover:text-foreground sm:border-transparent',
         )}
       >
         <span className="sm:hidden">{item.short}</span>
@@ -59,27 +57,28 @@ export function ProjectTabsNav({
   }
 
   return (
+    // Retour à la ligne plutôt que défilement masqué : toutes les sections restent visibles,
+    // et le menu « Plus » n'est pas rogné par un conteneur défilant.
     <nav
       aria-label="Sections du projet"
-      className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 [scrollbar-width:none] sm:flex-wrap sm:items-end sm:gap-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:p-0"
+      className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1 sm:items-end sm:gap-0 sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:p-0"
     >
       {PROJECT_MAIN_TABS.map((item) => renderTab(item))}
-
-      <div
-        className="ml-1 flex shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-muted/20 px-1.5 py-0.5 sm:ml-2 sm:gap-0 sm:rounded-none sm:border-0 sm:border-l sm:bg-transparent sm:px-0 sm:py-0 sm:pl-2"
-        role="group"
-        aria-label="Sections avancées"
-      >
-        <span
-          className={cn(
-            'shrink-0 px-1 text-xs font-semibold uppercase tracking-wide sm:px-2',
-            advancedActive ? 'text-foreground/80' : 'text-muted-foreground',
-          )}
-        >
-          Avancé
-        </span>
-        {PROJECT_ADVANCED_TABS.map((item) => renderTab(item, !advancedActive))}
-      </div>
+      <MoreMenu
+        label={activeAdvanced?.label ?? 'Plus'}
+        buttonClassName={cn(
+          'rounded-lg sm:-mb-px sm:rounded-none sm:border-b-2',
+          activeAdvanced
+            ? 'bg-muted text-foreground sm:bg-transparent sm:border-foreground'
+            : 'text-muted-foreground hover:text-foreground sm:border-transparent',
+        )}
+        items={PROJECT_ADVANCED_TABS.map((item) => ({
+          href: projectTabHref(projectId, item.id),
+          label: item.label,
+          count: countFor(item.id) ?? undefined,
+          active: item.id === activeTab,
+        }))}
+      />
     </nav>
   )
 }

@@ -3,7 +3,7 @@
 import { nextFromLocation, withNext } from '@/lib/safe-next'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Fingerprint, KeyRound, Mail } from 'lucide-react'
+import { Fingerprint, Mail } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 import { AuthDivider, AuthLayout } from '@/components/auth/auth-layout'
@@ -18,8 +18,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { authClient, authErrorMessage, signIn } from '@/lib/auth-client'
 import { validateEmail, validateLoginPassword } from '@/lib/auth-validation'
-
-const LOGIN_PASSPHRASE_HINT = 'Espaces acceptés. Votre gestionnaire de mots de passe peut le remplir.'
 
 function focusFirst(
   errors: (string | null)[],
@@ -79,7 +77,6 @@ export default function LoginPage() {
   const configReady = config !== null || configFailed
   const codeEnabled = config?.emailCodeEnabled === true
   const showCode = codeEnabled && mode === 'code'
-  const anyPasswordless = Boolean(config?.githubEnabled || config?.googleEnabled || codeEnabled)
   const providerFailed = (message: string) => {
     setFormError(message)
     focusAlert()
@@ -206,7 +203,8 @@ export default function LoginPage() {
     setCodeError(null)
     setFormError('')
     setUseBackupCode(false)
-    requestAnimationFrame(() => passphraseRef.current?.focus())
+    // En mode code par e-mail, le champ mot de passe n'existe pas : on vise l'adresse.
+    requestAnimationFrame(() => (passphraseRef.current ?? document.getElementById('email-code-address'))?.focus())
   }
 
   return (
@@ -217,9 +215,7 @@ export default function LoginPage() {
           ? useBackupCode
             ? 'Saisissez l’un de vos codes de secours pour accéder à votre compte.'
             : 'Saisissez le code de votre application d’authentification.'
-          : anyPasswordless
-            ? 'Accédez à vos projets ou créez un compte en quelques secondes.'
-            : 'Retrouvez vos projets et vos déploiements.'
+          : 'Retrouvez vos projets et vos déploiements.'
       }
       footer={
         !twoFactor ? (
@@ -228,7 +224,7 @@ export default function LoginPage() {
             <Link
               suppressHydrationWarning
               href={withNext('/register')}
-              className="rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="inline-flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               Créer un compte
             </Link>
@@ -392,24 +388,24 @@ export default function LoginPage() {
                     required
                   />
 
-                  <PassphraseField
-                    ref={passphraseRef}
-                    id="password"
-                    label="Mot de passe"
-                    autoComplete="current-password"
-                    value={passphrase.value}
-                    onChange={passphrase.change}
-                    onBlur={passphrase.blur}
-                    error={passphrase.error}
-                    hint={LOGIN_PASSPHRASE_HINT}
-                    disabled={loading}
-                    required
-                  />
-
-                  <div className="flex justify-end">
+                  {/* Le lien reste après le champ dans le DOM (ordre de tabulation), mais s'affiche sur la ligne du libellé. */}
+                  <div className="relative">
+                    <PassphraseField
+                      ref={passphraseRef}
+                      id="password"
+                      label="Mot de passe"
+                      autoComplete="current-password"
+                      value={passphrase.value}
+                      onChange={passphrase.change}
+                      onBlur={passphrase.blur}
+                      error={passphrase.error}
+                      hint=""
+                      disabled={loading}
+                      required
+                    />
                     <Link
                       href="/forgot-password"
-                      className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className="absolute -top-4 right-0 inline-flex h-11 items-end rounded-md pb-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       Mot de passe oublié ?
                     </Link>
@@ -491,13 +487,6 @@ export default function LoginPage() {
                       </div>
                     )}
                   </section>
-                )}
-
-                {!codeEnabled && (
-                  <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                    Connexion sécurisée
-                  </p>
                 )}
               </>
             )}

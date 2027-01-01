@@ -69,9 +69,11 @@ describe('DASHBOARD_TABS', () => {
 })
 
 describe('visibleDashboardTabs', () => {
-  it('masque la flotte à un compte solo au plan de base', () => {
+  it('donne à un compte solo Données et Domaines, sans la vue flotte', () => {
     expect(visibleDashboardTabs({ projectCount: 1, planId: 'free' }).map((t) => t.key)).toEqual([
       'projects',
+      'data',
+      'domains',
       'activity',
       'usage',
       'team',
@@ -79,7 +81,7 @@ describe('visibleDashboardTabs', () => {
     ])
   })
 
-  it('masque la flotte sans projet quel que soit le plan de base', () => {
+  it('reste courte sans projet aux plans de base', () => {
     expect(visibleDashboardTabs({ projectCount: 0, planId: 'starter' }).map((t) => t.key)).toHaveLength(5)
   })
 
@@ -106,7 +108,7 @@ describe('visibleDashboardTabs', () => {
 
 describe('splitMobileTabs', () => {
   it('affiche tout sans « Plus » quand tout tient dans la barre', () => {
-    const tabs = visibleDashboardTabs({ projectCount: 1, planId: 'free' })
+    const tabs = visibleDashboardTabs({ projectCount: 0, planId: 'free' })
     const { primary, overflow } = splitMobileTabs(tabs)
     expect(primary.map((t) => t.key)).toEqual(['projects', 'activity', 'usage', 'team', 'settings'])
     expect(overflow).toEqual([])

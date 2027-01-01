@@ -95,12 +95,12 @@ jobs:
         working-directory: portail
         run: npm run test:a11y
 
-      - name: Captures visuelles publiques (base, non bloquant)
+      - name: Captures visuelles, pages publiques et connectées (non bloquant)
         if: always()
         continue-on-error: true
         working-directory: portail
-        # Sous-ensemble public stable : artefacts de comparaison visuelle, sans dépendre d'un état applicatif.
-        run: npx playwright test e2e/screenshots.spec.ts -g "captures publiques"
+        # Les pages connectées utilisent le compte et le projet créés par e2e/seed-auth.mjs.
+        run: npx playwright test e2e/screenshots.spec.ts
 
       - name: Artefacts visuels et rapports
         if: always()

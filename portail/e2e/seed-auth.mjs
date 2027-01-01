@@ -87,6 +87,46 @@ async function main() {
     })
   }
 
+  // Deux projets pour contrôler la ligne de déploiement : en cours, et arrêté au build.
+  const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000)
+  const lineProjects = [
+    {
+      name: 'Projet en cours',
+      slug: 'projet-en-cours',
+      deployments: [
+        { commitSha: '7f3a1c9d00000000', status: 'deploying', coolifyBuildId: 'e2e-1', createdAt: minutesAgo(1) },
+        { commitSha: '1b90e42d00000000', status: 'failed', coolifyBuildId: 'e2e-2', createdAt: minutesAgo(90) },
+        { commitSha: 'c04d7a8d00000000', status: 'live', coolifyBuildId: 'e2e-3', createdAt: minutesAgo(300) },
+      ],
+    },
+    {
+      name: 'Projet en échec',
+      slug: 'projet-en-echec',
+      deployments: [
+        { commitSha: '9e1f2b3d00000000', status: 'failed', coolifyBuildId: 'e2e-4', createdAt: minutesAgo(5) },
+      ],
+    },
+  ]
+  for (const { name, slug, deployments } of lineProjects) {
+    const { id: projectId } = await prisma.project.upsert({
+      where: { slug },
+      update: {},
+      create: {
+        organizationId: organization.id,
+        userId: user.id,
+        name,
+        slug,
+        repoUrl: `https://github.com/exemple/${slug}`,
+        branch: 'main',
+        productionBranch: 'main',
+        framework: 'nextjs',
+        runtime: 'node@22',
+      },
+    })
+    await prisma.deployment.deleteMany({ where: { projectId } })
+    await prisma.deployment.createMany({ data: deployments.map((deployment) => ({ projectId, ...deployment })) })
+  }
+
   console.log(`[e2e] compte ${email} prêt (${admin ? 'admin' : 'utilisateur'}), projet ${project.slug}.`)
 }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { History, RefreshCw } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 
 type RollbackImage = { commit: string; image?: string | null; createdAt?: string | null }
@@ -42,7 +43,7 @@ export function RollbackImagesPanel({ projectId, multiApp }: { projectId: string
   }, [projectId])
 
   if (loading) {
-    return <p className="px-4 py-3 text-xs text-muted-foreground sm:px-5">Chargement des versions disponibles pour retour arrière…</p>
+    return <LoadingLines label="Chargement des versions disponibles pour retour arrière…" className="px-4 py-3 sm:px-5" />
   }
   if (error) {
     return (
@@ -65,7 +66,7 @@ export function RollbackImagesPanel({ projectId, multiApp }: { projectId: string
           <History className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           Versions valides pour retour arrière (images conservées par l’hébergement)
         </p>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void load()} className="h-7 px-2 text-xs">
+        <Button type="button" variant="ghost" size="sm" onClick={() => void load()} className="px-2">
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Actualiser
         </Button>
       </div>

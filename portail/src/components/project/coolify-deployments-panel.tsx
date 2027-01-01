@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { RefreshCw, Server } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 
 type CoolifyDeployment = { id: string; status: string; commit: string | null; createdAt: string | null; serverName?: string | null }
@@ -54,10 +55,10 @@ export function CoolifyDeploymentsPanel({ projectId, multiApp }: { projectId: st
           <Server className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" /> Historique de l’hébergement
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => void load()} disabled={loading} className="h-7 px-2 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void load()} disabled={loading} className="px-2">
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Actualiser
           </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} className="h-7 px-2 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} className="px-2">
             Masquer
           </Button>
         </div>
@@ -66,7 +67,7 @@ export function CoolifyDeploymentsPanel({ projectId, multiApp }: { projectId: st
         Données lues depuis l’hébergement.
         Comparez les commits/statuts avec l’historique E-FLEX ci-dessous pour identifier un déploiement non suivi par le portail.
       </p>
-      {loading && <p className="mt-2 text-xs text-muted-foreground">Chargement…</p>}
+      {loading && <LoadingLines label="Chargement…" className="mt-2" />}
       {error && <p className="mt-2 text-xs text-destructive" role="alert">{error}</p>}
       {!loading && apps && (
         <div className="mt-2 space-y-3">

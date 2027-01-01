@@ -1,5 +1,6 @@
 'use client'
 
+import { LoadingLines } from '@/components/ui/skeleton'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -223,7 +224,7 @@ export function GitHubPicker({ onSelect }: { onSelect: (selection: GitHubSelecti
       {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
 
       {loading ? (
-        <p role="status" className="text-xs text-muted-foreground">Chargement des dépôts…</p>
+        <LoadingLines label="Chargement des dépôts…" />
       ) : selected ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">
           {selectedAvatar ? (

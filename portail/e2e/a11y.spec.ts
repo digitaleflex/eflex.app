@@ -234,11 +234,11 @@ async function login(page: Page) {
   await page.waitForURL('**/dashboard', { timeout: 120_000 })
 }
 
-async function projectId(page: Page): Promise<string | null> {
+async function projectId(page: Page, name = 'Projet accessibilité'): Promise<string | null> {
   const response = await page.request.get('/api/projects')
   if (!response.ok()) return null
-  const data = (await response.json()) as { projects?: { id: string }[] }
-  return data.projects?.[0]?.id ?? null
+  const data = (await response.json()) as { projects?: { id: string; name: string }[] }
+  return data.projects?.find((project) => project.name === name)?.id ?? null
 }
 
 if (!AUTH) {
@@ -264,7 +264,11 @@ if (!AUTH) {
 
           const id = await projectId(page)
           expect(id, 'Un projet de test doit exister (e2e/seed-auth.mjs).').not.toBeNull()
+          const runningId = await projectId(page, 'Projet en cours')
+          const failedId = await projectId(page, 'Projet en échec')
           const projectPages = [
+            `/dashboard/projects/${runningId}`,
+            `/dashboard/projects/${failedId}`,
             `/dashboard/projects/${id}`,
             `/dashboard/projects/${id}?tab=deployments`,
             `/dashboard/projects/${id}?tab=variables`,

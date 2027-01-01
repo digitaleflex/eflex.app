@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarClock, Play, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -186,7 +187,7 @@ export function ScheduledTasksPanel({
           )}
 
           {loading ? (
-            <p className="text-sm text-muted-foreground">Chargement des tâches…</p>
+            <LoadingLines label="Chargement des tâches…" />
           ) : tasks.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune tâche planifiée configurée.</p>
           ) : (
