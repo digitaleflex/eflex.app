@@ -200,7 +200,11 @@ describe('detect', () => {
     expect(result.framework).toBe('laravel');
     expect(result.plan?.runtime).toBe('php@8.3');
     expect(result.plan?.deployability).toBe('single-service-generated');
-    expect(result.plan?.services).toBeUndefined();
+    expect(result.plan?.services).toBeDefined();
+    expect(result.plan?.services?.queue).toBeDefined();
+    expect(result.plan?.services?.queue.command).toBe('php artisan queue:work');
+    expect(result.plan?.services?.scheduler).toBeDefined();
+    expect(result.plan?.services?.scheduler.command).toBe('php artisan schedule:work');
     expect(result.plan?.volumes).toBeUndefined();
     expect(result.plan?.postDeploy).toBeUndefined();
     expect(result.plan?.port).toBe(8000);
@@ -217,7 +221,9 @@ describe('detect', () => {
     expect(result.plan?.runtime).toBe('php@8.3');
     expect(result.plan?.build).toBe('npm ci && npm run build');
     expect(result.plan?.deployability).toBe('single-service-generated');
-    expect(result.plan?.services).toBeUndefined();
+    expect(result.plan?.services).toBeDefined();
+    expect(result.plan?.services?.scheduler).toBeDefined();
+    expect(result.plan?.services?.scheduler.command).toBe('php artisan schedule:work');
   });
 
   it('detects a minimal Laravel application as single-service (Option A)', () => {

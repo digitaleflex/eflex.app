@@ -88,7 +88,7 @@ export interface BuildPlan {
     cpu?: number;
     memoryMb?: number;
   };
-  /** Capacité de déploiement automatique sur le chemin portail/Coolify actuel. */
+  /** Capacité de déploiement automatique sur le chemin portail/Coolify actuel. Source unique de décision pour le portail/worker. Optionnel pour compatibilité avec les plans stockés avant ce contrat (géré par `planDeployability()`). */
   deployability?: BuildPlanDeployability;
 }
 

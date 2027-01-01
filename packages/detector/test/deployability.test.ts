@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detect } from '../src/detect.js';
-import { dockerfile, laravelFull, nextjs, staticSite, vite } from './fixtures.js';
+import { dockerfile, laravelFull, laravelMultiServices, nextjs, staticSite, vite } from './fixtures.js';
 
 function snapshot(files: Record<string, string>) {
   return { files: Object.keys(files), read: (p: string) => files[p] ?? null };
@@ -27,7 +27,24 @@ describe('deployability (EPRO-01)', () => {
     const result = detect(laravelFull);
     expect(result.plan?.framework).toBe('laravel');
     expect(result.plan?.deployability).toBe('single-service-generated');
-    expect(result.plan?.services).toBeUndefined();
+    // laravelFull déclare des jobs et un scheduler → services supplémentaires déclarés
+    expect(result.plan?.services).toBeDefined();
+    expect(result.plan?.services?.queue).toBeDefined();
+    expect(result.plan?.services?.queue.command).toBe('php artisan queue:work');
+    expect(result.plan?.services?.scheduler).toBeDefined();
+    expect(result.plan?.services?.scheduler.command).toBe('php artisan schedule:work');
     expect(result.plan?.start).toContain('php artisan serve');
+  });
+
+  it('declares queue and scheduler services for Laravel multi-services', () => {
+    const result = detect(laravelMultiServices);
+    expect(result.plan?.framework).toBe('laravel');
+    expect(result.plan?.deployability).toBe('single-service-generated');
+    expect(result.plan?.services).toBeDefined();
+    expect(result.plan?.services?.queue).toBeDefined();
+    expect(result.plan?.services?.queue.command).toBe('php artisan queue:work');
+    expect(result.plan?.services?.scheduler).toBeDefined();
+    expect(result.plan?.services?.scheduler.command).toBe('php artisan schedule:work');
+    expect(result.warnings.join(' ')).toContain('docker-compose.yml');
   });
 });

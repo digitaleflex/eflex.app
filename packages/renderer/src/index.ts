@@ -10,6 +10,14 @@ export type {
   PersistentVolume,
   RepositoryCompose,
 } from './deploy.js';
+export {
+  buildPlane,
+  deployBuiltImage,
+  canReuseImage,
+  type BuildManifest,
+  type BuildContext,
+  type DeployResult,
+} from './build-plane.js';
 export type {
   BuildPlan,
   ComposeContext,

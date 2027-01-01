@@ -1,4 +1,4 @@
-import type { BuildPlan, Candidate, DetectionContext } from '../types.js';
+import type { BuildPlan, Candidate, DetectionContext, ServiceSpec } from '../types.js';
 import { BASE_CONFIDENCE, scoreConfidence } from '../confidence.js';
 import { phpRuntime } from '../versions.js';
 import { installCommand, runScriptCommand, withJsTooling } from './node.js';
@@ -23,8 +23,26 @@ export function detectLaravel(ctx: DetectionContext): Candidate | null {
 
   const hasQueue = hasJobs || hasHorizon;
 
+  // Services Laravel supplémentaires (workers, scheduler). Ils sont déclarés
+  // dans le plan à titre informatif : le serveur web reste déployable
+  // automatiquement (single-service-generated), mais ces services requièrent
+  // un docker-compose.yml fourni (voie D1) pour être déployés par la plateforme.
+  const services: Record<string, ServiceSpec> = {};
+  if (hasQueue) {
+    services.queue = {
+      command: 'php artisan queue:work',
+      replicas: 1,
+    };
+  }
+  if (hasScheduler) {
+    services.scheduler = {
+      command: 'php artisan schedule:work',
+      replicas: 1,
+    };
+  }
+
   // Option A (ADR-0020): plan mono-service déployable automatiquement.
-  // Les workers/scheduler/stockage partagé restent à traiter via compose fourni (D1).
+  // Les workers/scheduler déclarés ci-dessus restent à traiter via compose fourni (D1).
   const plan: BuildPlan = {
     version: 1,
     deployability: 'single-service-generated',
@@ -36,6 +54,7 @@ export function detectLaravel(ctx: DetectionContext): Candidate | null {
     start: 'php artisan serve --host=0.0.0.0 --port=${PORT:-8000}',
     port: 8000,
     healthcheck: '/',
+    ...(Object.keys(services).length > 0 ? { services } : {}),
   };
 
   const reasons = [

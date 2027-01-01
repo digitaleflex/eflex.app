@@ -232,6 +232,24 @@ export const laravelMinimal = makeSnapshot({
   'public/index.php': '<?php\n',
 });
 
+/** Laravel avec file d'attente et planificateur : services supplémentaires déclarés. */
+export const laravelMultiServices = makeSnapshot({
+  'artisan': '#!/usr/bin/env php\n<?php\n',
+  'composer.json': json({
+    require: {
+      php: '^8.3',
+      'laravel/framework': '^11.0',
+    },
+  }),
+  'composer.lock': '{}',
+  'public/index.php': '<?php\n',
+  'app/Jobs/SendWelcomeEmail.php': '<?php\n',
+  'routes/console.php': '<?php\n',
+  'package.json': json({
+    scripts: { build: 'vite build' },
+  }),
+});
+
 export const phpGeneric = makeSnapshot({
   'index.php': '<?php echo "ok";\n',
 });
@@ -612,6 +630,7 @@ export function allFixtures(): Fixture[] {
     { name: 'laravel-full', snapshot: laravelFull },
     { name: 'laravel-vite', snapshot: laravelVite },
     { name: 'laravel-minimal', snapshot: laravelMinimal },
+    { name: 'laravel-multi-services', snapshot: laravelMultiServices },
     { name: 'php-generic', snapshot: phpGeneric },
     { name: 'fastapi', snapshot: fastapi },
     { name: 'django', snapshot: django },

@@ -33,3 +33,13 @@ export {
   parseGoVersion,
   goRuntime,
 } from './versions.js';
+
+export {
+  SUPPORT_MATRIX,
+  supportFor,
+  certifiedFrameworks,
+  partialFrameworks,
+  unsupportedFrameworks,
+  matrixSize,
+  type SupportEntry,
+} from './support-matrix.js';

@@ -1,0 +1,20 @@
+{
+  "name": "eflex-cli",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "CLI E-FLEX complète : detect, render, deploy, ls, status, logs, config",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "cli": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "node-fetch": "2.7.0",
+    "strip-ansi": "7.1.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "@types/node": "^24.0.0",
+    "@types/strip-ansi": "7.1.0"
+  }
+}

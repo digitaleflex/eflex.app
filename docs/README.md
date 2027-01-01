@@ -1,11 +1,14 @@
 # Documentation E-FLEX
 
-Ce dossier contient la documentation **interne** du dépôt. La documentation **publique** destinée aux utilisateurs vit séparément dans [`docs-site/`](../docs-site/) et est publiée sur <https://docs.eflex.app>.
+Ce dossier contient la documentation **unique** du dépôt E-FLEX. Toutes les documents sont centralisés ici, remplaçant l'ancienne structure séparée `docs-site/`.
 
-Le corpus contient deux générations de documents :
+La documentation publique précédente sur <https://docs.eflex.app> fait désormais référence à cette centralisation.
+
+Le corpus contient :
 
 - la documentation **E-FLEX courante** (produit en production : portail Next.js + Coolify) ;
-- la documentation **historique Axiom** (moteur Go gelé), conservée pour référence.
+- la documentation **historique Axiom** (moteur Go gelé), conservée pour référence ;
+- la documentation **CLI npm eflex-cli** nouvellement centralisée.
 
 En cas de doute, l'état observé dans le code et les tests actuels prévaut sur une vision cible.
 
@@ -14,10 +17,12 @@ En cas de doute, l'état observé dans le code et les tests actuels prévaut sur
 | Besoin | Document |
 |---|---|
 | Vue d'ensemble du dépôt et commandes | [README](../README.md), [AGENTS.md](../AGENTS.md) |
+| Documentation CLI eflex-cli | [eflex-cli/installation.md](/eflex-cli/installation.md) |
 | Comprendre l'architecture produit | [Référentiel E-FLEX](architecture/eflex/README.md) |
 | Ce qui est réellement livré | [Matrice des capacités](architecture/eflex/20-capability-matrix.md) |
 | Ordre de réalisation | [Roadmap E-FLEX](architecture/eflex/19-roadmap.md) |
 | Décisions d'architecture | [Index des ADR](adr/README.md) |
+| Types de projets détectés | [reference/frameworks.md](/reference/frameworks/) |
 | Développement / production | [DEV.md](../DEV.md), [PROD.md](../PROD.md) |
 | Historique des versions | [CHANGELOG](../CHANGELOG.md) |
 | Politique de sécurité | [SECURITY.md](../SECURITY.md) |

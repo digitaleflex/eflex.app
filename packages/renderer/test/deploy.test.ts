@@ -8,6 +8,7 @@ import {
   dockerfileVolume,
   fastapi,
   laravelFull,
+  laravelMinimal,
   nextjsWithPnpm,
   staticSite,
   vite,
@@ -82,8 +83,8 @@ describe('generateDockerfile — toutes les fixtures', () => {
 });
 
 describe('buildDeploymentArtifacts', () => {
-  it('Laravel (Option A) : service unique auto-déployable, sans worker/scheduler/migrate', () => {
-    const plan = planOf(laravelFull)!;
+  it('Laravel (Option A) : service unique auto-déployable sans services supplémentaires', () => {
+    const plan = planOf(laravelMinimal)!;
     const artifacts = buildDeploymentArtifacts(plan, { projectId: 'test-proj' });
     const doc = YAML.parse(artifacts.compose) as Record<string, Record<string, Record<string, unknown>>>;
     const services = Object.keys(doc.services);
@@ -94,6 +95,23 @@ describe('buildDeploymentArtifacts', () => {
     expect(artifacts.portsExposes).toBe(8000);
     expect(artifacts.files['Dockerfile']).toBeTruthy();
     expect(artifacts.files['nginx/default.conf']).toBeUndefined();
+  });
+
+  it('Laravel avec queue et scheduler : services supplémentaires déclarés', () => {
+    const plan = planOf(laravelFull)!;
+    const artifacts = buildDeploymentArtifacts(plan, { projectId: 'test-proj' });
+    const doc = YAML.parse(artifacts.compose) as Record<string, Record<string, Record<string, unknown>>>;
+    const services = Object.keys(doc.services);
+
+    expect(services).toEqual(expect.arrayContaining(['app', 'web', 'queue', 'scheduler']));
+    expect(String(doc.services.app.command)).toContain('php-fpm');
+    expect(String(doc.services.web.image)).toContain('nginx');
+    expect(String(doc.services.queue.command)).toContain('php artisan queue:work');
+    expect(String(doc.services.scheduler.command)).toContain('php artisan schedule:work');
+    expect(artifacts.buildPack).toBe('dockercompose');
+    expect(artifacts.portsExposes).toBe(80); // port web (nginx) en mode multi-services
+    expect(artifacts.files['Dockerfile']).toBeTruthy();
+    expect(artifacts.files['nginx/default.conf']).toBeTruthy();
   });
 
   it('Python : exposé sur le port réel 8000', () => {
