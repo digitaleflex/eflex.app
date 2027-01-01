@@ -145,6 +145,8 @@ for (const theme of THEMES) {
     test.describe(`captures publiques — ${theme} ${viewport.label} px`, () => {
       test.use({ hasTouch: viewport.width <= 480 })
       test.beforeEach(async ({ page }) => {
+        // Sans cela, la capture pleine page relance les animations d'entrée et photographie des blocs vides.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.setViewportSize({ width: viewport.width, height: 960 })
       })
 

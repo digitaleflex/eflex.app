@@ -88,7 +88,7 @@ export function DeploymentLine({
             <li key={label} aria-current={segment === 'active' ? 'step' : undefined} className="min-w-0">
               <span className="block text-sm font-semibold">{label}</span>
               <span className={cn('block text-xs', surface === 'navy' ? 'text-white/75' : 'text-foreground/80')}>
-                {SEGMENT_LABELS[segment]}
+                {segment === 'todo' && segments.includes('failed') ? 'Non atteint' : SEGMENT_LABELS[segment]}
               </span>
             </li>
           )

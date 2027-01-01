@@ -7,15 +7,14 @@ import {
   FileSearch,
   Globe,
   Lock,
-  PlayCircle,
   ShieldCheck,
   TriangleAlert,
 } from 'lucide-react'
 import { SiteHeader } from '@/components/marketing/site-header'
 import { SiteFooter } from '@/components/marketing/site-footer'
-import { TechMarquee } from '@/components/marketing/tech-marquee'
-import { JourneyDemo } from '@/components/marketing/journey-demo'
+import { TechGrid } from '@/components/marketing/tech-grid'
 import { FinalCta } from '@/components/marketing/final-cta'
+import { PLANS, formatPrice } from '@/lib/plans'
 
 const steps = [
   {
@@ -52,17 +51,17 @@ const reliability = [
   {
     icon: Lock,
     title: 'Variables chiffrées',
-    text: 'Les variables d’environnement sont stockées chiffrées et ne doivent pas être exposées en clair côté client.',
+    text: 'Vos variables d’environnement sont stockées chiffrées et masquées dans les journaux.',
   },
   {
     icon: ShieldCheck,
     title: 'Isolation par organisation',
-    text: 'Les projets, accès et actions sont rattachés à une organisation avec contrôle côté serveur.',
+    text: 'Chaque organisation ne voit que ses projets. Les droits sont vérifiés par le serveur à chaque action.',
   },
   {
     icon: Globe,
     title: 'HTTPS et domaines',
-    text: 'Certificats TLS et domaines personnalisés gérés dans le flux de déploiement, selon la configuration du projet.',
+    text: 'EFLEX demande et renouvelle les certificats de vos domaines, une fois votre DNS configuré.',
   },
 ]
 
@@ -78,6 +77,18 @@ const faqs = [
   {
     q: 'Dois-je configurer un serveur ?',
     a: 'Non pour les projets compatibles. EFLEX prend en charge l’analyse, la construction et la mise en ligne. Vous gardez le contrôle sur la configuration applicative.',
+  },
+  {
+    q: 'Combien coûte EFLEX ?',
+    a: `Le plan ${PLANS.free.label} est gratuit. Les plans payants commencent à ${formatPrice(PLANS.starter.priceFcfa)}. Les limites de chaque plan sont détaillées sur la page Tarifs.`,
+  },
+  {
+    q: 'Comment payer un abonnement ?',
+    a: 'En ligne, par mobile money ou par carte selon disponibilité, via Kkiapay ou FedaPay. Chaque paiement donne une facture à télécharger.',
+  },
+  {
+    q: 'Puis-je déployer un dépôt privé ?',
+    a: 'Oui, depuis GitHub, après avoir autorisé EFLEX à y accéder.',
   },
   {
     q: 'Puis-je gérer plusieurs applications clients ?',
@@ -132,12 +143,21 @@ export default function HomePage() {
                     href="#fonctionnement"
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-input bg-background/70 px-7 text-base font-semibold text-foreground transition-[background-color,border-color,color,transform] duration-200 ease-out-expo hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
-                    <PlayCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     Voir le fonctionnement
                   </Link>
                 </div>
 
-                <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                  <span>Gratuit pour commencer, puis à partir de {formatPrice(PLANS.starter.priceFcfa)}.</span>
+                  <Link
+                    href="/tarifs"
+                    className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Voir les tarifs
+                  </Link>
+                </p>
+
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                   {['Déploiements Git', 'HTTPS & domaines', 'Logs & diagnostic'].map((item) => (
                     <li key={item} className="inline-flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
@@ -305,11 +325,6 @@ export default function HomePage() {
                 </li>
               ))}
             </ol>
-
-            {/* Sur téléphone, les trois étapes suffisent : la démonstration raconterait la même chose. */}
-            <div className="hidden md:block">
-              <JourneyDemo />
-            </div>
           </div>
         </section>
 
@@ -351,7 +366,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="mt-10">
-              <TechMarquee />
+              <TechGrid />
             </div>
           </div>
         </section>
@@ -362,10 +377,10 @@ export default function HomePage() {
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
               <div className="max-w-xl">
                 <h2 id="fiabilite-titre" className="text-display-sm font-extrabold tracking-tight text-balance text-foreground">
-                  Des bases solides, sans promesses inutiles
+                  Vos accès et vos secrets, protégés
                 </h2>
                 <p className="mt-4 text-lead-lg text-muted-foreground text-pretty">
-                  EFLEX met l’accent sur les contrôles essentiels : accès, configuration, déploiement et visibilité. Les engagements doivent rester clairs et vérifiables.
+                  Variables chiffrées, projets séparés par organisation et HTTPS : l’essentiel est en place dès le premier déploiement.
                 </p>
                 <Link
                   href="/securite"
@@ -429,7 +444,7 @@ export default function HomePage() {
                 href="/docs"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Voir les ressources
+                Voir la documentation
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
