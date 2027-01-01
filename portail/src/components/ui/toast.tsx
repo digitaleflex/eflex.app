@@ -72,7 +72,7 @@ function ToastCard({ item, onClose }: { item: ToastItem; onClose: () => void }) 
 
   return (
     <div
-      className={`pointer-events-auto flex w-full gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg ${TONE[item.variant]}`}
+      className={`pointer-events-auto animate-fade-in flex w-full gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg ${TONE[item.variant]}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}

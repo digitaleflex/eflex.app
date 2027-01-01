@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, GitPullRequest, RefreshCw, ShieldAlert } from 'lucide-react'
 import { SectionCard } from '@/components/dashboard/section'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Notice } from '@/components/dashboard/notice'
 import { Button } from '@/components/ui/button'
@@ -131,7 +132,7 @@ export function ProjectPreviewsTab({ projectId, canManage }: { projectId: string
         {error && <Notice tone="danger" title="Impossible de charger les prévisualisations">{error}</Notice>}
 
         {loading && !data ? (
-          <p className="text-sm text-muted-foreground">Chargement des prévisualisations…</p>
+          <LoadingLines label="Chargement des prévisualisations…" />
         ) : data ? (
           <>
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">

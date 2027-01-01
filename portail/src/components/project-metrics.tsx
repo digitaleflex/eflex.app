@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, Cpu, HeartPulse, MemoryStick, RefreshCw, RotateCcw } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 
 export type MetricsApp = {
@@ -267,7 +268,7 @@ export function ProjectMetrics({
         )}
 
         {!error && loading && !metrics && (
-          <p className="text-sm text-muted-foreground">Chargement des métriques…</p>
+          <LoadingLines label="Chargement des métriques…" />
         )}
 
         {!error && metrics?.available && (

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authMethods } from '@/lib/auth-methods'
+import { publicAuthConfig } from '@/lib/auth-config'
 import { multiAppEnabled } from '@/lib/multi-app'
 
 export const dynamic = 'force-dynamic'
@@ -14,15 +14,9 @@ export const dynamic = 'force-dynamic'
  * l'interface n'envoie `apps[]` que s'il est actif.
  */
 export async function GET() {
-  const emailEnabled = Boolean(process.env.RESEND_API_KEY)
-  const methods = authMethods()
   return NextResponse.json(
     {
-      emailEnabled,
-      emailVerificationRequired: emailEnabled,
-      googleEnabled: methods.google,
-      githubEnabled: methods.github,
-      emailCodeEnabled: methods.emailCode,
+      ...publicAuthConfig(),
       multiApp: multiAppEnabled(),
     },
     { headers: { 'Cache-Control': 'no-store, max-age=0' } },

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { LifeBuoy, Plus, Send } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -133,7 +134,7 @@ export function SupportCenter() {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">Vos tickets</h2>
         {loading ? (
-          <p className="text-sm text-muted-foreground">Chargement…</p>
+          <LoadingLines label="Chargement…" />
         ) : tickets.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">Aucun ticket pour le moment.</div>
         ) : (

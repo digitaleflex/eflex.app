@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { RefreshCw, Server } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 
 type CoolifyDeployment = { id: string; status: string; commit: string | null; createdAt: string | null; serverName?: string | null }
@@ -66,7 +67,7 @@ export function CoolifyDeploymentsPanel({ projectId, multiApp }: { projectId: st
         Données lues depuis l’hébergement.
         Comparez les commits/statuts avec l’historique E-FLEX ci-dessous pour identifier un déploiement non suivi par le portail.
       </p>
-      {loading && <p className="mt-2 text-xs text-muted-foreground">Chargement…</p>}
+      {loading && <LoadingLines label="Chargement…" className="mt-2" />}
       {error && <p className="mt-2 text-xs text-destructive" role="alert">{error}</p>}
       {!loading && apps && (
         <div className="mt-2 space-y-3">

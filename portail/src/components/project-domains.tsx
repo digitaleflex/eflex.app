@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Check, Globe, Loader2, Plus, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -583,7 +584,7 @@ export function ProjectDomains({
       )}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Chargement des domaines…</p>
+        <LoadingLines label="Chargement des domaines…" />
       ) : (
         <>
           <div className="rounded-lg border border-border p-3">

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
  */
 export function PageSkeleton({ cards = 4, className }: { cards?: number; className?: string }) {
   return (
-    <div aria-busy="true" className={cn('space-y-6', className)}>
+    <div aria-busy="true" className={cn('animate-appear space-y-6', className)}>
       <span className="sr-only" role="status">
         Chargement de la page…
       </span>

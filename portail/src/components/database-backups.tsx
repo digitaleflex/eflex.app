@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ArchiveRestore, CloudUpload, History, Info, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { LoadingLines } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { cn } from '@/lib/utils'
@@ -290,7 +291,7 @@ export function DatabaseBackups({ projectId, databaseId }: { projectId: string; 
     }
   }
 
-  if (loading) return <p className="text-xs text-muted-foreground">Chargement des sauvegardes…</p>
+  if (loading) return <LoadingLines label="Chargement des sauvegardes…" />
   if (!status) return null
   if (!status.supported) return <UnsupportedBackupPolicy status={status} />
 
