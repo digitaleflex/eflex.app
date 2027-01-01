@@ -33,6 +33,14 @@ stateDiagram-v2
 - **Comportement** : animé seulement si `prefers-reduced-motion: no-preference` et support `animation-timeline: view()` ; sinon contenu visible (fallback).
 - **Accessibilité** : aucune information portée uniquement par l'animation.
 
+## 3) Ligne de déploiement de l'accueil
+
+- **Composant** : `portail/src/components/marketing/hero-line.tsx` (ruban partagé avec la console : `portail/src/components/project/deployment-line.tsx`).
+- **Styles** : `.deployment-line-draw` dans `portail/src/app/globals.css`.
+- **Comportement** : le ruban se trace une seule fois au chargement, du dépôt vers « En ligne » (moins de 2 s), puis reste immobile.
+- **Reduced motion** : ruban complet dès l'affichage.
+- **Accessibilité** : le ruban est décoratif ; les trois étapes sont écrites dessous.
+
 ## Checklist lors d'une modification
 
 - [ ] L'animation ne porte pas l'information essentielle seule.

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { SiteHeader } from '@/components/marketing/site-header'
 import { SiteFooter } from '@/components/marketing/site-footer'
+import { HeroLine } from '@/components/marketing/hero-line'
 import { TechGrid } from '@/components/marketing/tech-grid'
 import { FinalCta } from '@/components/marketing/final-cta'
 import { PLANS, formatPrice } from '@/lib/plans'
@@ -167,58 +168,7 @@ export default function HomePage() {
                 </ul>
               </div>
 
-              {/* Product proof */}
-              <div className="hidden min-w-0 animate-reveal sm:block lg:justify-self-end" style={{ '--d': '180ms' } as CSSProperties}>
-                <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
-                  <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground">app-client</p>
-                      <p className="truncate text-xs text-muted-foreground">Branche <span className="font-mono">main</span> · commit <span className="font-mono">a1b2c3d</span></p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
-                      <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-                      En ligne
-                    </span>
-                  </div>
-
-                  <div className="space-y-4 px-5 py-4 sm:px-6 sm:py-5">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {[
-                        { label: 'Domaine', value: 'app.client.fr' },
-                        { label: 'HTTPS', value: 'Certificat actif' },
-                        { label: 'Dernier déploiement', value: 'Réussi' },
-                        { label: 'Environnement', value: 'Production' },
-                      ].map((row) => (
-                        <div key={row.label} className="rounded-xl bg-muted/35 px-3.5 py-3">
-                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{row.label}</p>
-                          <p className="mt-1 text-sm font-medium text-foreground">{row.value}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-background">
-                      <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
-                        <p className="text-xs font-medium text-foreground">Journaux de déploiement</p>
-                        <span className="text-xs text-muted-foreground tabular-nums">14:32:08</span>
-                      </div>
-                      <div className="space-y-1.5 px-3.5 py-3 font-mono text-xs leading-relaxed text-muted-foreground">
-                        <p><span className="text-success">✓</span> Build terminé</p>
-                        <p><span className="text-success">✓</span> Image publiée</p>
-                        <p><span className="text-success">✓</span> Domaine et TLS vérifiés</p>
-                        <p className="text-foreground"><span className="text-success">✓</span> Application en ligne</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3.5 py-3">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      <p className="text-sm text-foreground">
-                        <span className="font-medium">Version en ligne conservée.</span>{' '}
-                        <span className="text-muted-foreground">En cas d’échec, EFLEX affiche la cause probable et l’action à effectuer.</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <HeroLine className="min-w-0 animate-reveal" style={{ '--d': '180ms' } as CSSProperties} />
             </div>
           </div>
         </section>
