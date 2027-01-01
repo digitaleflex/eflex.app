@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowDownToLine, Copy, Download, FileDown, Pause, Play }
 import { parseAnsi, stripAnsi } from '@/lib/ansi'
 import { useLogStream, type StreamState } from '@/hooks/use-log-stream'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 const STATE_LABEL: Record<StreamState, string> = {
   connecting: 'Connexion…',
@@ -159,19 +160,20 @@ export function Terminal({ url, label, downloadUrl, hint, onFinished, className 
           />
           <div className="flex items-center gap-0.5" role="group" aria-label="Filtrer par niveau">
             {(['all', 'error', 'warn', 'info'] as const).map((lvl) => (
-              <button
+              <Button
                 key={lvl}
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setLevel(lvl)}
                 aria-pressed={level === lvl}
-                className={`h-8 rounded-md px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terminal-accent ${
-                  level === lvl
-                    ? 'bg-terminal-muted text-terminal-foreground'
-                    : 'text-terminal-muted-foreground hover:bg-terminal-muted/60 hover:text-terminal-foreground'
-                }`}
+                className={cn(
+                  'px-2 hover:bg-terminal-muted hover:text-terminal-foreground focus-visible:ring-terminal-accent',
+                  level === lvl ? 'bg-terminal-muted text-terminal-foreground' : 'text-terminal-muted-foreground',
+                )}
               >
                 {lvl === 'all' ? 'Tous' : lvl === 'error' ? 'Erreurs' : lvl === 'warn' ? 'Avertissements' : 'Info'}
-              </button>
+              </Button>
             ))}
           </div>
           <Button variant="ghost" size="sm" className="text-terminal-foreground hover:bg-terminal-muted hover:text-terminal-foreground" onClick={() => setFollow((f) => !f)} aria-pressed={follow}>

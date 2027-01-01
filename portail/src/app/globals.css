@@ -433,3 +433,13 @@
   /* Teinte de marque assombrie : contraste AA garanti quelle que soit la couleur du logo. */
   color: color-mix(in srgb, rgb(var(--brand-rgb)) 45%, black);
 }
+
+/* ─── Ligne de déploiement : l'étape en cours se remplit en biais, sans donner de pourcentage ─── */
+.deployment-line-sweep {
+  animation: deployment-line-sweep 2.4s var(--ease-out-expo) infinite;
+}
+@keyframes deployment-line-sweep {
+  0% { clip-path: polygon(-20% 0, 0 0, -20% 100%, -40% 100%); opacity: 1; }
+  70% { clip-path: polygon(-20% 0, 120% 0, 100% 100%, -40% 100%); opacity: 1; }
+  100% { clip-path: polygon(-20% 0, 120% 0, 100% 100%, -40% 100%); opacity: 0; }
+}

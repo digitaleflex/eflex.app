@@ -17,6 +17,7 @@ import { SectionCard } from '@/components/dashboard/section'
 import { Notice } from '@/components/dashboard/notice'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ProjectMetrics } from '@/components/project-metrics'
+import { DeploymentLineMini } from '@/components/project/deployment-line'
 import { ProjectRuntimeHealth } from '@/components/project/project-runtime-health'
 import { SiteMonitoringPanel } from '@/components/project/site-monitoring'
 import { confidenceLevel, frameworkLabel, runtimeLabel } from '@/lib/frameworks'
@@ -34,6 +35,8 @@ export type OverviewDeployment = {
   status: string
   commitSha: string
   createdAt: Date
+  /** Présent dès que l'hébergement a accepté le build. */
+  coolifyBuildId: string | null
   app: { name: string } | null
 }
 
@@ -293,8 +296,9 @@ export function ProjectOverviewTab({
           ) : (
             <ul className="divide-y divide-border">
               {deployments.slice(0, 4).map((deployment) => (
-                <li key={deployment.id} className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
-                  <div className="min-w-0">
+                <li key={deployment.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <DeploymentLineMini status={deployment.status} buildStarted={deployment.coolifyBuildId !== null} />
+                  <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
                       <time dateTime={deployment.createdAt.toISOString()} suppressHydrationWarning>
                         {relativeTime(deployment.createdAt)}
