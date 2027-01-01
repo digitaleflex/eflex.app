@@ -426,3 +426,14 @@
   70% { clip-path: polygon(-20% 0, 120% 0, 100% 100%, -40% 100%); opacity: 1; }
   100% { clip-path: polygon(-20% 0, 120% 0, 100% 100%, -40% 100%); opacity: 0; }
 }
+
+/* Ruban de l'accueil : tracé une seule fois, segment après segment. Sans animation, il est déjà complet. */
+@media (prefers-reduced-motion: no-preference) {
+  .deployment-line-draw {
+    animation: deployment-line-draw 0.45s ease-in-out both;
+  }
+}
+@keyframes deployment-line-draw {
+  from { clip-path: polygon(-20% 0, 0 0, -20% 100%, -40% 100%); }
+  to { clip-path: polygon(-20% 0, 120% 0, 100% 100%, -40% 100%); }
+}

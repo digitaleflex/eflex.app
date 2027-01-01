@@ -33,14 +33,17 @@ const FILL: Record<Surface, Record<LineSegment, string>> = {
   },
 }
 
-function Ribbon({
+export function Ribbon({
   segments,
   mini = false,
+  draw = false,
   surface = 'light',
   className,
 }: {
   segments: readonly LineSegment[]
   mini?: boolean
+  /** Trace le ruban une seule fois au chargement, du dépôt vers « En ligne » (accueil). */
+  draw?: boolean
   surface?: Surface
   className?: string
 }) {
@@ -51,7 +54,12 @@ function Ribbon({
         const segment = segments[index] ?? 'todo'
         return (
           <g key={d}>
-            <path d={d} className={FILL[surface][segment]} />
+            {draw && <path d={d} className={FILL[surface].todo} />}
+            <path
+              d={d}
+              className={cn(FILL[surface][segment], draw && 'deployment-line-draw')}
+              style={draw ? { animationDelay: `${400 + index * 450}ms` } : undefined}
+            />
             {segment === 'active' && !mini && (
               <path d={d} className={cn('deployment-line-sweep motion-reduce:hidden', FILL[surface].done)} />
             )}
