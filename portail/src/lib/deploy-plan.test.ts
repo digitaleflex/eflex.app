@@ -13,6 +13,8 @@ import {
   effectiveBuildPack,
   resolveDefaultBuildPack,
   persistentVolumesEnabled,
+  isSafeMountPath,
+  safePersistentVolumes,
   publishDirectoryForPlan,
   repositoryCompose,
 } from './deploy-plan'
@@ -266,6 +268,38 @@ describe('coolifyApplicationSettings', () => {
   })
 })
 
+
+describe('sécurité des chemins de volumes (priorité 1, #6)', () => {
+  it('rejette les chemins dangereux', () => {
+    expect(isSafeMountPath('/')).toBe(false)
+    expect(isSafeMountPath('/etc')).toBe(false)
+    expect(isSafeMountPath('/etc/passwd')).toBe(false)
+    expect(isSafeMountPath('/var')).toBe(false)
+    expect(isSafeMountPath('/root')).toBe(false)
+    expect(isSafeMountPath('/proc/self')).toBe(false)
+    expect(isSafeMountPath('/sys')).toBe(false)
+    expect(isSafeMountPath('/dev')).toBe(false)
+    expect(isSafeMountPath('/var/run/docker.sock')).toBe(false)
+    expect(isSafeMountPath('/app/../etc')).toBe(false)
+    expect(isSafeMountPath('relative/path')).toBe(false)
+    expect(isSafeMountPath('')).toBe(false)
+  })
+  it('accepte les chemins sûrs', () => {
+    expect(isSafeMountPath('/app/storage')).toBe(true)
+    expect(isSafeMountPath('/app/data')).toBe(true)
+    expect(isSafeMountPath('/data')).toBe(true)
+  })
+  it('filtre les volumes non sûrs et déduplique', () => {
+    const { safe, rejected } = safePersistentVolumes([
+      { name: 'a', mountPath: '/app/storage' },
+      { name: 'b', mountPath: '/etc' },
+      { name: 'c', mountPath: '/app/storage' },
+    ])
+    expect(safe).toHaveLength(1)
+    expect(safe[0].mountPath).toBe('/app/storage')
+    expect(rejected).toEqual(['/etc'])
+  })
+})
 
 describe('deploymentKind (EPRO-01 deployability)', () => {
   it('uses deployability as source of truth', async () => {

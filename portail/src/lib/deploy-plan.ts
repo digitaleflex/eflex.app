@@ -431,3 +431,40 @@ export function nixpacksRuntimeVariable(
   const vars = nixpacksRuntimeVariables({ runtime })
   return vars[0] ?? null
 }
+
+const UNSAFE_MOUNT_PREFIXES = [
+  '/', '/etc', '/var', '/root', '/proc', '/sys', '/dev', '/boot',
+  '/bin', '/sbin', '/usr', '/lib', '/lib64', '/opt', '/run',
+];
+
+export function isSafeMountPath(mountPath: string): boolean {
+  if (typeof mountPath !== 'string' || mountPath.trim() === '') return false;
+  const p = mountPath.trim();
+  if (!p.startsWith('/')) return false;
+  if (p.includes('..')) return false;
+  if (/[^a-zA-Z0-9_./-]/.test(p)) return false;
+  const lower = p.toLowerCase();
+  for (const prefix of UNSAFE_MOUNT_PREFIXES) {
+    if (lower === prefix || lower.startsWith(prefix + '/')) return false;
+  }
+  if (p.split('/').filter(Boolean).length < 1) return false;
+  return true;
+}
+
+export function safePersistentVolumes(
+  volumes: readonly { name: string; mountPath: string }[],
+): { safe: { name: string; mountPath: string }[]; rejected: string[] } {
+  const safe: { name: string; mountPath: string }[] = [];
+  const rejected: string[] = [];
+  const seen = new Set<string>();
+  for (const v of volumes) {
+    if (!isSafeMountPath(v.mountPath)) {
+      rejected.push(v.mountPath);
+      continue;
+    }
+    if (seen.has(v.mountPath)) continue;
+    seen.add(v.mountPath);
+    safe.push(v);
+  }
+  return { safe, rejected };
+}

@@ -91,7 +91,7 @@ Les variables se répartissent en : plateforme (portail, auth, e-mail, chiffreme
 | Variable | Rôle | Notes |
 |---|---|---|
 | `EFLEX_MULTI_APP` | Multi-applications par projet (1..10) | désactivé par défaut (`0`) |
-| `EFLEX_PERSISTENT_VOLUMES` | Création des stockages Coolify pour les volumes persistants | désactivé par défaut |
+| `EFLEX_PERSISTENT_VOLUMES` | Création des stockages Coolify pour les volumes persistants | désactivé par défaut ; depuis le lot #6 priorités 1-2, les chemins sont validés (`isSafeMountPath`) et les droits du jeton Coolify sont vérifiés (`checkStorageAccess`) avant création |
 | `EFLEX_BACKUP_OFFSITE_CMD` | Commande de copie hors site des sauvegardes du portail | facultatif |
 | `DATABASE_BACKUP_MAX_AGE_HOURS` | Âge maximal de la dernière réussite de sauvegarde d'une base client avant alerte | défaut `26` |
 | `APP_LIMIT_MAX_MEMORY_MB` | Plafond global de mémoire par application (`app-config`) | défaut `2048` |

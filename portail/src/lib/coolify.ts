@@ -1110,6 +1110,21 @@ export async function ensureApplicationStorages(
   return { created, existing }
 }
 
+/**
+ * Vérifie que le jeton Coolify peut lire les stockages d'une application.
+ * Utilisé avant l'activation des volumes persistants pour échouer tôt.
+ */
+export async function checkStorageAccess(
+  appId: string,
+): Promise<{ ok: true } | { error: string }> {
+  const basePath = `/applications/${encodeURIComponent(appId)}/storages`
+  const res = await coolifyFetch<unknown>(basePath, {
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (res.error) return { error: `Accès aux stockages illisible : ${res.error}` }
+  return { ok: true }
+}
+
 /** Liste les applications de l'équipe. */export async function listApplications(
   timeoutMs = 20_000,
 ): Promise<

@@ -23,6 +23,7 @@ import {
   nixpacksRuntimeVariables,
   resolveDefaultBuildPack,
   persistentVolumesEnabled,
+  safePersistentVolumes,
 } from '@/lib/deploy-plan'
 import { inspectCompose, type ComposeInspection } from '@/lib/compose-safety'
 import { fetchRepositoryFile } from '@/lib/repo-file'
@@ -55,6 +56,7 @@ import { isCommitSha } from '@/lib/deployment-rollback'
 import { collectProjectSecretValues, maskAndRedactSecrets } from '@/lib/log-lines'
 import {
   cancelDeployment as cancelCoolifyDeployment,
+  checkStorageAccess,
   createApplication,
   createDockerImageApplication,
   createPrivateKey,
@@ -774,7 +776,19 @@ export async function processDeployment(
         `[volumes] ${artifacts.persistentVolumes.map((volume) => volume.mountPath).join(', ')} non montés : EFLEX_PERSISTENT_VOLUMES n’est pas activé.`,
       )
     } else {
-      const ensured = await ensureApplicationStorages(appId, artifacts.persistentVolumes)
+      const { safe: safeVolumes, rejected: rejectedVolumes } = safePersistentVolumes(artifacts.persistentVolumes)
+      if (rejectedVolumes.length > 0) {
+        await appendLogs(
+          deploymentId,
+          `[volumes] chemins rejetés (non sûrs) : ${rejectedVolumes.join(', ')}.`,
+        )
+      }
+      const access = await checkStorageAccess(appId)
+      if ('error' in access) {
+        await fail(deploymentId, `Accès aux stockages Coolify insuffisant : ${access.error}`)
+        return
+      }
+      const ensured = await ensureApplicationStorages(appId, safeVolumes)
       if ('error' in ensured) {
         await fail(
           deploymentId,
@@ -785,12 +799,12 @@ export async function processDeployment(
       if (ensured.created > 0) {
         await appendLogs(
           deploymentId,
-          `[volumes] ${ensured.created} stockage(s) persistant(s) créé(s) : ${artifacts.persistentVolumes.map((volume) => volume.mountPath).join(', ')}.`,
+          `[volumes] ${ensured.created} stockage(s) persistant(s) créé(s) : ${safeVolumes.map((volume) => volume.mountPath).join(', ')}.`,
         )
       } else if (ensured.existing > 0) {
         await appendLogs(
           deploymentId,
-          `[volumes] stockages persistants déjà présents (${ensured.existing}), aucun changement : ${artifacts.persistentVolumes.map((volume) => volume.mountPath).join(', ')}.`,
+          `[volumes] stockages persistants déjà présents (${ensured.existing}), aucun changement : ${safeVolumes.map((volume) => volume.mountPath).join(', ')}.`,
         )
       }
     }

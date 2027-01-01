@@ -179,6 +179,7 @@ model Project {
    * principale pendant la transition.
    */
   apps                  ProjectApp[]
+  volumes               ProjectVolume[]
   previews              ProjectPreview[]
   supportTickets        SupportTicket[]
   analytics             ProjectAnalytics?
@@ -237,6 +238,7 @@ model ProjectApp {
   tlsCheckedAt DateTime?
   envVars      EnvVar[]
   deployments  Deployment[]
+  volumes      ProjectVolume[]
   domains      ProjectDomain[]
   previews     ProjectPreview[]
   createdAt    DateTime         @default(now())
@@ -246,6 +248,34 @@ model ProjectApp {
   @@unique([projectId, root])
   @@index([projectId])
   @@index([coolifyAppId])
+}
+
+/**
+ * Volume persistant d'une application (#6, priorité 4). Trace le stockage Coolify
+ * créé par `ensureApplicationStorages` et la planification de sauvegarde
+ * associée. Un volume est rattaché à un projet et, si possible, à l'application
+ * concernée (`ProjectApp`). Le `mountPath` est unique par projet.
+ */
+model ProjectVolume {
+  id                    String            @id @default(cuid())
+  projectId             String
+  project               Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  appId                 String?
+  app                   ProjectApp?       @relation(fields: [appId], references: [id], onDelete: SetNull)
+  name                  String
+  mountPath             String
+  coolifyStorageUuid    String?
+  backupId              String?
+  backupScheduledAt     DateTime?
+  lastBackupAt          DateTime?
+  lastBackupStatus      String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  @@unique([projectId, mountPath])
+  @@index([projectId])
+  @@index([appId])
+  @@index([coolifyStorageUuid])
 }
 
 /**

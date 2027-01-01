@@ -19,6 +19,8 @@
 | Création | `POST /applications/{uuid}/storages` avec `{"type":"persistent","name":"<nom>","mount_path":"<chemin>"}`. Coolify nomme le volume Docker `<uuid-application>-<nom>`. |
 | Idempotence | `ensureApplicationStorages` lit `GET /applications/{uuid}/storages`, ne crée que les chemins manquants, ne modifie ni ne supprime un stockage existant. Un chemin retiré du plan laisse donc son stockage en place. |
 | Activation | uniquement si `EFLEX_PERSISTENT_VOLUMES=1` (ou `true`). Sinon le journal du déploiement affiche `[volumes] … non montés` et le déploiement continue. |
+| Sécurité des chemins | tout chemin de montage est validé (`isSafeMountPath`) : rejet des chemins sans `/` initial, avec `..`, avec caractères non sûrs, et des préfixes système (`/`, `/etc`, `/var`, `/root`, `/proc`, `/sys`, `/dev`, `/boot`, `/bin`, `/sbin`, `/usr`, `/lib`, `/opt`, `/run`). Les chemins rejetés sont loggés (`[volumes] chemins rejetés`) et ignorés. |
+| Pré-check droits | avant création, `checkStorageAccess` vérifie que le jeton Coolify peut lire `/applications/{uuid}/storages` ; un refus fait échouer le déploiement tôt avec un message explicite. |
 | Échec | si le drapeau est actif, une erreur de lecture ou de création **fait échouer** le déploiement (pas de fausse promesse de persistance). |
 
 ## 2. Validation réelle (staging, 10 novembre 2026)
