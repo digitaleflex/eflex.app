@@ -133,11 +133,11 @@ async function login(page: Page) {
   await page.waitForURL('**/dashboard', { timeout: 120_000 })
 }
 
-async function projectId(page: Page): Promise<string | null> {
+async function projectId(page: Page, name = 'Projet accessibilité'): Promise<string | null> {
   const response = await page.request.get('/api/projects')
   if (!response.ok()) return null
-  const data = (await response.json()) as { projects?: { id: string }[] }
-  return data.projects?.[0]?.id ?? null
+  const data = (await response.json()) as { projects?: { id: string; name: string }[] }
+  return data.projects?.find((project) => project.name === name)?.id ?? null
 }
 
 for (const theme of THEMES) {
@@ -179,8 +179,12 @@ if (!AUTH) {
           const id = await projectId(page)
           expect(id, 'Un projet de test doit exister (e2e/seed-auth.mjs).').not.toBeNull()
 
+          const runningId = await projectId(page, 'Projet en cours')
+          const failedId = await projectId(page, 'Projet en échec')
           const projectPages: Array<[string, string]> = [
             [`/dashboard/projects/${id}`, 'dashboard_projet_vue-ensemble'],
+            [`/dashboard/projects/${runningId}`, 'dashboard_projet_en-cours'],
+            [`/dashboard/projects/${failedId}`, 'dashboard_projet_en-echec'],
             [`/dashboard/projects/${id}?tab=deployments`, 'dashboard_projet_deploiements'],
             [`/dashboard/projects/${id}?tab=variables`, 'dashboard_projet_variables'],
             [`/dashboard/projects/${id}?tab=logs`, 'dashboard_projet_journaux'],

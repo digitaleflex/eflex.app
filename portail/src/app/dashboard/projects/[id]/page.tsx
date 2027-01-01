@@ -108,6 +108,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             commitSha: true,
             createdAt: true,
             logsSummary: true,
+            coolifyBuildId: true,
             app: { select: { id: true, name: true } },
           },
         },
@@ -320,7 +321,17 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <ProjectSituationBanners
         projectId={project.id}
         situation={situation}
-        lastStatus={last?.status}
+        last={
+          last
+            ? {
+                status: last.status,
+                createdAt: last.createdAt,
+                buildStarted: last.coolifyBuildId !== null,
+                appName: last.app?.name ?? null,
+              }
+            : null
+        }
+        sourceLabel={primaryImage ? 'Image' : 'Dépôt'}
         productionCreatedAt={production?.createdAt ?? null}
         canManage={canManage}
         multiApp={multiApp}
