@@ -194,6 +194,8 @@ model Project {
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
 
+  registryCredentials RegistryCredential[]
+
   @@index([userId])
   @@index([organizationId])
   @@index([slug])
@@ -378,6 +380,21 @@ model ProjectDatabase {
   publicPort        Int?
   publicHost        String?
   createdAt                         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([projectId, kind])
+  @@index([projectId])
+}
+
+model RegistryCredential {
+  id                String   @id @default(cuid())
+  projectId         String
+  project           Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind              String // ghcr | dockerhub | registry
+  /// Token d'installation GitHub (pour GHCR) ou identifiant/secret selon le kind.
+  credential        String   // chiffré (AES-256-GCM, AAD projectId:credential)
+  isDefault         Boolean  @default(false)
+  createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
   @@unique([projectId, kind])

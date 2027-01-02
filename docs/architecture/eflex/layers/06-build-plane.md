@@ -30,7 +30,7 @@ flowchart TD
 
 ## Chemins de build cibles
 
-### A. Applications simples compatibles
+### A. Applications simples compatibles (mode build classique)
 
 Évaluer le Build Server intégré à la version de Coolify utilisée. Son rôle est de compiler sur une machine dédiée, publier l'image, puis laisser le serveur de production la récupérer.
 
@@ -46,6 +46,25 @@ Pour une stack Compose :
 5. demander à Coolify d'orchestrer la stack.
 
 Le pipeline peut démarrer avec GitHub Actions ou un runner dédié utilisant BuildKit. Le code actuel ne doit pas supposer que ce pipeline existe déjà.
+
+### C. Image Docker pré-buildée (mode `dockerimage`)
+
+Déployer une application à partir d'une image déjà présente dans un registre Docker (GHCR, Docker Hub, registre privé).
+
+**Avantages** : soulage le serveur de production (CPU/RAM/disque), accélère le déploiement, pas de build sur le runtime.
+
+**Conditions** :
+1. L'image doit être poussée dans un registre accessible depuis le serveur Coolify (GHCR avec jeton, Docker Hub credentials, ou registry privé avec credentials configurés via la fonctionnalité Registry Credentials — voir Phase 2).
+2. Le tag doit correspondre au commit SHA (ou une version `latest` maîtrisée).
+3. Le portail doit connaître le nom de l'image (`docker_registry_image_name`) et le tag.
+
+**Workflow** :
+1. Le portail stocke `buildPack: dockerimage` et `imageName: registry/user/app:tag` dans la base de données Prisma.
+2. Au déploiement, le worker Coolify détecte `buildPack === 'dockerimage'` et saute la phase `building`.
+3. Le worker appelle l'API Coolify `POST /deploy` avec `build_pack=dockerimage` et `docker_registry_image_name`.
+4. Coolify tire l'image depuis le registre, crée l'application et passe directement à l'état `deploying` → `live`.
+
+**Risque atténué** : si l'image n'existe pas ou est introuvable, Coolify renvoie une erreur 422/500 ; le déploiement échoue et l'état reste `failed`. Le portail conserve le mode `build` en fallback.
 
 ## Isolation obligatoire
 
